@@ -1,6 +1,6 @@
 # SPEC-001 — Legenda consistente no envio de mídia
 
-Status: em implementação (Sprint 01).
+Status: implementada e validada localmente; integração acompanhada na PR da Sprint 01.
 Autorização: solicitação de Bruno em 27/10/2026.
 Acompanhamento: [Sprint 01 no Notion](https://app.notion.com/p/407678e54c8d81e7896edc9a6b89dac7).
 Baseline: 9560178a212645ddfb32063b5ab344b9ed00e515.

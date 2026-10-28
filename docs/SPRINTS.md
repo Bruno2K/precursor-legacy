@@ -8,7 +8,7 @@ Revisão de 27/10/2026 sobre 9560178: monólito modular com CI remota aprovada e
 
 ## Sprint 01 — Consistência de mídia e progresso do processamento
 
-Estado: em implementação, branch fix/sprint-01-message-reliability.
+Estado: implementada e validada localmente, branch fix/sprint-01-message-reliability; integração depende de review e CI da PR.
 Escopo: [SPEC-001](specs/SPEC-001-media-captions.md) / TASK-001 e [SPEC-002](specs/SPEC-002-worker-stage-isolation.md) / TASK-002.
 Gate: critérios de aceite, testes direcionados, npm run check, regressão Docker, diff revisado e PR com CI verde. Publicação de branch não equivale a merge. [Evidências](verification/SPRINT-01.md).
 [Acompanhamento no Notion](https://app.notion.com/p/407678e54c8d81e7896edc9a6b89dac7).

@@ -73,6 +73,7 @@ A instalação atual tem um banco/organização por deploy. A evolução para v�
 
 ## Documentação vigente
 
+- [Sprints de estabilização, specs e evidências](docs/SPRINTS.md)
 - [Arquitetura e contratos internos](docs/ARCHITECTURE.md)
 - [Revisão de engenharia e evidências](docs/ENGINEERING-REVIEW.md)
 - [Homologação e publicação](docs/ENTREGA-PARA-HOMOLOGACAO.md)
