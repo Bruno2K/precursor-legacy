@@ -9,15 +9,26 @@ function createMessageWorker({
 }) {
   let busy = false,
     timer;
+  const stages = [
+    ['applyInbox', applyInbox],
+    ['processIncoming', processIncoming],
+    ['deliverOutbox', deliverOutbox],
+  ];
   async function run() {
     if (busy) return;
     busy = true;
     try {
-      await applyInbox();
-      await processIncoming();
-      await deliverOutbox();
-    } catch (error) {
-      onError(error);
+      for (const [stage, execute] of stages) {
+        try {
+          await execute();
+        } catch (error) {
+          try {
+            await onError(error, stage);
+          } catch (_) {
+            // An error observer must not stop independent durable queues.
+          }
+        }
+      }
     } finally {
       busy = false;
     }

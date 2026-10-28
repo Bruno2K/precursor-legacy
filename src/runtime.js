@@ -71,9 +71,9 @@ function createRuntime({
     processIncoming,
     deliverOutbox: () =>
       messaging.deliverOutbox(database, require('./platform/http-client').request),
-    onError: (err) => {
+    onError: (err, stage) => {
       if (err.code !== 'CONFLICT')
-        console.error(JSON.stringify({ event: 'worker_failed', code: err.code || 'ERROR' }));
+        console.error(JSON.stringify({ event: 'worker_failed', stage, code: err.code || 'ERROR' }));
     },
   });
   const runWorkers = worker.run;
