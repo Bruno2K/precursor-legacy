@@ -1,0 +1,96 @@
+.lm-conversation .chat-body-messages-block-right,
+.lm-conversation .chat-body-messages-block-left {
+  display: flex;
+  flex-direction: column;
+  min-width: 90px;
+  max-width: 78%;
+  margin: 5px 0;
+  padding: 10px 13px;
+  border: 1px solid var(--lm-line);
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  background: var(--lm-surface);
+  color: var(--lm-ink);
+}
+.lm-conversation .chat-body-messages-block-right {
+  align-self: flex-end;
+  margin-left: auto;
+  background: #e4eefb;
+  color: #203d64;
+  border-color: transparent;
+}
+.lm-conversation .chat-body-messages-block-left {
+  align-self: flex-start;
+  margin-right: auto;
+}
+.lm-conversation .lm-message-author {
+  font-size: 11px;
+  line-height: 1.4;
+  display: block;
+  margin-bottom: 5px;
+  opacity: 0.85;
+}
+.lm-conversation :is(img, video) {
+  max-width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.lm-conversation p {
+  white-space: pre-wrap;
+  margin: 8px 0;
+}
+.lm-conversation a {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.lm-conversation .lm-message-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-top: 6px;
+  min-height: 16px;
+  line-height: 16px;
+}
+.lm-conversation :is(.chat-body-messages-block-right-time, .chat-body-messages-block-left-time) {
+  font-size: 11px;
+  margin: 5px 0 0;
+  opacity: 0.9;
+  line-height: 16px;
+}
+.lm-conversation .lm-message-footer .chat-body-messages-block-right-time {
+  margin: 0;
+}
+.lm-conversation :is(.lm-message-receipt, .chat-body-messages-block-right-ack) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.lm-conversation .lm-message-receipt svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lm-conversation .lm-message-receipt[data-receipt='read'] {
+  color: #00b2ff;
+}
+html[data-theme='dark'] .lm-conversation .chat-body-messages-block-right {
+  background: #294566;
+  color: #e7f0ff;
+}
+.lm-conversation .lm-audio-bubble {
+  width: 360px;
+}
+@media (max-width: 767px) {
+  .lm-conversation :is(.chat-body-messages-block-right, .chat-body-messages-block-left) {
+    max-width: 96%;
+  }
+}

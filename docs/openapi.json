@@ -1,0 +1,300 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Lar de Maria â€” nÃºcleo HTTP",
+    "version": "1.1.0",
+    "description": "Contratos HTTP principais. Eventos Socket.IO e exportaÃ§Ãµes legadas sÃ£o documentados em docs/API.md; esta especificaÃ§Ã£o nÃ£o declara cobertura completa."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8085"
+    }
+  ],
+  "paths": {
+    "/health/live": {
+      "get": {
+        "summary": "Estado do serviÃ§o",
+        "responses": {
+          "200": {
+            "description": "ServiÃ§o disponÃ­vel"
+          },
+          "503": {
+            "description": "Banco indisponÃ­vel"
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "summary": "Estado do serviÃ§o",
+        "responses": {
+          "200": {
+            "description": "ServiÃ§o disponÃ­vel"
+          },
+          "503": {
+            "description": "Banco indisponÃ­vel"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "summary": "Criar sessÃ£o",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["fkname", "fkpass", "app"],
+                "properties": {
+                  "fkname": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "fkpass": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "app": {
+                    "type": "integer",
+                    "enum": [2, 3]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SessÃ£o criada; cookie HttpOnly"
+          },
+          "401": {
+            "description": "Credenciais invÃ¡lidas"
+          },
+          "403": {
+            "description": "Origem recusada ou redefiniÃ§Ã£o exigida"
+          },
+          "429": {
+            "description": "Limite de tentativas"
+          },
+          "503": {
+            "description": "ServiÃ§o indisponÃ­vel"
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "summary": "UsuÃ¡rio autenticado",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Identidade pÃºblica"
+          },
+          "401": {
+            "description": "SessÃ£o ausente ou expirada"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "Revogar sessÃ£o",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "SessÃ£o encerrada"
+          },
+          "403": {
+            "description": "Origem recusada"
+          },
+          "503": {
+            "description": "ServiÃ§o indisponÃ­vel"
+          }
+        }
+      }
+    },
+    "/api/v1/message": {
+      "post": {
+        "summary": "Receber lote durÃ¡vel do provedor",
+        "description": "Formato de eventos especÃ­fico do broker; validado por receiveBatch. Consulte docs/API.md e lib/messaging.js.",
+        "security": [
+          {
+            "webhookToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "type": "object",
+                  "required": ["message_id"],
+                  "properties": {
+                    "message_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    }
+                  }
+                },
+                "minItems": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lote persistido"
+          },
+          "400": {
+            "description": "Evento invÃ¡lido"
+          },
+          "401": {
+            "description": "AutenticaÃ§Ã£o recusada"
+          },
+          "413": {
+            "description": "Corpo excessivo"
+          },
+          "503": {
+            "description": "PersistÃªncia indisponÃ­vel"
+          }
+        }
+      }
+    },
+    "/api/v1/updateACK": {
+      "post": {
+        "summary": "Receber lote durÃ¡vel do provedor",
+        "description": "Formato de eventos especÃ­fico do broker; validado por receiveBatch. Consulte docs/API.md e lib/messaging.js.",
+        "security": [
+          {
+            "webhookToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "type": "object",
+                  "required": ["message_id"],
+                  "properties": {
+                    "message_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    }
+                  }
+                },
+                "minItems": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lote persistido"
+          },
+          "400": {
+            "description": "Evento invÃ¡lido"
+          },
+          "401": {
+            "description": "AutenticaÃ§Ã£o recusada"
+          },
+          "413": {
+            "description": "Corpo excessivo"
+          },
+          "503": {
+            "description": "PersistÃªncia indisponÃ­vel"
+          }
+        }
+      }
+    },
+    "/api/operation-availability": {
+      "get": {
+        "summary": "Ler ausência e horários da operação",
+        "description": "Exige sessão de supervisor. Retorna configured, revision e settings. Pode importar valores legados para revisão antes da primeira gravação.",
+        "responses": {
+          "200": {
+            "description": "Configuração atual; Cache-Control: no-store"
+          },
+          "401": {
+            "description": "Sessão ausente ou expirada"
+          },
+          "403": {
+            "description": "Perfil sem acesso"
+          }
+        }
+      },
+      "put": {
+        "summary": "Salvar ausência e horários",
+        "description": "Exige sessão de supervisor e origem permitida. Revisão otimista evita sobrescrever edição concorrente. Consulte API.md para settings.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["revision", "settings"],
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "settings": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Configuração gravada; Cache-Control: no-store"
+          },
+          "400": {
+            "description": "Configuração inválida"
+          },
+          "401": {
+            "description": "Sessão ausente ou expirada"
+          },
+          "403": {
+            "description": "Perfil ou origem sem acesso"
+          },
+          "409": {
+            "description": "Revisão desatualizada"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "lm_session"
+      },
+      "webhookToken": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

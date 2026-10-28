@@ -1,0 +1,49 @@
+.lm-supervisor .modal-dialog {
+  width: min(620px, 100% - 32px) !important;
+  margin: 50px auto;
+}
+.lm-supervisor .modal-content {
+  border: 0px;
+  border-radius: 12px;
+  box-shadow: 0 20px 80px #162b4930;
+  overflow: hidden;
+}
+.lm-supervisor .modal-header {
+  padding: 20px 24px !important;
+  background: rgb(255, 255, 255) !important;
+  color: rgb(49, 71, 96) !important;
+  border-bottom: 1px solid rgb(232, 237, 243);
+}
+.lm-supervisor .modal-header .modal-title {
+  color: inherit !important;
+  font-size: 17px;
+}
+.lm-supervisor .modal-body {
+  padding: 24px !important;
+}
+.lm-supervisor .modal-footer {
+  margin-top: 0px !important;
+  padding: 16px 24px !important;
+  background: rgb(250, 251, 253);
+  border-top: 1px solid rgb(232, 237, 243);
+}
+.lm-supervisor .modal input.form-control,
+.lm-supervisor .modal textarea {
+  border: 1px solid rgb(215, 223, 232);
+  border-radius: 6px;
+  min-height: 40px;
+  background: rgb(255, 255, 255);
+  padding: 10px;
+}
+.lm-supervisor .modal textarea {
+  min-height: 120px;
+}
+.lm-supervisor #modalHistorico {
+  height: 100% !important;
+}
+.lm-supervisor #modalHistorico .modal-dialog {
+  width: min(850px, 100% - 32px) !important;
+}
+.lm-supervisor .px-footer {
+  font-size: 11px;
+}

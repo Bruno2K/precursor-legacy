@@ -1,0 +1,513 @@
+/* Voice messages and recording share the workspace's surfaces, in both themes. */
+:is(.lm-operator, .lm-conversation) {
+  --audio-surface: #fff;
+  --audio-ink: #293e58;
+  --audio-muted: #52677e;
+  --audio-line: #ccd7e5;
+  --audio-soft: #f2f5fa;
+  --audio-action: #315a9c;
+  --audio-action-ink: #fff;
+  --audio-error: #a52d3c;
+}
+html[data-theme='dark'] :is(.lm-operator, .lm-conversation) {
+  --audio-surface: var(--palette-dark-surface);
+  --audio-ink: var(--palette-dark-text);
+  --audio-muted: #b2bac7;
+  --audio-line: #465160;
+  --audio-soft: var(--palette-dark-raised);
+  --audio-action: #adc6fa;
+  --audio-action-ink: #172b47;
+  --audio-error: #ffbdc5;
+}
+:is(.lm-operator, .lm-conversation) .lm-audio-bubble {
+  width: 360px;
+  max-width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+}
+.lm-audio-player {
+  position: relative;
+  min-width: 0;
+}
+.lm-audio-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.lm-audio-kind {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+.lm-audio-player audio {
+  width: 100%;
+  max-width: 100%;
+}
+.lm-audio-player [hidden] {
+  display: none !important;
+}
+.lm-audio-controls {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 40px 36px;
+  align-items: center;
+  gap: 10px;
+}
+.lm-audio-controls button,
+.lm-audio-options summary {
+  display: grid;
+  place-items: center;
+  appearance: none;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.lm-audio-controls .lm-audio-play {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--audio-action);
+  color: var(--audio-action-ink);
+  box-shadow: 0 2px 4px #081d3614;
+}
+.lm-audio-controls svg,
+.lm-recorder svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lm-audio-track {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.lm-audio-track input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 8px;
+  margin: 0;
+  color: inherit !important;
+  background: transparent !important;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.lm-audio-track input[type='range']::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 8px;
+  background: linear-gradient(
+    to right,
+    currentColor 0 var(--audio-progress, 0%),
+    color-mix(in srgb, currentColor 24%, transparent) var(--audio-progress, 0%) 100%
+  );
+}
+.lm-audio-track input[type='range']::-moz-range-track {
+  height: 5px;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 24%, transparent);
+}
+.lm-audio-track input[type='range']::-moz-range-progress {
+  height: 5px;
+  border-radius: 8px;
+  background: currentColor;
+}
+.lm-audio-track input[type='range']::-webkit-slider-thumb {
+  margin-top: -3.5px;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--audio-surface);
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px currentColor;
+}
+.lm-audio-track input[type='range']::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--audio-surface);
+  background: currentColor;
+  border-radius: 50%;
+}
+.lm-audio-times {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.lm-audio-controls .lm-audio-speed {
+  font-size: 12px;
+  font-weight: 650;
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 9px;
+  background: transparent;
+}
+.lm-audio-options {
+  position: relative;
+}
+.lm-audio-options summary {
+  width: 36px;
+  list-style: none;
+  border-radius: 8px;
+  background: transparent;
+}
+.lm-audio-options summary::-webkit-details-marker {
+  display: none;
+}
+.lm-audio-options summary:hover,
+.lm-audio-speed:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.lm-audio-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 8;
+  width: 210px;
+  max-width: calc(100vw - 64px);
+  padding: 16px;
+  border: 1px solid var(--audio-line);
+  border-radius: 12px;
+  color: var(--audio-ink);
+  background: var(--audio-surface);
+  box-shadow: 0 10px 32px #07182d2b;
+}
+.lm-audio-menu label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.lm-audio-menu input {
+  width: 100%;
+  accent-color: var(--audio-action);
+  min-height: 24px;
+}
+.lm-audio-menu a {
+  display: block;
+  padding: 12px 0 0;
+  color: var(--audio-ink);
+  font-size: 12px;
+}
+.lm-audio-error {
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 12px 0 0;
+}
+.lm-audio-caption {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 12px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lm-audio-bubble .lm-audio-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 12px 0 0;
+  color: inherit !important;
+}
+.lm-audio-player :is(button, summary, input, a):focus-visible {
+  outline: 3px solid var(--audio-action) !important;
+  outline-offset: 4px;
+}
+:is(.lm-operator, .lm-conversation) .lm-recorder[hidden] {
+  display: none !important;
+}
+:is(.lm-operator, .lm-conversation) .lm-recorder {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  gap: 18px;
+  padding: 18px;
+  border: 1px solid var(--audio-line);
+  border-radius: 14px;
+  background: var(--audio-soft);
+  color: var(--audio-ink);
+}
+.lm-recorder-heading {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+.lm-recorder-symbol {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--audio-surface);
+  color: var(--audio-muted);
+  border: 1px solid var(--audio-line);
+}
+.lm-recorder[data-state='recording'] .lm-recorder-symbol {
+  color: var(--audio-error);
+}
+.lm-recorder-heading strong {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+  display: block;
+}
+.lm-recorder-heading p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--audio-muted);
+  margin: 5px 0 0;
+}
+.lm-recorder-time {
+  font-size: 22px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+.lm-recorder-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-top: 1px solid var(--audio-line);
+  padding-top: 14px;
+}
+.lm-recorder-live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--audio-muted);
+}
+.lm-recorder-live i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--audio-muted);
+}
+.lm-recorder[data-state='recording'] .lm-recorder-live i {
+  background: var(--audio-error);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--audio-error) 12%, transparent);
+}
+.lm-recorder[data-state='error'] .lm-recorder-heading p {
+  color: var(--audio-error);
+}
+.lm-recorder-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 10px;
+  margin-left: auto;
+}
+.lm-recorder-actions button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid var(--audio-line);
+  border-radius: 9px;
+  padding: 10px 13px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--audio-surface);
+  color: var(--audio-ink);
+}
+.lm-recorder-actions .lm-recorder-send {
+  background: #315a9c;
+  color: white;
+  border-color: #315a9c;
+}
+.lm-recorder-actions svg {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+.lm-recorder-actions button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.lm-recorder-actions button:focus-visible {
+  outline: 3px solid var(--audio-action) !important;
+  outline-offset: 3px;
+}
+.chat-body-input[data-audio-state]:not([data-audio-state='idle'])
+  :is(.chat-body-input-box, .op-compose-meta, #op-compose-status) {
+  display: none !important;
+}
+@media (max-width: 480px) {
+  :is(.lm-operator, .lm-conversation) .lm-audio-bubble {
+    padding: 12px;
+  }
+  .lm-audio-controls {
+    gap: 8px;
+    grid-template-columns: 44px minmax(0, 1fr) 36px 36px;
+  }
+  .lm-audio-options summary {
+    width: 36px;
+  }
+  :is(.lm-operator, .lm-conversation) .lm-recorder {
+    padding: 14px;
+    gap: 14px;
+  }
+  .lm-recorder-heading {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .lm-recorder-symbol {
+    width: 32px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .lm-recorder-time {
+    font-size: 20px;
+  }
+  .lm-recorder-actions {
+    width: 100%;
+    margin: 0;
+  }
+  .lm-recorder-actions .lm-recorder-discard {
+    width: 44px;
+    flex: 0 0 44px;
+    padding: 10px;
+  }
+  .lm-recorder-discard span {
+    display: none;
+  }
+  .lm-recorder-send {
+    flex: 1;
+  }
+}
+
+.lm-audio-options[data-placement='bottom'] .lm-audio-menu {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+
+/* Inline audio settings stay inside the message instead of overlapping clipped scroll panels. */
+:is(.lm-operator, .lm-conversation) .lm-audio-controls {
+  grid-template-columns: 44px minmax(0, 1fr) 40px;
+}
+.lm-audio-options {
+  margin-top: 10px;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  padding-top: 5px;
+}
+.lm-audio-options summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: inherit;
+}
+.lm-audio-options summary svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  transition: transform 0.15s ease;
+}
+.lm-audio-options[open] summary svg {
+  transform: rotate(180deg);
+}
+.lm-audio-options .lm-audio-menu {
+  position: static;
+  width: 100%;
+  max-width: none;
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: 9px;
+  border: 1px solid var(--audio-line);
+  box-shadow: none;
+  display: grid;
+  gap: 12px;
+  background: var(--audio-surface);
+  color: var(--audio-ink);
+}
+.lm-audio-menu label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12px;
+  min-height: 28px;
+}
+.lm-audio-menu input[type='range'] {
+  min-width: 0;
+  flex: 1;
+  width: auto;
+  height: 24px;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.lm-audio-menu a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--audio-line);
+  border-radius: 7px;
+  text-decoration: none;
+  font-size: 12px;
+}
+@media (max-width: 767px) {
+  .lm-audio-options summary {
+    min-height: 44px;
+  }
+}
+
+.lm-audio-menu input[type='range'] {
+  appearance: none;
+  cursor: pointer;
+}
+.lm-audio-menu input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--audio-line);
+  border-radius: 99px;
+}
+.lm-audio-menu input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -4.5px;
+  border: 2px solid var(--audio-surface);
+  border-radius: 50%;
+  background: var(--audio-action);
+  box-shadow: 0 0 0 1px var(--audio-action);
+}
+.lm-audio-menu input[type='range']::-moz-range-track {
+  height: 4px;
+  background: var(--audio-line);
+  border-radius: 99px;
+}
+.lm-audio-menu input[type='range']::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--audio-surface);
+  border-radius: 50%;
+  background: var(--audio-action);
+}

@@ -1,0 +1,158 @@
+/* Operator workspace; navigation is owned by ui/shared/sidebar. */
+.lm-operator {
+  margin: 0px;
+  color: rgb(38, 52, 73);
+  background: rgb(244, 246, 249);
+  font-size: 14px;
+  --op-border: #e2e7ef;
+  --op-muted: #657389;
+}
+.lm-operator [hidden],
+.lm-operator .closedChat {
+  display: none !important;
+}
+.lm-operator button {
+  cursor: pointer;
+}
+.lm-operator button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.op-shell {
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  grid-template-rows: 68px minmax(0, 1fr);
+  overflow: hidden;
+}
+.op-topbar {
+  grid-column: 1/-1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 8px 24px;
+  background: white;
+  border-bottom: 1px solid var(--op-border);
+  z-index: 20;
+}
+.op-header-brand {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding-right: 24px;
+  border-right: 1px solid var(--op-border);
+}
+.op-header-brand img {
+  width: 108px;
+  height: 44px;
+  object-fit: contain;
+}
+.op-topbar h1 {
+  font-size: 18px;
+  font-weight: 650;
+  margin: 0px;
+  white-space: nowrap;
+}
+.op-test-badge {
+  font-size: 12px;
+  color: rgb(122, 102, 69);
+  background: rgb(250, 246, 237);
+  padding: 5px 9px;
+  border: 1px solid rgb(238, 228, 210);
+  border-radius: 5px;
+}
+#op-account-host {
+  margin-left: auto;
+  min-width: 0px;
+}
+.op-account {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.op-account > img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+.op-account > span {
+  display: grid;
+  gap: 1px;
+  min-width: 0px;
+}
+.op-account small {
+  font-size: 11px;
+  color: rgb(101, 115, 137);
+}
+.op-account strong {
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 190px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.op-settings-panel {
+  display: none;
+  position: absolute;
+  bottom: 16px;
+  left: 98px;
+  width: 256px;
+  padding: 18px;
+  border: 1px solid rgb(220, 227, 238);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 12px 40px #23334c20;
+  z-index: 50;
+}
+.op-settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.op-settings-heading strong {
+  font-size: 15px;
+}
+.op-settings-heading button {
+  border: 0px;
+  background: rgb(241, 244, 249);
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: rgb(88, 103, 127);
+}
+.op-preference-content {
+  display: grid;
+  gap: 4px;
+}
+.op-preference-content > button {
+  border: 0px;
+  background: transparent;
+  color: rgb(67, 82, 106);
+  padding: 11px 8px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 13px;
+}
+.op-preference-content > button:hover {
+  background: rgb(241, 244, 249);
+}
+.op-preference-content > button i {
+  width: 22px;
+  text-align: center;
+  margin-right: 6px;
+}
+.op-preference-content .engrenagem-icon {
+  position: static;
+  width: auto;
+  height: auto;
+}
+.op-preference-content .change-profile-modal {
+  width: 100%;
+  height: auto;
+  padding: 8px;
+  gap: 6px;
+}

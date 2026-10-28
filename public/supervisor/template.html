@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <link rel="stylesheet" href="/ui/shared/palette.css" />
+    <link rel="stylesheet" href="/ui/shared/loading.css" />
+    <script src="/ui/shared/loading.js"></script>
+    <script src="/ui/shared/theme.js"></script>
+    <script src="/ui/shared/sidebar.js"></script>
+    <script src="/ui/shared/header.js"></script>
+    <script src="/ui/shared/tabs.js"></script>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
+
+    <title>Modelos de mensagem · Lar de Maria</title>
+
+    <link href="assets/css/ionicons.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/css/font-awesome.min.css" rel="stylesheet" type="text/css" />
+
+    <!-- Core stylesheets -->
+    <link href="assets/css/bootstrap.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/css/pixeladmin.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/css/widgets.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/css/ubicua.css" rel="stylesheet" type="text/css" />
+
+    <!-- Theme -->
+    <link href="assets/css/themes/adminflare.min.css" rel="stylesheet" type="text/css" />
+
+    <!-- Scripts -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/ui/shared/transport.js"></script>
+    <script src="/feedback.js"></script>
+
+    <script src="/security-client.js"></script>
+    <script src="assets/pace/pace.min.js"></script>
+
+    <style>
+      .custom-file-upload {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: 100%;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        padding: 8px 12px;
+        background-color: #f8f9fa;
+      }
+
+      .custom-file-upload input[type='file'] {
+        display: none;
+      }
+
+      .custom-file-upload-label {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        cursor: pointer;
+      }
+
+      .custom-file-upload #file-chosen {
+        color: #6c757d;
+        flex: 1;
+      }
+
+      .custom-file-upload label i {
+        font-size: 1.2em;
+      }
+    </style>
+
+    <link rel="stylesheet" href="/ui-compat.css" />
+    <link rel="stylesheet" href="/vendor/datatables.min.css" />
+    <link rel="stylesheet" href="/design-system.css" />
+    <link rel="stylesheet" href="/feedback.css" />
+
+    <link rel="stylesheet" href="/ui/supervisor/workspace.css" />
+    <link rel="stylesheet" href="/ui/shared/sidebar.css" />
+    <link rel="stylesheet" href="/ui/shared/theme.css" />
+    <link rel="stylesheet" href="/ui/supervisor/admin-forms.css" />
+    <link rel="stylesheet" href="/ui/shared/records.css" />
+    <link rel="stylesheet" href="/ui/shared/header.css" />
+    <link rel="stylesheet" href="/ui/shared/tabs.css" />
+    <link rel="stylesheet" href="/ui/shared/tables.css" />
+    <link rel="stylesheet" href="/ui/supervisor/compact.css" />
+    <link rel="stylesheet" href="/ui/shared/controls.css" />
+    <link rel="stylesheet" href="/ui/shared/comfort.css" />
+  </head>
+
+  <body class="lm-supervisor" data-supervisor-page="template">
+    <!-- Nav -->
+    <aside id="sidebar" data-lm-sidebar=""></aside>
+
+    <!-- Navbar -->
+    <header class="op-topbar lm-topbar" data-lm-header="supervisor"></header>
+    <script src="/ui/shared/header-mount.js"></script>
+
+    <!-- Content -->
+    <div class="px-content">
+      <div class="page-header">
+        <h1 class="ion-ios-people">Modelos de mensagem</h1>
+
+        <div id="atendenv" class="box-cell pull-right" style="border-style: none">
+          <a id="nvatend" class="btn btn-block btn-primary">Criar modelo</a>
+        </div>
+      </div>
+
+      <div id="placeatend">
+        <div class="panel panel-dark">
+          <div class="panel-heading panel-ranger" style="background-color: #3690e6">
+            <span class="panel-title whitetext">Biblioteca de mensagens</span>
+          </div>
+          <div class="table-responsive">
+            <table
+              id="tbodyNew"
+              class="table lm-record-table sup-model-table"
+              aria-label="Modelos de mensagem"
+            >
+              <thead>
+                <tr>
+                  <th scope="col">Modelo</th>
+                  <th scope="col">Código do provedor</th>
+                  <th scope="col">Mensagem</th>
+                  <th scope="col">Ações</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade sup-template-editor" id="modal-default" tabindex="-1">
+      <div class="modal-dialog">
+        <form
+          class="modal-content"
+          novalidate=""
+          data-admin-form=""
+          aria-labelledby="dialog-title-1"
+        >
+          <div class="modal-header">
+            <button type="button" class="close" data-bs-dismiss="modal">×</button>
+            <h4 class="modal-title" id="dialog-title-1">Criar modelo de mensagem</h4>
+          </div>
+          <div class="modal-body">
+            <div class="sup-template-fields">
+              <br />
+              <div>
+                <label for="nome_template">Nome do modelo</label>
+                <input
+                  id="nome_template"
+                  type="text"
+                  class="page-signup-form-control form-control"
+                  placeholder="Nome do Template"
+                  maxlength="250"
+                />
+              </div>
+              <br />
+              <div>
+                <label for="texto_template">Mensagem</label>
+                <textarea
+                  id="texto_template"
+                  class="page-signup-form-control form-control"
+                  style="resize: none"
+                  placeholder="Mensagem"
+                  maxlength="16000"
+                ></textarea>
+              </div>
+              <br />
+              <div>
+                <label for="imagem_template">Imagem (opcional)</label>
+                <div class="custom-file-upload">
+                  <input
+                    id="imagem_template"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                  />
+                  <label for="imagem_template" class="custom-file-upload-label"
+                    ><span id="file-chosen">Selecionar imagem</span
+                    ><i class="fa fa-upload" aria-hidden="true"></i
+                  ></label>
+                </div>
+                <p class="sup-form-help">
+                  JPG, PNG, WebP ou GIF de até 5 MB. A imagem será enviada ao serviço de mídia ao
+                  salvar.
+                </p>
+              </div>
+            </div>
+            <aside class="sup-template-preview">
+              <span>Prévia da mensagem</span>
+              <div id="sup-template-preview-text">
+                A mensagem aparecerá aqui enquanto você escreve.
+              </div>
+              <small>A apresentação final depende do canal de envio.</small>
+            </aside>
+          </div>
+          <div class="modal-footer" style="margin-top: 5vh">
+            <button
+              id="cancelreg"
+              type="button"
+              class="btn"
+              data-bs-dismiss="modal"
+              style="width: 90px"
+            >
+              Cancelar
+            </button>
+            <button id="registeratend" type="submit" class="btn btn-primary">Criar modelo</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal fade" id="modal-default-unique" tabindex="-1">
+      <div class="modal-dialog">
+        <form
+          class="modal-content"
+          novalidate=""
+          data-admin-form=""
+          aria-labelledby="dialog-title-2"
+        >
+          <div class="modal-header">
+            <button type="button" class="close" data-bs-dismiss="modal">×</button>
+            <h4 class="modal-title" id="dialog-title-2">Vincular código do modelo</h4>
+          </div>
+          <div class="modal-body">
+            <p class="sup-form-help">
+              Associe o código fornecido pelo provedor a este modelo. O nome e a mensagem são
+              exibidos para conferência e não serão alterados.
+            </p>
+            <br />
+            <div>
+              <label for="nome_template_uni">Nome do modelo</label>
+              <input
+                id="nome_template_uni"
+                type="text"
+                class="page-signup-form-control form-control"
+                placeholder="Nome do Template"
+                readonly=""
+              />
+            </div>
+            <br />
+            <div>
+              <label for="texto_template_uni">Mensagem</label>
+              <textarea
+                id="texto_template_uni"
+                class="page-signup-form-control form-control"
+                style="resize: none"
+                placeholder="Mensagem"
+                readonly=""
+              ></textarea>
+            </div>
+            <br />
+            <div>
+              <label for="codigo_template_uni">Código do provedor</label>
+              <input
+                id="codigo_template_uni"
+                class="page-signup-form-control form-control"
+                placeholder="Codigo"
+                maxlength="250"
+              />
+            </div>
+          </div>
+          <div class="modal-footer" style="margin-top: 5vh">
+            <button
+              id="cancelreg-uni"
+              type="button"
+              class="btn"
+              data-bs-dismiss="modal"
+              style="width: 90px"
+            >
+              Cancelar
+            </button>
+            <button id="registeratend-uni" type="submit" class="btn btn-primary">
+              Vincular código
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="modal-default3" class="modal fade modal-alert modal-danger">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <i class="fa ion-alert-circled"></i>
+          </div>
+          <div class="modal-title">Excluir modelo</div>
+          <div class="modal-body" id="model-delete-context">Confirma Deletar o Template ?</div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cancelar</button>
+            <button id="confirmaenc" type="button" class="btn btn-danger">Excluir modelo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="px-footer px-footer-bottom">© 2018 Ubicua Cloud</footer>
+
+    <!-- Load JS's -->
+    <script src="/vendor/jquery.min.js"></script>
+    <script src="/vendor/bootstrap.bundle.min.js"></script>
+
+    <script src="/vendor/datatables.min.js"></script>
+    <script src="/ui-compat.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script src="/ui/shared/form-validation.js"></script>
+    <script src="/ui/shared/records.js"></script>
+    <script src="/ui/supervisor/admin-forms.js"></script>
+    <script src="/ui/supervisor/models.js"></script>
+
+    <script src="/runtime-config.js"></script>
+    <script src="/table-controls.js"></script>
+    <script src="/ui/shared/tables.js"></script>
+    <script src="/application-shell.js"></script>
+
+    <script src="/ui/supervisor/workspace.js"></script>
+    <script src="/ui/shared/icons.js"></script>
+    <script src="/ui/shared/connection.js"></script>
+    <script src="/ui/shared/connection-mount.js"></script>
+  </body>
+</html>

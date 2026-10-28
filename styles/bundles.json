@@ -1,0 +1,26 @@
+{
+  "public/ui/operator/workspace.css": [
+    "styles/operator/shell.css",
+    "styles/operator/inbox.css",
+    "styles/operator/conversation.css",
+    "styles/operator/support.css",
+    "styles/operator/history.css",
+    "styles/operator/responsive.css",
+    "styles/operator/composer.css",
+    "styles/operator/toolbar.css"
+  ],
+  "public/ui/supervisor/workspace.css": [
+    "styles/supervisor/history.css",
+    "styles/supervisor/queries.css",
+    "styles/supervisor/administration.css",
+    "styles/supervisor/shell.css",
+    "styles/supervisor/dashboard.css",
+    "styles/supervisor/tables.css",
+    "styles/supervisor/reports.css",
+    "styles/supervisor/dialogs.css",
+    "styles/supervisor/responsive.css",
+    "styles/supervisor/access-and-import.css",
+    "styles/supervisor/operations.css",
+    "styles/supervisor/forms.css"
+  ]
+}

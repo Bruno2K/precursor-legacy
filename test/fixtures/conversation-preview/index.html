@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <link rel="stylesheet" href="/ui/shared/palette.css" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conversa simulada · Lar de Maria</title>
+    <script src="/ui/shared/theme.js"></script>
+    <link rel="stylesheet" href="/design-system.css" />
+    <link rel="stylesheet" href="/ui/operator/workspace.css" />
+    <link rel="stylesheet" href="/ui/shared/theme.css" />
+    <link rel="stylesheet" href="/ui/operator/preferences.css" />
+    <link rel="stylesheet" href="/ui/operator/audio.css" />
+    <link rel="stylesheet" href="/ui/operator/refinement.css" />
+    <link rel="stylesheet" href="preview.css" />
+  </head>
+  <body class="lm-operator">
+    <main class="sim-shell">
+      <header class="sim-heading">
+        <div>
+          <span class="op-eyebrow">AMBIENTE LOCAL</span>
+          <h1>Conversa simulada</h1>
+          <p>Texto e arquivos ficam somente nesta página. Recarregar apaga a conversa.</p>
+        </div>
+        <div class="sim-actions">
+          <button
+            class="op-button"
+            data-theme-toggle
+            role="switch"
+            aria-label="Tema escuro"
+            aria-checked="false"
+          >
+            Tema escuro</button
+          ><a class="op-button" href="/atendente/chat.html">Voltar ao atendimento</a>
+        </div>
+      </header>
+      <section class="sim-panel">
+        <div class="sim-toolbar">
+          <label
+            >Enviar como<select id="sim-side">
+              <option value="out">Você</option>
+              <option value="in">Contato fictício</option>
+            </select></label
+          ><button class="op-button" id="sim-examples">Inserir exemplos</button
+          ><button class="op-button" id="sim-clear">Limpar conversa</button>
+        </div>
+        <div
+          id="sim-messages"
+          class="sim-messages"
+          role="log"
+          aria-label="Mensagens simuladas"
+          aria-live="polite"
+        ></div>
+        <form id="sim-form" class="sim-composer">
+          <label class="sim-text"
+            >Mensagem<textarea
+              id="sim-text"
+              placeholder="Escreva uma mensagem de teste…"
+              rows="2"
+              maxlength="4096"
+            ></textarea>
+          </label>
+          <div class="sim-actions">
+            <button type="button" id="sim-attach" class="op-button">
+              <i data-icon="paperclip"></i>Anexar arquivo</button
+            ><input
+              id="sim-file"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/avif,audio/*,application/pdf"
+              hidden
+            /><button class="op-button op-primary" type="submit">
+              <i data-icon="send-horizontal"></i>Enviar na simulação
+            </button>
+          </div>
+          <p id="sim-status" role="status">Nenhuma mensagem será enviada para um contato real.</p>
+        </form>
+      </section>
+    </main>
+    <script src="/security-client.js"></script>
+    <script src="/ui/operator/audio-messages.js"></script>
+    <script src="/features/attendance/messages.js"></script>
+    <script src="/ui/shared/icons.js"></script>
+    <script src="preview.js"></script>
+  </body>
+</html>

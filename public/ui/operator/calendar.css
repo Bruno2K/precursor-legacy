@@ -1,0 +1,147 @@
+/* Flatpickr uses ISO values for existing filters and Portuguese visible dates. */
+.lm-calendar.flatpickr-calendar {
+  background: var(--lm-surface);
+  color: var(--lm-ink);
+  border: 1px solid var(--lm-line);
+  border-radius: 14px;
+  box-shadow: 0 16px 48px #0003;
+  padding: 12px;
+  width: 332px;
+  max-width: calc(100vw - 24px);
+  font-family: inherit;
+  font-size: 13px;
+}
+.lm-calendar.flatpickr-calendar::before,
+.lm-calendar.flatpickr-calendar::after {
+  display: none;
+}
+.lm-calendar .flatpickr-months {
+  align-items: center;
+  margin-bottom: 12px;
+  position: relative;
+}
+.lm-calendar .flatpickr-month {
+  height: 40px;
+  background: transparent;
+  color: var(--lm-ink);
+  overflow: visible;
+}
+.lm-calendar .flatpickr-current-month {
+  padding: 8px 0 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.lm-calendar .flatpickr-current-month .flatpickr-monthDropdown-months {
+  appearance: auto;
+  border: 0;
+  border-radius: 6px;
+  padding: 2px 4px !important;
+  min-height: 28px;
+  max-width: 140px;
+  background: var(--lm-surface);
+  color: var(--lm-ink);
+  font-size: 14px;
+  display: block;
+}
+.lm-calendar .numInputWrapper {
+  color: var(--lm-ink);
+  width: 65px;
+}
+.lm-calendar .flatpickr-current-month input.cur-year {
+  padding: 4px;
+  font: inherit;
+  color: var(--lm-ink);
+}
+.lm-calendar .flatpickr-months :is(.flatpickr-prev-month, .flatpickr-next-month) {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  padding: 9px;
+  border-radius: 8px;
+  color: var(--lm-muted);
+  fill: currentColor;
+  top: 3px;
+}
+.lm-calendar .flatpickr-prev-month:hover,
+.lm-calendar .flatpickr-next-month:hover {
+  background: var(--ui-selected);
+}
+.lm-calendar .flatpickr-months svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.lm-calendar :is(.flatpickr-innerContainer, .flatpickr-rContainer, .flatpickr-days, .dayContainer) {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+.lm-calendar .flatpickr-weekdays {
+  height: 32px;
+  background: transparent;
+}
+.lm-calendar .flatpickr-weekday {
+  color: var(--lm-muted);
+  font-size: 11px;
+  background: transparent;
+  font-weight: 500;
+}
+.lm-calendar .flatpickr-day {
+  color: var(--lm-ink);
+  border-radius: 9px;
+  max-width: none;
+  height: 38px;
+  line-height: 36px;
+  font-size: 13px;
+}
+.lm-calendar .flatpickr-day:is(.prevMonthDay, .nextMonthDay) {
+  color: var(--lm-muted);
+  opacity: 0.6;
+}
+.lm-calendar .flatpickr-day:is(:hover, :focus) {
+  background: var(--ui-selected);
+  border-color: var(--ui-selected);
+  color: var(--lm-ink);
+}
+.lm-calendar .flatpickr-day.today {
+  border-color: var(--lm-primary);
+}
+.lm-calendar .flatpickr-day.selected {
+  background: #315a9c;
+  border-color: #315a9c;
+  color: white;
+}
+.lm-calendar-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--lm-line);
+  padding-top: 10px;
+  margin-top: 10px;
+}
+.lm-calendar-footer button {
+  background: transparent;
+  color: var(--lm-primary);
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 14px;
+  min-height: 38px;
+  font: inherit;
+  cursor: pointer;
+}
+.lm-calendar-footer button:hover {
+  background: var(--ui-selected);
+}
+.op-history .filters .flatpickr-input[readonly] {
+  cursor: pointer;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23788498' stroke-width='1.8'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 11h18'/%3E%3C/svg%3E");
+  background-size: 17px;
+  background-position: right 9px center;
+  background-repeat: no-repeat;
+}

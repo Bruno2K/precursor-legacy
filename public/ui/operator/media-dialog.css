@@ -1,0 +1,233 @@
+/* Attachment chooser: scoped to the media dialog, independent of other confirmations. */
+#mediaModal {
+  --media-surface: #fff;
+  --media-ink: #243a56;
+  --media-muted: #556980;
+  --media-line: #dce4ee;
+  --media-option: #f8fafd;
+  --media-icon: #eaf0fa;
+  --media-accent: #315a9c;
+}
+html[data-theme='dark'] #mediaModal {
+  --media-surface: var(--palette-dark-surface);
+  --media-ink: var(--palette-dark-text);
+  --media-muted: #b2bac7;
+  --media-line: #3d4755;
+  --media-option: var(--palette-dark-raised);
+  --media-icon: #2d3d56;
+  --media-accent: #adc6fa;
+}
+#mediaModal .lm-media-content {
+  width: min(620px, 100%) !important;
+  padding: 0;
+  overflow: hidden;
+  color: var(--media-ink);
+  background: var(--media-surface) !important;
+  border: 1px solid var(--media-line);
+  border-radius: 18px;
+}
+#mediaModal .lm-media-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 26px 20px;
+  min-height: 0;
+  background: var(--media-surface) !important;
+  color: var(--media-ink);
+  border-bottom: 1px solid var(--media-line);
+}
+#mediaModal .lm-media-eyebrow {
+  display: block;
+  color: var(--media-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  margin: 0 0 8px;
+}
+#mediaModal .lm-media-header h2 {
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: -0.4px;
+  margin: 0;
+}
+#mediaModal .close-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  min-width: 40px;
+  min-height: 40px;
+  margin: -4px -4px 0 0;
+  background: var(--media-option);
+  color: var(--media-muted);
+  border: 1px solid var(--media-line);
+  border-radius: 10px;
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 400;
+}
+#mediaModal .lm-media-body {
+  display: block;
+  padding: 22px 26px 26px;
+}
+#mediaModal #lm-media-description {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 12px;
+  color: var(--media-muted);
+}
+#mediaModal .lm-media-recipient {
+  display: block;
+  margin: 0 0 22px;
+  padding-left: 10px;
+  border-left: 3px solid var(--media-accent);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--media-ink);
+  overflow-wrap: anywhere;
+}
+#mediaModal .lm-media-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#mediaModal .lm-media-option {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 100px;
+  padding: 16px;
+  margin: 0;
+  border: 1px solid var(--media-line);
+  border-radius: 12px;
+  background: var(--media-option);
+  color: var(--media-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+#mediaModal .lm-media-option-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+  border-radius: 10px;
+  color: var(--media-accent);
+  background: var(--media-icon);
+}
+#mediaModal svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#mediaModal .lm-media-option-copy {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+#mediaModal .lm-media-option-copy strong {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+#mediaModal .lm-media-option-copy small {
+  color: var(--media-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+#mediaModal .lm-media-arrow {
+  width: 14px;
+  height: 14px;
+  color: var(--media-muted);
+}
+#mediaModal .lm-media-option:hover {
+  border-color: var(--media-accent);
+  background: var(--media-icon);
+}
+#mediaModal .lm-media-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px 26px;
+  border-top: 1px solid var(--media-line);
+  background: var(--media-surface);
+}
+#mediaModal .lm-media-footer p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--media-muted);
+  margin: 0;
+  max-width: 340px;
+}
+#mediaModal .lm-media-cancel {
+  display: block;
+  float: none;
+  flex: 0 0 auto;
+  min-width: 100px;
+  min-height: 44px;
+  width: auto;
+  padding: 10px 18px;
+  margin: 0;
+  border: 1px solid var(--media-line) !important;
+  border-radius: 9px;
+  background: var(--media-option) !important;
+  color: var(--media-ink) !important;
+  opacity: 1;
+  font:
+    600 13px/1.5 'Segoe UI',
+    Arial,
+    sans-serif;
+  text-shadow: none;
+  cursor: pointer;
+}
+#mediaModal :is(button, a):focus-visible {
+  outline: 3px solid var(--media-accent) !important;
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  .lm-operator #mediaModal {
+    padding: 20px 12px;
+  }
+  #mediaModal .lm-media-header {
+    padding: 20px 18px 18px;
+    gap: 12px;
+  }
+  #mediaModal .lm-media-header h2 {
+    font-size: 20px;
+  }
+  #mediaModal .lm-media-body {
+    padding: 18px;
+  }
+  #mediaModal .lm-media-recipient {
+    margin-bottom: 18px;
+  }
+  #mediaModal .lm-media-options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  #mediaModal .lm-media-option {
+    min-height: 76px;
+    padding: 12px 14px;
+  }
+  #mediaModal .lm-media-footer {
+    display: grid;
+    gap: 14px;
+    padding: 16px 18px 18px;
+  }
+  #mediaModal .lm-media-cancel {
+    width: 100%;
+  }
+  #mediaModal .close-icon {
+    min-width: 44px;
+    min-height: 44px;
+    flex-basis: 44px;
+  }
+}

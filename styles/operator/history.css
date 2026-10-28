@@ -1,0 +1,83 @@
+.op-history {
+  min-width: 0px;
+  min-height: 0px;
+  overflow: auto;
+  padding: 32px;
+}
+.op-history-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+.op-history-heading h2 {
+  font-size: 26px;
+  color: rgb(46, 60, 87);
+  margin: 9px 0px;
+  font-weight: 550;
+}
+.op-history-heading p {
+  font-size: 12px;
+  color: rgb(126, 147, 156);
+  margin: 0px;
+}
+.op-filter-panel,
+.op-results-panel {
+  border: 1px solid rgb(223, 231, 235);
+  border-radius: 10px;
+  background: white;
+  padding: 24px;
+  margin-bottom: 22px;
+}
+.op-filter-panel > h3 {
+  font-size: 13px;
+  margin: 0px 0px 20px;
+}
+.op-results-panel .op-section-heading {
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgb(230, 237, 239);
+  margin-bottom: 12px;
+}
+.op-history .dataTable {
+  min-width: 0px;
+  overflow: auto;
+}
+.op-history table {
+  width: 100%;
+  font-size: 12px;
+  border-collapse: collapse;
+}
+.op-history th {
+  text-align: left;
+  background: rgb(245, 248, 250);
+  color: rgb(96, 119, 129);
+  font-size: 12px;
+  padding: 14px 10px !important;
+  white-space: nowrap;
+}
+.op-history td {
+  padding: 14px 10px !important;
+  border-bottom: 1px solid rgb(231, 237, 239);
+}
+.op-history-action {
+  border: 1px solid rgb(214, 229, 223);
+  background: rgb(241, 248, 244);
+  color: rgb(49, 90, 156);
+  padding: 5px 9px;
+  border-radius: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.op-history .dt-search {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.op-history .dt-search input {
+  border: 1px solid rgb(216, 227, 231);
+  padding: 7px;
+  border-radius: 5px;
+}
+.op-history .lm-environment {
+  margin-bottom: 20px;
+}

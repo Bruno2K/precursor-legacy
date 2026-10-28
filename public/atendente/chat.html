@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <link rel="stylesheet" href="/ui/shared/palette.css" />
+    <link rel="stylesheet" href="/ui/shared/loading.css" />
+    <script src="/ui/shared/loading.js"></script>
+    <script src="/ui/shared/theme.js"></script>
+    <script src="/ui/shared/sidebar.js"></script>
+    <script src="/ui/shared/header.js"></script>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lar de Maria · Central de relacionamento</title>
+
+    <link rel="stylesheet" href="/ui/operator/legacy-widgets.css" />
+    <link rel="stylesheet" href="/ui/operator/dialogs.css" />
+    <link rel="shortcut icon" href="assets/images/5797ico3.png" />
+
+    <link rel="stylesheet" href="/vendor/datatables.min.css" />
+    <link rel="stylesheet" href="/supervisor/assets/css/fontawesome-all.min.css" />
+    <link rel="stylesheet" href="/design-system.css" />
+    <link rel="stylesheet" href="/ui/operator/workspace.css" />
+    <link rel="stylesheet" href="/feedback.css" />
+    <link rel="stylesheet" href="/ui/shared/sidebar.css" />
+    <link rel="stylesheet" href="/ui/shared/theme.css" />
+    <link rel="stylesheet" href="/ui/operator/preferences.css" />
+    <script src="/ui/operator/palettes.js"></script>
+    <link rel="stylesheet" href="/ui/operator/audio.css" />
+    <link rel="stylesheet" href="/ui/operator/media-dialog.css" />
+    <link rel="stylesheet" href="/ui/operator/refinement.css" />
+    <link rel="stylesheet" href="/ui/shared/header.css" />
+    <link rel="stylesheet" href="/ui/shared/controls.css" />
+    <link rel="stylesheet" href="/ui/shared/comfort.css" />
+  </head>
+
+  <body class="lm-operator lm-chat">
+    <div class="op-shell">
+      <aside id="sidebar" data-lm-sidebar=""></aside>
+      <header class="op-topbar">
+        <button
+          type="button"
+          class="op-icon op-mobile-nav"
+          data-nav-toggle=""
+          aria-label="Abrir navegação"
+          aria-expanded="false"
+        >
+          <i class="fas fa-bars"></i></button
+        ><a class="op-header-brand" href="/atendente/chat.html"
+          ><img src="/brand/lar-de-maria.png" alt="Lar de Maria"
+        /></a>
+        <h1>Atendimento</h1>
+        <span class="op-test-badge" hidden="">Ambiente de teste</span>
+        <div id="op-account-host"></div>
+      </header>
+      <div class="op-workspace panel-body">
+        <section class="contacts-lists op-inbox" aria-label="Conversas">
+          <div class="op-inbox-heading">
+            <div>
+              <h2>Caixa de entrada</h2>
+            </div>
+            <div class="op-inbox-actions">
+              <button
+                type="button"
+                id="filaButton"
+                class="op-queue"
+                aria-label="Atender próximo contato da fila"
+                title="Atender próximo contato da fila"
+              >
+                <span aria-hidden="true"><i class="fas fa-headset"></i></span
+                ><span id="fila" class="op-count">0</span
+                ><span id="filaLoader" class="lds-ring" style="display: none"
+                  ><div></div>
+                  <div></div>
+                  <div></div>
+                  <div></div
+                ></span>
+              </button>
+              <button
+                type="button"
+                id="inputClient"
+                class="op-icon"
+                title="Chamar contato"
+                aria-label="Chamar contato"
+              >
+                <i class="fas fa-plus"></i>
+              </button>
+            </div>
+          </div>
+          <label class="op-search"
+            ><i class="fas fa-search"></i
+            ><input
+              aria-label="Buscar nas suas conversas"
+              id="op-contact-search"
+              type="search"
+              placeholder="Buscar nas suas conversas"
+              autocomplete="off"
+          /></label>
+          <div class="op-inbox-tabs" role="tablist" aria-label="Listas de conversas">
+            <button
+              type="button"
+              role="tab"
+              id="op-tab-active"
+              aria-selected="true"
+              aria-controls="op-pane-active"
+              data-inbox-tab="active"
+            >
+              Atendendo <span id="usersInService">0</span></button
+            ><button
+              type="button"
+              role="tab"
+              id="op-tab-received"
+              aria-selected="false"
+              aria-controls="op-pane-received"
+              data-inbox-tab="received"
+              tabindex="-1"
+            >
+              Receptivo <span data-count="userRecList">0</span></button
+            ><button
+              type="button"
+              role="tab"
+              id="op-tab-outbound"
+              aria-selected="false"
+              aria-controls="op-pane-outbound"
+              data-inbox-tab="outbound"
+              tabindex="-1"
+            >
+              Ativo <span data-count="userAtvList">0</span>
+            </button>
+          </div>
+          <div class="op-inbox-scroll">
+            <section
+              class="calls-list"
+              role="tabpanel"
+              id="op-pane-active"
+              aria-labelledby="op-tab-active"
+              data-inbox-pane="active"
+            >
+              <div id="userAtendeList" class="calls-list-group"></div>
+            </section>
+            <section
+              class="calls-list"
+              role="tabpanel"
+              id="op-pane-received"
+              aria-labelledby="op-tab-received"
+              data-inbox-pane="received"
+              hidden=""
+            >
+              <div id="userRecList" class="calls-list-group"></div>
+            </section>
+            <section
+              class="calls-list"
+              role="tabpanel"
+              id="op-pane-outbound"
+              aria-labelledby="op-tab-outbound"
+              data-inbox-pane="outbound"
+              hidden=""
+            >
+              <div class="op-list-heading">
+                <h3>Prospecção ativa</h3>
+                <button type="button" id="callMailingButton" class="op-link">
+                  Buscar contato<span id="mailingLoader" class="lds-ring" style="display: none"
+                    ><div></div>
+                    <div></div>
+                    <div></div>
+                    <div></div
+                  ></span>
+                </button>
+              </div>
+              <div id="userAtvList" class="calls-list-group"></div>
+            </section>
+            <p class="op-no-matches" hidden="">Nenhuma conversa corresponde à busca.</p>
+          </div>
+        </section>
+        <main class="chat-section" id="main-content" aria-label="Conversa selecionada">
+          <div class="chat-group">
+            <header class="chat-header">
+              <button
+                type="button"
+                class="op-icon op-back"
+                data-inbox-back=""
+                aria-label="Voltar às conversas"
+              >
+                <i class="fas fa-arrow-left"></i>
+              </button>
+              <img
+                id="userChatAvatar"
+                src="/atendente/assets/images/avatarLog.png"
+                alt=""
+                class="chat-avatar-icon closedChat"
+              />
+              <div class="op-chat-identity">
+                <strong id="userMobileSpan">Selecione uma conversa</strong
+                ><span id="op-conversation-caption">Escolha um contato na caixa de entrada</span>
+              </div>
+              <div class="op-conversation-actions" role="group" aria-label="Ações da conversa">
+                <button
+                  type="button"
+                  id="historyButton"
+                  class="op-icon op-command"
+                  title="Histórico da conversa"
+                  aria-label="Histórico da conversa"
+                >
+                  <i class="fas fa-history"></i
+                  ><span id="historyLoader" class="lds-ring" style="display: none"
+                    ><div></div>
+                    <div></div>
+                    <div></div>
+                    <div></div
+                  ></span>
+                  <span class="op-command-label">Histórico</span>
+                </button>
+                <button
+                  type="button"
+                  id="buttonTransfer"
+                  class="op-icon op-command"
+                  title="Transferir atendimento"
+                  aria-label="Transferir atendimento"
+                >
+                  <i class="fas fa-exchange-alt"></i>
+                  <span class="op-command-label">Transferir</span>
+                </button>
+                <button type="button" id="closeChatButton" class="op-button op-danger closedChat">
+                  <i class="fas fa-check"></i> Encerrar
+                </button>
+                <button
+                  type="button"
+                  class="op-icon"
+                  data-details-toggle=""
+                  aria-label="Abrir apoio ao atendimento"
+                  title="Dados e respostas"
+                  aria-expanded="false"
+                >
+                  <i class="fas fa-columns"></i
+                  ><span class="op-command-label">Dados e respostas</span>
+                </button>
+              </div>
+            </header>
+            <div id="chatPanel" class="chat-body">
+              <div id="chatDefault" class="chat-body-messages">
+                <div class="op-welcome">
+                  <span class="op-welcome-icon"><i class="far fa-comments"></i></span>
+                  <h2>Selecione uma conversa</h2>
+                </div>
+              </div>
+              <div class="chat-body-input">
+                <div class="chat-body-input-box">
+                  <button
+                    type="button"
+                    id="attachMediaButton"
+                    class="op-icon"
+                    aria-label="Anexar arquivo"
+                  >
+                    <i class="fas fa-paperclip"></i>
+                  </button>
+                  <div class="op-message-field">
+                    <textarea
+                      id="messageInputBox"
+                      rows="1"
+                      maxlength="4096"
+                      placeholder="Escreva sua mensagem…"
+                      aria-label="Mensagem"
+                      aria-describedby="op-compose-help op-compose-status"
+                      autocomplete="off"
+                    ></textarea>
+                  </div>
+                  <button
+                    type="button"
+                    id="buttonSendAudio"
+                    class="op-icon"
+                    aria-label="Gravar áudio"
+                  >
+                    <i class="fas fa-microphone"></i>
+                  </button>
+                  <button
+                    type="button"
+                    id="sendMessageButton"
+                    class="op-icon op-send"
+                    aria-label="Enviar mensagem"
+                  >
+                    <i class="fas fa-paper-plane"></i><span>Enviar</span>
+                  </button>
+                </div>
+                <section
+                  id="lm-recorder"
+                  class="audio-modal lm-recorder"
+                  data-state="idle"
+                  hidden
+                  aria-label="Gravação de áudio"
+                >
+                  <div class="lm-recorder-heading">
+                    <span class="lm-recorder-symbol" aria-hidden="true"
+                      ><svg viewBox="0 0 24 24">
+                        <rect x="9" y="3" width="6" height="11" rx="3" />
+                        <path d="M6 10v2a6 6 0 0 0 12 0v-2M12 18v3M8 21h8" /></svg
+                    ></span>
+                    <div>
+                      <strong id="lm-recorder-title" role="status">Gravação de áudio</strong>
+                      <p id="lm-recorder-help">Ao concluir, o áudio será enviado à conversa.</p>
+                    </div>
+                    <span class="lm-recorder-time" aria-label="Tempo de gravação"
+                      ><span id="minuteTimer">00</span>:<span id="secondTimer">00</span></span
+                    >
+                  </div>
+                  <div class="lm-recorder-footer">
+                    <span class="lm-recorder-live"
+                      ><i aria-hidden="true"></i><span>Gravação de áudio</span></span
+                    >
+                    <div class="lm-recorder-actions">
+                      <button
+                        type="button"
+                        id="button-cancel-audio"
+                        class="lm-recorder-discard"
+                        aria-label="Descartar gravação"
+                        title="Descartar gravação"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7" /></svg
+                        ><span>Descartar</span></button
+                      ><button type="button" id="button-send-audio" class="lm-recorder-send">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="m3 3 19 9-19 9 4-9-4-9ZM7 12h15" /></svg
+                        ><span>Concluir e enviar</span>
+                      </button>
+                    </div>
+                  </div>
+                </section>
+                <div class="op-compose-meta">
+                  <small id="op-compose-help">Enter envia · Shift+Enter cria uma nova linha</small
+                  ><small id="op-compose-count">0/4096</small>
+                </div>
+                <p
+                  id="op-compose-status"
+                  class="op-compose-status"
+                  role="status"
+                  aria-live="polite"
+                ></p>
+              </div>
+            </div>
+          </div>
+        </main>
+        <aside
+          class="chat-options-lists op-support"
+          id="op-support"
+          aria-label="Apoio ao atendimento"
+        >
+          <div class="op-support-heading">
+            <h2>Dados e respostas</h2>
+            <button type="button" class="op-icon" data-details-close="" aria-label="Fechar apoio">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <section class="op-contact-summary">
+            <span class="op-eyebrow">CONVERSA SELECIONADA</span
+            ><strong id="op-contact-name">Nenhum contato selecionado</strong
+            ><span id="op-contact-phone">Selecione uma conversa para ver os dados.</span>
+            <dl>
+              <dt>Protocolo</dt>
+              <dd id="op-contact-protocol">—</dd>
+            </dl>
+            <button type="button" id="buttonSignUp" class="op-button">
+              <i class="far fa-edit" aria-hidden="true"></i> Editar dados do contato
+            </button>
+          </section>
+          <section class="op-quick-replies">
+            <div class="op-section-heading">
+              <h3>Respostas rápidas</h3>
+              <span id="op-reply-count">Carregando respostas…</span>
+            </div>
+            <div id="questionsGroup" class="chat-info-group"></div>
+            <p class="op-replies-empty">
+              Nenhuma resposta salva. Configure seus textos para reutilizá-los nas conversas.
+            </p>
+            <button id="op-configure-replies" type="button" class="op-button">
+              Configurar respostas
+            </button>
+            <p class="op-preference-help">
+              Ao usar uma resposta, o texto será adicionado ao rascunho existente.
+            </p>
+          </section>
+          <div class="op-support-foot">
+            <i class="far fa-heart"></i> Lar de Maria · relacionamento que acolhe
+          </div>
+          <p data-preference-status="" role="status" class="op-preference-status"></p>
+        </aside>
+      </div>
+    </div>
+    <button class="op-scrim" type="button" aria-label="Fechar painel" hidden=""></button>
+    <!-- Media Modal -->
+    <div
+      id="mediaModal"
+      class="modal"
+      aria-labelledby="lm-media-title"
+      aria-describedby="lm-media-description lm-media-flow"
+    >
+      <section class="modal-content lm-media-content">
+        <header class="modal-header lm-media-header">
+          <div>
+            <span class="lm-media-eyebrow">ARQUIVOS DA CONVERSA</span>
+            <h2 id="lm-media-title" class="modal-header-label">Anexar mídia</h2>
+          </div>
+          <button type="button" class="close-icon" aria-label="Fechar anexos">×</button>
+        </header>
+        <div class="modal-body lm-media-body">
+          <p id="lm-media-description">
+            <span id="modal-text">Escolha o tipo de arquivo que deseja anexar.</span>
+          </p>
+          <p class="lm-media-recipient" id="lm-media-recipient">Conversa selecionada</p>
+          <div class="lm-media-options" role="group" aria-label="Tipos de anexo">
+            <button
+              type="button"
+              id="insertImage"
+              class="lm-media-option"
+              aria-label="Anexar imagem"
+              data-dialog-initial-focus=""
+            >
+              <span class="lm-media-option-icon" aria-hidden="true"
+                ><svg viewBox="0 0 24 24">
+                  <rect x="3" y="3" width="18" height="18" rx="3" />
+                  <circle cx="8" cy="8" r="1.5" />
+                  <path d="m3 16 5-5 4 4 3-3 6 6" /></svg></span
+              ><span class="lm-media-option-copy"
+                ><strong>Imagem</strong><small>Fotos e imagens do dispositivo</small></span
+              ><svg class="lm-media-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 5 7 7-7 7" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="insertVideo"
+              class="lm-media-option"
+              aria-label="Anexar vídeo"
+            >
+              <span class="lm-media-option-icon" aria-hidden="true"
+                ><svg viewBox="0 0 24 24">
+                  <rect x="3" y="5" width="13" height="14" rx="3" />
+                  <path d="m16 10 5-3v10l-5-3" /></svg></span
+              ><span class="lm-media-option-copy"
+                ><strong>Vídeo</strong><small>Selecionar um vídeo MP4</small></span
+              ><svg class="lm-media-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 5 7 7-7 7" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="insertAudio"
+              class="lm-media-option"
+              aria-label="Anexar áudio"
+            >
+              <span class="lm-media-option-icon" aria-hidden="true"
+                ><svg viewBox="0 0 24 24">
+                  <path d="M4 14v-3a8 8 0 0 1 16 0v3" />
+                  <rect x="3" y="12" width="4" height="8" rx="2" />
+                  <rect x="17" y="12" width="4" height="8" rx="2" /></svg></span
+              ><span class="lm-media-option-copy"
+                ><strong>Áudio</strong><small>Áudio salvo no dispositivo</small></span
+              ><svg class="lm-media-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 5 7 7-7 7" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="insertDoc"
+              class="lm-media-option"
+              aria-label="Anexar documento"
+            >
+              <span class="lm-media-option-icon" aria-hidden="true"
+                ><svg viewBox="0 0 24 24">
+                  <path
+                    d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9ZM14 3v6h6M8 13h8M8 17h6"
+                  /></svg></span
+              ><span class="lm-media-option-copy"
+                ><strong>Documento</strong><small>Arquivos do seu computador</small></span
+              ><svg class="lm-media-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 5 7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <footer class="lm-media-footer">
+          <p id="lm-media-flow">Após escolher um arquivo, o envio começa automaticamente.</p>
+          <button type="button" class="lm-media-cancel modal-button close">Cancelar</button>
+        </footer>
+      </section>
+    </div>
+    <!-- Media Modal End -->
+
+    <!-- Modal Sucesso -->
+    <div id="succesModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header warning-header" style="background-color: var(--color-primary)">
+          <i class="fas fa-exclamation"></i>
+        </div>
+        <div class="modal-body">
+          <span id="succesModalTitle"></span>
+          <span id="succesModalDesc"></span>
+          <button class="modal-button close" style="background-color: #a8d18c">Entendi</button>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Sucesso End -->
+
+    <!-- Modal Interação Encerrada -->
+    <div id="interactionEndedModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header warning-header" style="background-color: var(--color-primary)">
+          <i class="fas fa-exclamation"></i>
+        </div>
+        <div class="modal-body">
+          <span>Interação encerrada com sucesso.</span>
+          <button class="modal-button close" style="background-color: #a8d18c">Entendi</button>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Interação Encerrada End -->
+
+    <!-- Modal Aviso Generico -->
+    <div id="warningModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header warning-header" style="background-color: #e2bd23">
+          <i class="fas fa-exclamation"></i>
+        </div>
+        <div class="modal-body">
+          <span id="warningModalTitle"></span>
+          <span id="warningModalDesc"></span>
+          <button class="modal-button close" style="background-color: #e2bd23">Entendi</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="warningModalWrongNumber" class="modal">
+      <div class="modal-content">
+        <div class="modal-header warning-header" style="background-color: #e2bd23">
+          <i class="fas fa-exclamation"></i>
+        </div>
+        <div class="modal-body">
+          <span id="warningModalWrongNumberTitle"></span>
+          <span id="warningModalWrongNumberDesc"></span>
+          <div style="display: flex; width: 100%; justify-content: space-around">
+            <button class="modal-button close" style="background-color: #307734" id="callAnyway">
+              SIM
+            </button>
+            <button class="modal-button close" style="background-color: #e22923">NÃO</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Aviso Generico End -->
+
+    <!-- Modal Encerramento -->
+    <div id="formModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header padding-header" style="background-color: var(--color-primary)">
+          <i class="fas fa-user-edit"></i>
+          <span class="modal-header-label">Encerrar Atendimento</span>
+        </div>
+        <div class="modal-body">
+          <select id="endOptions" class="formEncInput" name="">
+            <option>Selecione</option>
+          </select>
+          <input
+            id="endFormcodigoDoador"
+            class="formEncInput"
+            type="text"
+            placeholder="codigoDoador"
+          />
+          <!-- <input id="endFormBanco" class="formEncInput" type="text" placeholder="Banco"> -->
+          <input id="endFormProtocolo" class="formEncInput" type="text" placeholder="Protocolo" />
+          <div class="op-dialog-actions">
+            <button
+              id="confirmEnd"
+              class="modal-button close"
+              style="background-color: var(--color-primary)"
+            >
+              Encerrar
+            </button>
+            <button class="modal-button close">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Encerramento End -->
+
+    <!-- Modal Transfer -->
+    <div id="transferModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header padding-header" style="background-color: var(--color-primary)">
+          <i class="fas fa-people-arrows"></i>
+          <span class="modal-header-label">Transferir Atendimento</span>
+        </div>
+        <div class="modal-body">
+          <select id="atendentesOnline" class="formEncInput" name="">
+            <option value="0">Selecione</option>
+          </select>
+          <div class="op-dialog-actions">
+            <button class="modal-button close">Cancelar</button>
+            <button
+              id="confirmTransferAgents"
+              class="modal-button close"
+              style="background-color: var(--color-primary)"
+            >
+              Transferir
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Transfer End -->
+
+    <!-- Modal Cadastro -->
+    <div id="signupModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header padding-header" style="background-color: var(--color-primary)">
+          <i class="fas fa-edit"></i>
+          <span class="modal-header-label">Editar dados do contato</span>
+        </div>
+        <div class="modal-body">
+          <div class="modal-fields">
+            <div class="field">
+              <input id="userNome" type="text" placeholder="Nome" class="formEncInput" />
+            </div>
+            <div class="field">
+              <input
+                id="usercodigoDoador"
+                type="text"
+                placeholder="codigoDoador"
+                class="formEncInput"
+              />
+            </div>
+          </div>
+          <div class="modal-buttons">
+            <button class="modal-button close cancel-button">Cancelar</button>
+            <button
+              id="singupButton"
+              class="modal-button"
+              style="background-color: var(--color-primary)"
+            >
+              Salvar dados
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Cadastro End-->
+
+    <!-- Modal editor de respostas -->
+    <div id="editAnswerModal" class="modal" style="padding-top: 25px">
+      <div class="modal-content editor-answer">
+        <div
+          class="modal-header modal-cadastro-header"
+          style="background-color: var(--color-primary)"
+        >
+          <i class="fas fa-edit"></i>
+          <span class="modal-header-label" style="margin-left: 1rem">Respostas rápidas</span>
+          <button type="button" class="close-icon" aria-label="Fechar respostas rápidas">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="modal-fields"></div>
+          <button type="button" id="add-quick-reply" class="modal-button">
+            Adicionar resposta
+          </button>
+          <p data-preference-status="" role="status" class="op-preference-status"></p>
+          <div class="modal-buttons">
+            <button class="modal-button close cancel-button">Cancelar</button>
+            <button id="editQuestionsButton" class="modal-button" style="background-color: #25d366">
+              Salvar respostas
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Modal editor de respostas End -->
+
+    <!-- Modal Histórico -->
+    <div id="historicoModal" class="modal modal-history">
+      <div class="modal-content history-modal-content">
+        <div class="modal-header padding-header" style="background-color: var(--color-primary)">
+          <i class="fas fa-history"></i>
+          <span class="modal-header-label">Histórico da conversa</span>
+          <span class="close-icon">×</span>
+        </div>
+        <div id="chatHistory" class="modal-body modal-history-background"></div>
+      </div>
+    </div>
+    <!-- Modal Histórico End-->
+
+    <!-- Modal Mailing -->
+    <div id="mailingModal" class="modal">
+      <div class="modal-content mailing-modal">
+        <div
+          class="modal-header modal-cadastro-header"
+          style="background-color: var(--color-primary)"
+        >
+          <i class="fas fa-edit"></i>
+          <span class="modal-header-label" style="margin-left: 1rem">Listas de contatos</span>
+          <span class="close-icon">×</span>
+        </div>
+        <div
+          class="modal-body mailing-modal-body"
+          style="overflow-y: scroll; overflow-x: scroll; max-height: 60vh"
+        >
+          <table
+            id="table_id"
+            class="table table-striped table-bordered"
+            style="width: 100%; margin: 0"
+          >
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Banco</th>
+                <th>codigoDoador</th>
+                <th>Celular</th>
+                <th>Chamar</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Mailing End-->
+
+    <!-- Modal editor de Temas -->
+    <div id="editThemeModal" class="modal">
+      <div class="modal-content">
+        <div
+          class="modal-header modal-cadastro-header"
+          style="background-color: var(--color-primary)"
+        >
+          <i class="fas fa-edit"></i>
+          <span class="modal-header-label" style="margin-left: 1rem">Cor dos balões</span>
+          <span class="close-icon" id="buttonThemeClose">×</span>
+        </div>
+        <div class="modal-body">
+          <p class="op-preference-help">
+            Personalize as mensagens enviadas. O tema claro ou escuro da interface continua sendo
+            controlado pelo menu.
+          </p>
+          <div id="palette-options" class="op-palette-options" aria-label="Opções de cor"></div>
+          <section
+            id="op-palette-preview"
+            class="op-palette-preview"
+            aria-label="Prévia da conversa"
+          >
+            <h3>Prévia · <span id="palette-name"></span></h3>
+            <div class="chat-body-messages-block-left">
+              Olá, gostaria de conhecer o trabalho de vocês.
+              <div class="chat-body-messages-block-left-time">Contato · 09:41</div>
+            </div>
+            <div class="chat-body-messages-block-right">
+              Olá! Será um prazer apresentar o Lar de Maria.
+              <div class="chat-body-messages-block-right-time">Você · 09:42</div>
+            </div>
+            <p>Exemplo visual. Nenhuma mensagem será enviada.</p>
+          </section>
+          <p data-preference-status="" role="status" class="op-preference-status"></p>
+          <div class="modal-buttons">
+            <button id="buttonThemeCancel" class="modal-button close cancel-button">Cancelar</button
+            ><button id="applyThemeButton" class="modal-button">Aplicar cor</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Modal editor de respostas End -->
+
+    <!-- Modal Input -->
+    <div id="userInputModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header padding-header" style="background-color: var(--color-primary)">
+          <i class="fas fa-user-plus"></i>
+          <span class="modal-header-label">Iniciar contato</span>
+        </div>
+        <div class="modal-body">
+          <input
+            id="userInputMobile"
+            type="tel"
+            inputmode="tel"
+            maxlength="20"
+            autocomplete="tel"
+            placeholder="55 11 99999-9999"
+            class="formEncInput"
+          />
+          <select id="userSelectTemplate" class="formEncInput">
+            <option value="" selected="" hidden="">Selecionar modelo</option>
+          </select>
+          <div class="op-dialog-actions">
+            <button class="modal-button close">Cancelar</button>
+
+            <button
+              id="callInputMobile"
+              class="modal-button"
+              style="background-color: var(--color-primary)"
+            >
+              Enviar modelo e iniciar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Input End -->
+
+    <!-- Media Inputs -->
+    <input id="imageInput" type="file" name="" accept="image/*" style="display: none" />
+    <input id="videoInput" type="file" name="" accept="video/mp4" style="display: none" />
+    <input id="audioInput" type="file" name="" accept="audio/*" style="display: none" />
+    <input id="docInput" type="file" name="" style="display: none" />
+    <!-- Media Inputs Ends -->
+
+    <script src="/runtime-config.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/ui/shared/transport.js"></script>
+    <script src="/feedback.js"></script>
+
+    <script src="/security-client.js"></script>
+
+    <script src="/vendor/jquery.min.js"></script>
+    <script src="/vendor/jquery.mask.min.js"></script>
+    <script src="/vendor/datatables.min.js"></script>
+
+    <script src="../atendente/assets/js/dependencies/WebAudioRecorder.js"></script>
+    <script src="/ui/operator/navigation.js"></script>
+    <script src="/ui/operator/dialogs.js"></script>
+    <script src="/features/attendance/modal-actions.js"></script>
+    <script src="/features/attendance/contact-cards.js"></script>
+    <script src="/ui/operator/audio-messages.js"></script>
+    <script src="/features/attendance/messages.js"></script>
+    <script src="/ui/operator/composer.js"></script>
+    <script src="/ui/shared/form-validation.js"></script>
+    <script src="/ui/operator/preferences.js"></script>
+    <script src="/ui/operator/avatar.js"></script>
+    <script src="/ui/operator/outbound.js"></script>
+    <script src="/ui/operator/contact-editor.js"></script>
+    <script src="/features/attendance/media-upload.js"></script>
+    <script src="/features/attendance/dates.js"></script>
+    <script src="/features/attendance/conversation-view.js"></script>
+    <script src="/features/attendance/commands.js"></script>
+    <script src="/ui/operator/media-dialog.js"></script>
+    <script src="/features/attendance/actions.js"></script>
+    <script src="/ui/shared/connection.js"></script>
+    <script src="/features/attendance/events.js"></script>
+    <script src="/ui/operator/audio-recorder.js"></script>
+    <script src="/features/attendance/recording.js"></script>
+    <script src="/application-shell.js"></script>
+    <script src="/ui/shared/icons.js"></script>
+    <script src="/features/attendance/workspace.js"></script>
+    <script src="/features/attendance/application.js"></script>
+  </body>
+</html>

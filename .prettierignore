@@ -1,0 +1,8 @@
+node_modules
+.local
+private-exports
+public/supervisor/assets
+public/atendente/assets
+database/*.sql
+database/migrations
+package-lock.json

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Prévia local dos componentes de áudio</title
+  ><link rel="stylesheet" href="/design-system.css" /><link
+    rel="stylesheet"
+    href="/ui/operator/workspace.css"
+  /><link rel="stylesheet" href="/ui/shared/theme.css" /><link
+    rel="stylesheet"
+    href="/ui/operator/preferences.css"
+  /><link rel="stylesheet" href="/ui/operator/audio.css" /><style>
+    body {
+      padding: 28px 18px !important;
+    }
+    .qa-shell {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .qa-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .qa-heading h1 {
+      font-size: 22px;
+      margin: 0 0 8px;
+    }
+    .qa-heading p {
+      font-size: 13px;
+      margin: 0;
+      color: var(--audio-muted);
+    }
+    .qa-heading button {
+      padding: 10px 16px;
+      border: 1px solid var(--audio-line);
+      border-radius: 9px;
+      background: var(--audio-surface);
+      color: var(--audio-ink);
+      min-height: 44px;
+    }
+    .qa-bubbles {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding: 24px;
+      background: var(--lm-canvas);
+      border: 1px solid var(--audio-line);
+      border-radius: 16px;
+      margin-bottom: 24px;
+    }
+    .qa-shell .chat-body-input {
+      border: 0;
+      border-radius: 16px;
+    }
+    .qa-caption {
+      font-size: 13px;
+      color: var(--audio-muted);
+      margin: 18px 0 10px;
+    }
+    @media (max-width: 480px) {
+      body {
+        padding: 18px 12px !important;
+      }
+      .qa-heading {
+        display: block;
+      }
+      .qa-heading button {
+        margin-top: 16px;
+      }
+      .qa-bubbles {
+        padding: 12px;
+      }
+      .qa-shell .chat-body-input {
+        padding: 12px;
+      }
+    }
+  </style>
+  <body class="lm-operator">
+    <main class="qa-shell">
+      <header class="qa-heading">
+        <div>
+          <h1>Mensagens de voz</h1>
+          <p>Prévia visual local · áudio sintético · sem microfone e sem envios</p>
+        </div>
+        <button id="qa-theme">Alternar tema</button>
+      </header>
+      <section class="qa-bubbles" id="qa-bubbles"></section>
+      <p class="qa-caption">Gravador — simulação visual com os componentes reais</p>
+      <div class="chat-body-input">
+        <div class="chat-body-input-box">
+          <button type="button" id="attachMediaButton" class="op-icon" aria-label="Anexar arquivo">
+            <i class="fas fa-paperclip"></i>
+          </button>
+          <div class="op-message-field">
+            <textarea
+              id="messageInputBox"
+              rows="1"
+              maxlength="4096"
+              placeholder="Escreva sua mensagem…"
+              aria-label="Mensagem"
+              aria-describedby="op-compose-help op-compose-status"
+              autocomplete="off"
+            ></textarea>
+          </div>
+          <button type="button" id="buttonSendAudio" class="op-icon" aria-label="Gravar áudio">
+            <i class="fas fa-microphone"></i>
+          </button>
+          <button
+            type="button"
+            id="sendMessageButton"
+            class="op-icon op-send"
+            aria-label="Enviar mensagem"
+          >
+            <i class="fas fa-paper-plane"></i><span>Enviar</span>
+          </button>
+        </div>
+        <section
+          id="lm-recorder"
+          class="audio-modal lm-recorder"
+          data-state="idle"
+          hidden
+          aria-label="Gravação de áudio"
+        >
+          <div class="lm-recorder-heading">
+            <span class="lm-recorder-symbol" aria-hidden="true"
+              ><svg viewBox="0 0 24 24">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M6 10v2a6 6 0 0 0 12 0v-2M12 18v3M8 21h8" /></svg
+            ></span>
+            <div>
+              <strong id="lm-recorder-title" role="status">Gravação de áudio</strong>
+              <p id="lm-recorder-help">Ao concluir, o áudio será enviado à conversa.</p>
+            </div>
+            <span class="lm-recorder-time" aria-label="Tempo de gravação"
+              ><span id="minuteTimer">00</span>:<span id="secondTimer">00</span></span
+            >
+          </div>
+          <div class="lm-recorder-footer">
+            <span class="lm-recorder-live"
+              ><i aria-hidden="true"></i><span>Gravação de áudio</span></span
+            >
+            <div class="lm-recorder-actions">
+              <button
+                type="button"
+                id="button-cancel-audio"
+                class="lm-recorder-discard"
+                aria-label="Descartar gravação"
+                title="Descartar gravação"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7" /></svg
+                ><span>Descartar</span></button
+              ><button type="button" id="button-send-audio" class="lm-recorder-send">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m3 3 19 9-19 9 4-9-4-9ZM7 12h15" /></svg
+                ><span>Concluir e enviar</span>
+              </button>
+            </div>
+          </div>
+        </section>
+        <div class="op-compose-meta">
+          <small id="op-compose-help">Enter envia · Shift+Enter cria uma nova linha</small
+          ><small id="op-compose-count">0/4096</small>
+        </div>
+        <p id="op-compose-status" class="op-compose-status" role="status" aria-live="polite"></p>
+      </div>
+    </main>
+    <script src="/security-client.js"></script>
+    <script src="/ui/operator/audio-messages.js"></script>
+    <script src="/ui/operator/audio-recorder.js"></script>
+    <script src="/local-preview/audio/fixture.js"></script>
+  </body>
+</html>

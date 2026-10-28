@@ -1,0 +1,349 @@
+/* Compatibility styles for message renderers, recorder and existing dialogs only. */
+.chat-body-messages {
+  display: grid;
+  flex-direction: column;
+  /* justify-content: flex-end; */
+  max-height: 100%;
+  overflow: auto;
+}
+
+.chat-body-messages-block-right {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-self: flex-end;
+  margin-top: 1vh;
+  margin-right: 2vh;
+  margin-bottom: 1vh;
+  max-width: 90%;
+  padding: 5px;
+  border-radius: 5px;
+  background-color: #8ceaea;
+  color: black;
+  box-shadow: 2px 2px 0px #4d4d4d;
+  margin-left: auto;
+  word-break: break-all;
+}
+
+.chat-body-messages-block-right-time {
+  align-self: flex-start;
+  color: #4d4d4d;
+  margin-top: 5px;
+  font-size: 0.7em;
+}
+
+.chat-body-messages-block-right::after {
+  border: 8px solid;
+  border-color: #8ceaea transparent transparent #8ceaea;
+  content: '';
+  height: 0;
+  right: -13px;
+  position: absolute;
+  width: 0;
+  bottom: 2px;
+}
+
+.chat-body-messages-block-right::before {
+  border: 6px solid;
+  border-color: #4d4d4d transparent transparent #4d4d4d;
+  content: '';
+  height: 0;
+  right: -13px;
+  position: absolute;
+  width: 0;
+  bottom: 3px;
+}
+
+.chat-body-messages-block-left {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+  margin-top: 1vh;
+  margin-left: 2vh;
+  margin-bottom: 1vh;
+  max-width: 90%;
+  padding: 5px;
+  border-radius: 5px;
+  background-color: #8eeda3;
+  color: black;
+  box-shadow: 2px 2px 0px #4d4d4d;
+  margin-right: auto;
+  word-break: break-all;
+}
+
+.chat-body-messages-image {
+  max-width: 100%;
+  max-height: 40vh;
+  border-radius: 5px;
+}
+
+.chat-body-messages-block-left-time {
+  align-self: flex-end;
+  color: #4d4d4d;
+  margin-top: 5px;
+  font-size: 0.7em;
+}
+
+.chat-body-messages-block-left::after {
+  border: 8px solid;
+  border-color: #8eeda3 #8eeda3 transparent transparent;
+  content: '';
+  height: 0;
+  left: -13px;
+  position: absolute;
+  width: 0;
+  bottom: 2px;
+}
+
+.formEncInput {
+  width: 100%;
+  padding: 6px 10px;
+  margin: 8px 0;
+  display: inline-block;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+
+.modal-cadastro-header {
+  font-size: 15px !important;
+  justify-content: flex-start !important;
+  padding: 0rem 1.5rem !important;
+}
+
+.modal-fields {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  justify-content: center;
+  align-content: space-around;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: 1rem;
+}
+
+.modal-buttons {
+  display: flex;
+  justify-content: space-around;
+  width: 100%;
+}
+
+.modal-input {
+  width: 100%;
+  background-color: #e6e6e6;
+  border: 0;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+  padding: 3px;
+}
+
+.modal-input2 {
+  width: 100%;
+  background-color: #e6e6e6;
+  border: 0;
+  border-radius: 3px;
+  padding: 5px;
+}
+
+.input-icon {
+  width: 50px;
+  background-color: #cccccc;
+  color: #4d4d4d;
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+  padding: 3px;
+  font-size: 20px;
+}
+
+.modal-header-label {
+  margin-left: 1rem;
+}
+
+.cancel-button {
+  background-color: transparent !important;
+  border: 1px solid black !important;
+  color: black !important;
+}
+
+.modal-fields {
+  justify-self: flex-start;
+}
+
+.editor-answer {
+  width: 40% !important;
+}
+
+.side-bar-button:hover {
+  background-color: #334e7f;
+  cursor: pointer;
+}
+
+.mailing-modal {
+  width: 60% !important;
+}
+
+.mailing-modal-body {
+  padding: 1rem 1rem 1rem !important;
+}
+
+.theme-button {
+  width: 85%;
+  display: flex;
+  flex-direction: row;
+  justify-content: stretch;
+  height: 4vh;
+  padding: 0 0;
+  background-color: transparent;
+  border: none;
+  border-radius: 5px;
+  margin: 0.5rem;
+}
+
+.theme-button-color-array {
+  width: 100%;
+  height: 6vh;
+}
+
+.theme-cornor-left {
+  border-top-left-radius: 10px;
+  border-bottom-left-radius: 10px;
+}
+
+.theme-cornor-right {
+  border-top-right-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+
+.theme-buttons {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-gap: 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.input-row {
+  display: flex;
+  width: 100%;
+}
+
+.user-photo {
+  display: flex;
+  flex-direction: column;
+}
+
+.message-notify {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: red;
+  border-radius: 50%;
+  color: white;
+  margin-left: auto;
+  z-index: 2;
+  position: absolute;
+  left: 2.5vw;
+  padding: 0px 4px;
+}
+
+.change-profile-modal {
+  display: none;
+  grid-template-columns: 1fr 1fr 1fr;
+  width: 90%;
+  background-color: white;
+  border-radius: 8px;
+  height: 22vh;
+}
+
+.d-grid {
+  display: grid !important;
+}
+
+.user-pic-button {
+  background-color: transparent;
+  border: 0;
+  width: 100%;
+  display: flex;
+}
+
+.avatar-pic {
+  width: 90%;
+  position: relative;
+}
+
+.check-pic {
+  background-color: green;
+  border-radius: 50%;
+  padding: 1px;
+  z-index: 2;
+  position: absolute;
+  margin-left: 2rem;
+  margin-top: 2rem;
+}
+
+.blink-ball {
+  height: 9px;
+  width: 9px;
+  background-color: #c1272d;
+  border-radius: 50%;
+  animation: blinker 1.5s linear infinite;
+}
+
+@keyframes blinker {
+  50% {
+    opacity: 0;
+  }
+}
+
+.lds-ring {
+  display: inline-block;
+  position: relative;
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.lds-ring div {
+  box-sizing: border-box;
+  display: block;
+  position: absolute;
+  width: 1.2em;
+  height: 1.2em;
+  border: 6px solid #fff;
+  border-radius: 50%;
+  animation: lds-ring 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+  border-color: #fff transparent transparent transparent;
+}
+
+.lds-ring div:nth-child(1) {
+  animation-delay: -0.45s;
+}
+
+.lds-ring div:nth-child(2) {
+  animation-delay: -0.3s;
+}
+
+.lds-ring div:nth-child(3) {
+  animation-delay: -0.15s;
+}
+
+@keyframes lds-ring {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.filaLoader {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  pointer-events: none !important;
+}

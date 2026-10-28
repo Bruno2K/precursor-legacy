@@ -1,0 +1,70 @@
+/* Shared native selects: one treatment across both workspaces. */
+:is(.lm-supervisor, .lm-operator) select {
+  appearance: none;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 8px 36px 8px 11px !important;
+  border: 1px solid var(--lm-line);
+  border-radius: 8px;
+  background-color: var(--lm-surface);
+  color: var(--lm-ink);
+  font:
+    400 13px/1.4 'Segoe UI',
+    Arial,
+    sans-serif;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23788498' stroke-width='1.8' viewBox='0 0 24 24'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+  background-position: right 10px center;
+  background-repeat: no-repeat;
+}
+:is(.lm-supervisor, .lm-operator) select:hover {
+  border-color: var(--lm-primary);
+}
+:is(.lm-supervisor, .lm-operator) select:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+:is(.lm-supervisor, .lm-operator) option {
+  background: var(--lm-surface);
+  color: var(--lm-ink);
+}
+@supports (appearance: base-select) {
+  :is(.lm-supervisor, .lm-operator) select,
+  :is(.lm-supervisor, .lm-operator) select::picker(select) {
+    appearance: base-select;
+  }
+  :is(.lm-supervisor, .lm-operator) select {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background-image: none;
+  }
+  :is(.lm-supervisor, .lm-operator) select::picker-icon {
+    margin-inline-start: auto;
+    align-self: center;
+    display: block;
+    flex: 0 0 auto;
+    line-height: 1;
+    color: var(--lm-muted);
+  }
+  :is(.lm-supervisor, .lm-operator) select::picker(select) {
+    background: var(--lm-surface);
+    color: var(--lm-ink);
+    border: 1px solid var(--lm-line);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px #0003;
+    padding: 5px;
+  }
+  :is(.lm-supervisor, .lm-operator) option {
+    padding: 9px 12px;
+    border-radius: 6px;
+  }
+  :is(.lm-supervisor, .lm-operator) option:checked {
+    background: var(--ui-selected);
+  }
+}
+
+:is(.lm-supervisor, .lm-operator) option:is(:hover, :focus) {
+  background: var(--ui-selected);
+}

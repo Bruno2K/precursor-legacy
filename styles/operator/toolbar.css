@@ -1,0 +1,71 @@
+/* Conversation commands remain one deliberate toolbar rather than loose wrapping buttons. */
+.op-conversation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.op-conversation-actions > :is(.op-icon, .op-button) {
+  min-height: 40px;
+  height: auto;
+  padding: 9px 11px;
+}
+@media (min-width: 768px) and (max-width: 1450px) {
+  .op-conversation-actions {
+    flex: 1 0 100%;
+    padding-top: 4px;
+  }
+  .chat-header {
+    padding: 14px 24px;
+  }
+}
+@media (max-width: 767px) {
+  .op-conversation-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1 0 100%;
+    width: 100%;
+  }
+  .chat-header .op-conversation-actions > :is(.op-icon, .op-button) {
+    min-height: 44px;
+    height: auto;
+    margin: 0;
+    padding: 10px 6px;
+  }
+  .chat-header [data-details-toggle] .op-command-label {
+    display: inline;
+  }
+  .chat-header .op-chat-identity {
+    flex: 1 1 0;
+  }
+  .chat-header .op-icon.op-back {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .op-history .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .op-history-heading #buttonReturn {
+    justify-self: start;
+    width: auto;
+  }
+  .op-history .filters input {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}
+.op-history .filters button {
+  min-height: 44px;
+}
+.op-history .filters input[aria-invalid='true'] {
+  outline: 2px solid #b13e4c;
+}
+.op-history .dt-paging[hidden] {
+  display: none !important;
+}
+html[data-theme='dark'] :is(.op-welcome p, .op-no-matches, .op-history-timezone) {
+  color: #b2bac7;
+}
+html[data-theme='dark'] .calls-list-group:empty::after {
+  color: #b2bac7;
+}

@@ -1,0 +1,81 @@
+.lm-supervisor .sup-table-scroll,
+.lm-supervisor .table-responsive,
+.lm-supervisor .lm-table-scroll {
+  overflow: auto;
+  max-width: 100%;
+  border: 0px;
+}
+.lm-supervisor table.table {
+  width: 100% !important;
+  margin: 0px !important;
+  border-collapse: collapse;
+  border: 0px !important;
+}
+.lm-supervisor table.table th {
+  background: rgb(247, 249, 252) !important;
+  color: rgb(107, 125, 146) !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0px;
+  padding: 12px 18px !important;
+  border-width: 0px 0px 1px !important;
+  border-style: none none solid !important;
+  border-color: currentcolor currentcolor rgb(227, 233, 241) !important;
+  border-image: none;
+  white-space: nowrap;
+}
+.lm-supervisor table.table td {
+  padding: 14px 18px !important;
+  font-size: 13px;
+  color: rgb(64, 83, 108);
+  border-width: 0px 0px 1px !important;
+  border-style: none none solid !important;
+  border-color: currentcolor currentcolor rgb(237, 240, 245) !important;
+  border-image: none;
+  vertical-align: middle;
+  line-height: 1.5;
+}
+.lm-supervisor table.table tbody tr:last-child td {
+  border-bottom: 0px !important;
+}
+.lm-supervisor table.table tbody tr:hover td {
+  background: rgb(247, 249, 252) !important;
+}
+.lm-supervisor .label {
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-size: 11px;
+  background: rgb(236, 241, 248);
+  color: rgb(64, 97, 142);
+}
+.lm-supervisor .label-warning {
+  background: rgb(246, 240, 229);
+  color: rgb(152, 120, 67);
+}
+.lm-supervisor .label-success {
+  background: rgb(237, 245, 240);
+  color: rgb(77, 123, 98);
+}
+.sup-tabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid rgb(220, 227, 237);
+  margin-bottom: 20px;
+}
+.sup-tabs button {
+  padding: 12px 0px;
+  border-width: 0px 0px 2px;
+  border-style: none none solid;
+  border-color: currentcolor currentcolor transparent;
+  border-image: none;
+  background: transparent;
+  color: rgb(120, 134, 154);
+  font-size: 13px;
+  cursor: pointer;
+}
+.sup-tabs button[aria-selected='true'] {
+  color: rgb(49, 90, 156);
+  font-weight: 650;
+  border-bottom-color: rgb(49, 90, 156);
+}

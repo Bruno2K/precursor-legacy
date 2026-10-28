@@ -1,0 +1,24 @@
+name: larmaria-production-candidate
+services:
+  app:
+    image: larmaria:reviewed-candidate
+    build: .
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 8085
+      LOCAL_TEST_MODE: 'false'
+      ENABLE_PROVIDER_SENDS: 'false'
+      COOKIE_SECURE: 'true'
+    command: [sh, -c, 'node scripts/preflight-production.cjs && exec node src/start.js']
+    ports: ['127.0.0.1:8085:8085']
+    read_only: true
+    tmpfs: ['/tmp']
+    volumes: [exports:/app/private-exports]
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+volumes:
+  exports:

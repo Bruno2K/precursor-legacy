@@ -1,0 +1,82 @@
+.lm-supervisor .lm-page-actions:empty {
+  display: none;
+}
+.lm-supervisor #chathistory.sup-history {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  margin: 0px;
+  height: min(55dvh, 560px) !important;
+  overflow: auto;
+  background: rgb(245, 247, 251);
+  border: 0px !important;
+  box-shadow: none;
+  border-radius: 7px;
+}
+.sup-history-day {
+  align-self: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgb(232, 237, 244);
+  color: rgb(114, 131, 154);
+  font-size: 11px;
+  margin: 0px 0px 4px;
+}
+.sup-history-message {
+  width: fit-content;
+  max-width: 80%;
+  padding: 12px 15px;
+  border: 1px solid rgb(227, 233, 241);
+  border-radius: 9px 9px 9px 2px;
+  background: rgb(255, 255, 255);
+  color: rgb(64, 85, 115);
+  align-self: flex-start;
+}
+.sup-history-message[data-direction='out'] {
+  align-self: flex-end;
+  border-radius: 9px 9px 2px 9px;
+  background: rgb(234, 240, 249);
+  border-color: rgb(225, 232, 243);
+}
+.sup-history-message header {
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+  align-items: center;
+  color: rgb(124, 140, 161);
+  font-size: 10px;
+  margin-bottom: 7px;
+}
+.sup-history-message header strong {
+  font-weight: 600;
+  color: rgb(91, 117, 150);
+}
+.sup-history-message p {
+  margin: 0px;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sup-history-message img,
+.sup-history-message video {
+  max-width: 100%;
+  max-height: 280px;
+  border-radius: 6px;
+}
+.sup-history-message audio {
+  max-width: 100%;
+}
+.lm-supervisor #printToPdf {
+  border: 1px solid rgb(220, 227, 237);
+  border-radius: 5px;
+  background: white;
+  color: rgb(82, 109, 145);
+  padding: 5px 9px;
+  font-size: 13px;
+  margin-left: 10px;
+}
+.lm-supervisor[data-supervisor-page='atendein'] .dt-layout-row:has(.dt-search) {
+  display: none;
+}

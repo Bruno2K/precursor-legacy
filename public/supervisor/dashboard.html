@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <link rel="stylesheet" href="/ui/shared/palette.css" />
+    <link rel="stylesheet" href="/ui/shared/loading.css" />
+    <script src="/ui/shared/loading.js"></script>
+    <script src="/ui/shared/theme.js"></script>
+    <script src="/ui/shared/sidebar.js"></script>
+    <script src="/ui/shared/header.js"></script>
+    <script src="/ui/shared/tabs.js"></script>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
+
+    <title>Visão da operação · Lar de Maria</title>
+
+    <link href="assets/css/ionicons.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/css/font-awesome.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/css/bootstrap.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/css/pixeladmin.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/css/widgets.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/css/ubicua.css" rel="stylesheet" type="text/css" />
+
+    <!-- Theme -->
+    <link href="assets/css/themes/adminflare.min.css" rel="stylesheet" type="text/css" />
+
+    <!-- Pace.js -->
+    <script src="assets/pace/pace.min.js"></script>
+    <link rel="stylesheet" href="/ui-compat.css" />
+    <link rel="stylesheet" href="/design-system.css" />
+    <link rel="stylesheet" href="/feedback.css" />
+
+    <link rel="stylesheet" href="/ui/supervisor/workspace.css" />
+    <link rel="stylesheet" href="/ui/shared/sidebar.css" />
+    <link rel="stylesheet" href="/ui/shared/theme.css" />
+    <link rel="stylesheet" href="/ui/supervisor/operations.css" />
+    <link rel="stylesheet" href="/ui/shared/records.css" />
+    <link rel="stylesheet" href="/ui/shared/header.css" />
+    <link rel="stylesheet" href="/ui/shared/tabs.css" />
+    <link rel="stylesheet" href="/ui/shared/tables.css" />
+    <link rel="stylesheet" href="/ui/supervisor/compact.css" />
+    <link rel="stylesheet" href="/ui/shared/controls.css" />
+    <link rel="stylesheet" href="/ui/supervisor/dashboard-preferences.css" />
+    <link rel="stylesheet" href="/ui/shared/comfort.css" />
+  </head>
+
+  <body class="lm-supervisor" data-supervisor-page="dashboard">
+    <!-- Nav -->
+    <aside id="sidebar" data-lm-sidebar=""></aside>
+
+    <!-- Navbar -->
+    <header class="op-topbar lm-topbar" data-lm-header="supervisor"></header>
+    <script src="/ui/shared/header-mount.js"></script>
+
+    <!-- Content -->
+    <div class="px-content">
+      <div class="page-header">
+        <h1>Visão da operação</h1>
+        <div class="sup-live">
+          <span class="sup-live-dot"></span
+          ><span id="sup-updated" role="status">Conectando à operação…</span>
+        </div>
+      </div>
+      <section class="sup-kpis" aria-label="Indicadores da operação">
+        <article class="sup-kpi" data-tone="queue" data-dashboard-widget="queue">
+          <span>Na fila</span><strong id="aguardando">—</strong>
+        </article>
+        <article class="sup-kpi" data-tone="active" data-dashboard-widget="active">
+          <span>Em atendimento</span><strong id="EmAtendimento">—</strong>
+        </article>
+        <article class="sup-kpi" data-tone="closed" data-dashboard-widget="closed">
+          <span>Encerrados hoje</span><strong id="AtendimentoEncerrados">—</strong>
+        </article>
+        <article class="sup-kpi" data-tone="time" data-dashboard-widget="time">
+          <span>Tempo médio</span><strong id="TempoMedio">—</strong>
+        </article>
+      </section>
+      <div id="btntempo" class="sup-queue-note" hidden="">
+        Maior tempo de espera na fila: <strong id="taf">—</strong>
+      </div>
+      <div class="sup-dashboard-grid">
+        <section class="sup-card" data-dashboard-widget="distribution">
+          <div class="sup-section-heading">
+            <div>
+              <h2>Distribuição dos atendimentos</h2>
+            </div>
+            <a href="atendein.html" class="sup-text-link">Abrir atendimentos →</a>
+          </div>
+          <div id="sup-distribution">
+            <p class="sup-placeholder">Aguardando dados da operação…</p>
+          </div>
+          <p id="lm-metric-context" class="sup-footnote"></p>
+        </section>
+        <section class="sup-card" data-dashboard-widget="messages">
+          <div class="sup-section-heading">
+            <div>
+              <h2>Mensagens de hoje</h2>
+            </div>
+          </div>
+          <div id="atendeinCel"></div>
+          <p class="sup-footnote">Saídas registradas incluem mensagens pendentes de envio.</p>
+        </section>
+      </div>
+      <section class="sup-card" data-dashboard-widget="team">
+        <div class="sup-section-heading">
+          <div>
+            <h2 id="sup-team-title" tabindex="-1">Equipe online</h2>
+          </div>
+          <a class="sup-text-link" href="agentes.html">Gerenciar equipe →</a>
+        </div>
+        <div class="sup-table-scroll">
+          <table aria-label="Atendentes conectados" class="lm-record-table table">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Atendente</th>
+                <th scope="col">Tempo conectado</th>
+                <th scope="col">Em atendimento</th>
+                <th scope="col">Encerrados</th>
+                <th scope="col">Sessão</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- / Stats -->
+
+    <!-- Footer -->
+    <footer class="px-footer px-footer-bottom">© 2018 Ubicua Cloud</footer>
+
+    <div id="modal-default1" class="modal fade modal-alert modal-danger">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <i class="fa ion-alert-circled"></i>
+          </div>
+          <div class="modal-title">Desconectar atendente</div>
+          <div class="modal-body" id="sup-disconnect-context"></div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cancelar</button>
+            <button
+              id="confirmadeslogar"
+              type="button"
+              class="btn btn-danger"
+              data-bs-dismiss="modal"
+            >
+              Desconectar atendente
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="/vendor/jquery.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/ui/shared/transport.js"></script>
+    <script src="/feedback.js"></script>
+
+    <script src="/security-client.js"></script>
+    <script src="/vendor/bootstrap.bundle.min.js"></script>
+
+    <script src="/ui-compat.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script src="/ui/supervisor/dashboard.js"></script>
+    <script src="/runtime-config.js"></script>
+    <script src="/table-controls.js"></script>
+    <script src="/ui/shared/tables.js"></script>
+    <script src="/application-shell.js"></script>
+
+    <script src="/ui/supervisor/workspace.js"></script>
+    <script src="/ui/shared/icons.js"></script>
+    <script src="/ui/shared/connection.js"></script>
+    <script src="/ui/shared/connection-mount.js"></script>
+    <script src="/ui/supervisor/dashboard-preferences.js"></script>
+    <script src="/ui/supervisor/dashboard-order.js"></script>
+  </body>
+</html>

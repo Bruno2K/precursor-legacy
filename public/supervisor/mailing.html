@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <link rel="stylesheet" href="/ui/shared/palette.css" />
+    <link rel="stylesheet" href="/ui/shared/loading.css" />
+    <script src="/ui/shared/loading.js"></script>
+    <script src="/ui/shared/theme.js"></script>
+    <script src="/ui/shared/sidebar.js"></script>
+    <script src="/ui/shared/header.js"></script>
+    <script src="/ui/shared/tabs.js"></script>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
+
+    <title>Listas de contatos · Lar de Maria</title>
+
+    <link href="assets/css/ionicons.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/css/font-awesome.min.css" rel="stylesheet" type="text/css" />
+
+    <!-- Core stylesheets -->
+    <link href="assets/css/bootstrap.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/css/pixeladmin.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/css/widgets.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/css/ubicua.css" rel="stylesheet" type="text/css" />
+
+    <!-- Theme -->
+    <link href="assets/css/themes/adminflare.min.css" rel="stylesheet" type="text/css" />
+
+    <!-- Scripts -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/ui/shared/transport.js"></script>
+    <script src="/feedback.js"></script>
+
+    <script src="/security-client.js"></script>
+    <script src="assets/pace/pace.min.js"></script>
+    <style>
+      .status-container {
+        display: flex;
+        align-items: center;
+        margin: 0;
+      }
+
+      .status-circle {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        margin-right: 10px;
+      }
+
+      .bg-primary {
+        background-color: #007bff;
+      }
+
+      .bg-success {
+        background-color: #28a745;
+      }
+
+      .bg-warning {
+        background-color: #ffc107;
+      }
+
+      .bg-danger {
+        background-color: #dc3545;
+      }
+    </style>
+    <link rel="stylesheet" href="/ui-compat.css" />
+    <link rel="stylesheet" href="/vendor/datatables.min.css" />
+    <link rel="stylesheet" href="/design-system.css" />
+    <link rel="stylesheet" href="/feedback.css" />
+
+    <link rel="stylesheet" href="/ui/supervisor/workspace.css" />
+    <link rel="stylesheet" href="/ui/shared/sidebar.css" />
+    <link rel="stylesheet" href="/ui/shared/theme.css" />
+    <link rel="stylesheet" href="/ui/supervisor/admin-forms.css" />
+    <link rel="stylesheet" href="/ui/shared/records.css" />
+    <link rel="stylesheet" href="/ui/shared/header.css" />
+    <link rel="stylesheet" href="/ui/shared/tabs.css" />
+    <link rel="stylesheet" href="/ui/shared/tables.css" />
+    <link rel="stylesheet" href="/ui/supervisor/compact.css" />
+    <link rel="stylesheet" href="/ui/shared/controls.css" />
+    <link rel="stylesheet" href="/ui/shared/comfort.css" />
+  </head>
+
+  <body class="lm-supervisor" data-supervisor-page="mailing">
+    <!-- Nav -->
+    <aside id="sidebar" data-lm-sidebar=""></aside>
+
+    <!-- Navbar -->
+    <header class="op-topbar lm-topbar" data-lm-header="supervisor"></header>
+    <script src="/ui/shared/header-mount.js"></script>
+
+    <!-- Content -->
+    <div class="px-content">
+      <div class="page-header">
+        <h1 class="ion-android-checkbox-outline">Listas de contatos</h1>
+        <!--<div id="expCSV" class="box-cell pull-right" style="width: 150px; border-style: none;">
+                <a class="btn btn-block btn-success">
+                    <span class="btn btn-success btn-label-icon left ion-archive"></span>Exportar CSV
+                </a>
+            </div>-->
+        <!--<div id="btnnovo" class="box-cell pull-right" style="width: 150px; border-style: none; margin-right: 15px">
+                <a id="btnNewReg" class="btn btn-block btn-primary">
+                    <span class="btn btn-primary btn-label-icon left fa fa-plus"></span>Novo Registro
+                </a>
+            </div>-->
+
+        <div class="box-cell pull-right" style="border-style: none"></div>
+      </div>
+      <details class="sup-card sup-import-setup">
+        <summary>Preparar importação de contatos</summary>
+        <div class="sup-section-heading">
+          <div>
+            <h2>Preparar uma importação</h2>
+          </div>
+        </div>
+        <div class="sup-import-steps">
+          <div>
+            <span class="sup-step-number">1</span>
+            <div id="sup-import-model">
+              <label for="template_dropdown">Modelo de mensagem</label
+              ><select id="template_dropdown" class="btn btn-block">
+                <option value="" disabled="" selected="">Selecione um modelo de mensagem</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <span class="sup-step-number">2</span>
+            <div id="sup-import-file">
+              <strong>Lista de contatos</strong>
+              <p>
+                CSV com até 1000 contatos e 2 MB. Colunas: telefone, nome, codigodoador, banco.
+                Informe DDD e número, com ou sem 55.
+              </p>
+              <a href="/examples/contatos.csv" download="exemplo-contatos.csv"
+                >Baixar arquivo de exemplo</a
+              >
+              <div id="regCSV" class="box-cell pull-right" style="border-style: none">
+                <a class="btn btn-block btn-warning">
+                  <span class="btn btn-warning btn-label-icon left fa fa-plus"></span>Carregar CSV
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <section class="sup-card sup-import-review" aria-label="Validação da importação">
+        <p id="sup-import-status" role="status" aria-live="polite">
+          Selecione o modelo e escolha um arquivo para validar. Nenhum contato será importado antes
+          da confirmação.
+        </p>
+        <button id="sup-import-confirm" class="btn btn-primary" type="button" hidden="">
+          Confirmar importação
+        </button>
+      </section>
+      <section class="sup-card sup-register-card">
+        <div class="sup-section-heading">
+          <div>
+            <h2>Contatos importados</h2>
+          </div>
+        </div>
+        <table id="mailtable" class="table lm-record-table" aria-label="Listas de contatos">
+          <thead>
+            <tr>
+              <th scope="col">Contato</th>
+              <th scope="col">Lista e cadastro</th>
+              <th scope="col">Modelo e situação</th>
+              <th scope="col">Código e banco</th>
+              <th scope="col">Dados e ações</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p id="sup-mailing-empty" class="sup-mailing-empty" role="status">
+          Carregando os contatos importados…
+        </p>
+      </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="px-footer px-footer-bottom">© 2018 Ubicua Cloud</footer>
+
+    <input type="file" name="" id="csvFile" accept=".csv,text/csv" style="display: none" />
+
+    <div id="modal-default3" class="modal fade modal-alert modal-danger">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <i class="fa ion-alert-circled"></i>
+          </div>
+          <div class="modal-title">Cancelar contato da lista</div>
+          <div class="modal-body" id="mail-cancel-context"></div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default" data-bs-dismiss="modal">
+              Manter contato
+            </button>
+            <button id="confirmaenc" type="button" class="btn btn-danger">Cancelar contato</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Load JS's -->
+    <script src="/vendor/jquery.min.js"></script>
+    <script src="/vendor/bootstrap.bundle.min.js"></script>
+
+    <script src="/vendor/datatables.min.js"></script>
+    <script src="/ui-compat.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script src="/vendor/papaparse.min.js"></script>
+    <script src="/ui/shared/form-validation.js"></script>
+    <script src="/ui/supervisor/admin-forms.js"></script>
+    <script src="/ui/shared/records.js"></script>
+    <script src="/ui/supervisor/mailing.js"></script>
+    <script src="/ui/supervisor/contact-import.js"></script>
+
+    <script src="/runtime-config.js"></script>
+    <script src="/table-controls.js"></script>
+    <script src="/ui/shared/tables.js"></script>
+    <script src="/application-shell.js"></script>
+
+    <script src="/ui/supervisor/workspace.js"></script>
+    <script src="/ui/shared/icons.js"></script>
+    <script src="/ui/shared/connection.js"></script>
+    <script src="/ui/shared/connection-mount.js"></script>
+  </body>
+</html>

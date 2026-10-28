@@ -1,0 +1,49 @@
+# Installed dependencies and local runtime state
+node_modules/
+/.local/
+/private-exports/
+/public/supervisor/report/
+
+# Secrets: only the reviewed template belongs in the repository
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.kdbx
+
+# Generated reports, archives and database backups
+/coverage/
+/.nyc_output/
+/playwright-report/
+/test-results/
+*.log
+*.pid
+*.tmp
+*.temp
+*.partial*
+*.bak
+*.orig
+*.rej
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.sql.gz
+*.db
+*.dump
+*.sqlite
+*.sqlite3
+/*.xlsx
+
+# Editor and operating system debris
+.DS_Store
+Thumbs.db
+desktop.ini
+*~

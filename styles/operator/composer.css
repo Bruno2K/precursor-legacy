@@ -1,0 +1,62 @@
+.op-settings-open .op-settings-panel {
+  display: block;
+}
+
+#messageInputBox {
+  resize: none;
+  min-height: 40px;
+  max-height: 160px;
+  line-height: 1.5;
+  display: block;
+  overflow-y: auto;
+}
+.chat-body-input-box {
+  align-items: flex-end;
+}
+.op-compose-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 2px 0;
+  color: #56677d;
+  font-size: 11px;
+}
+.op-compose-status {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #395b80;
+  margin: 6px 2px 0;
+}
+.op-compose-status:empty {
+  display: none;
+}
+.op-results-panel #dataTable {
+  min-width: 0 !important;
+}
+#op-history-timezone,
+.op-history-timezone {
+  font-size: 12px;
+  color: #56677d;
+  line-height: 1.6;
+}
+.lm-consulta .dt-container {
+  width: 100%;
+}
+html[data-theme='dark'] .op-compose-meta,
+html[data-theme='dark'] .op-compose-status,
+html[data-theme='dark'] #op-history-timezone,
+html[data-theme='dark'] .op-history-timezone {
+  color: #b2bac7;
+}
+@media (max-width: 767px) {
+  .chat-body-input {
+    padding: 10px 12px;
+  }
+  .op-compose-meta {
+    font-size: 10px;
+  }
+  .op-compose-status {
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,371 @@
+/* Shared authenticated navigation and account; no area-specific account dropdown. */
+.lm-topbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 22px;
+  padding: 8px 24px;
+  height: 68px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--lm-line);
+  background: var(--lm-surface);
+  color: var(--lm-ink);
+  z-index: 1040;
+}
+.lm-supervisor .lm-topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  margin: 0;
+  width: 100%;
+}
+.lm-topbar .op-header-brand {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding-right: 24px;
+  border-right: 1px solid var(--lm-line);
+}
+.lm-topbar .op-header-brand img {
+  width: 108px;
+  height: 44px;
+  object-fit: contain;
+}
+.lm-topbar h1 {
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 650;
+  margin: 0;
+  white-space: nowrap;
+  color: inherit;
+  letter-spacing: normal;
+}
+.lm-topbar #op-account-host {
+  margin-left: auto;
+  min-width: 0;
+  order: 100;
+  flex: 0 0 auto;
+}
+.lm-topbar .op-account {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.lm-topbar .op-account > img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+.lm-topbar .op-account > span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.lm-topbar .op-account small {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--lm-muted);
+}
+.lm-topbar .op-account strong {
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lm-ink) !important;
+}
+.lm-topbar #buttonLogout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  height: 38px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--lm-muted);
+  font:
+    400 12px/1.5 'Segoe UI',
+    Arial,
+    sans-serif;
+  cursor: pointer;
+}
+.lm-topbar #buttonLogout:hover {
+  border-color: var(--lm-line);
+  background: var(--ui-hover);
+}
+.lm-topbar .lm-icon {
+  display: block;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+.lm-topbar .op-connection {
+  margin-left: auto;
+}
+.lm-topbar:has(.op-connection) #op-account-host {
+  margin-left: 0;
+}
+@media (max-width: 1100px) {
+  .lm-topbar .op-account > span {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .lm-topbar {
+    height: 60px;
+    gap: 8px;
+    padding: 6px 12px;
+  }
+  .lm-topbar h1 {
+    font-size: 15px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lm-topbar .op-header-brand {
+    padding-right: 10px;
+  }
+  .lm-topbar .op-header-brand img {
+    width: 80px;
+    height: 36px;
+  }
+  .lm-topbar .op-account > img {
+    display: none;
+  }
+  .lm-topbar #buttonLogout {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .lm-topbar #buttonLogout > span {
+    display: none;
+  }
+  .lm-topbar .lm-sidebar-mobile {
+    flex: 0 0 44px;
+  }
+}
+
+.lm-topbar .op-connection-dot {
+  order: 90;
+  margin: 0 0 0 auto;
+  padding: 0;
+  width: 28px;
+  height: 36px;
+  min-width: 28px;
+  flex: 0 0 28px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--lm-ink);
+  border-radius: 8px;
+}
+.op-connection-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d15c66;
+  box-shadow: 0 0 0 3px #d15c6618;
+}
+.op-connection-dot[data-state='online']::before {
+  background: #32956c;
+  box-shadow: 0 0 0 3px #32956c18;
+}
+.op-connection-detail {
+  position: absolute;
+  z-index: 2000;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  max-width: 280px;
+  padding: 10px 12px;
+  border: 1px solid var(--lm-line);
+  border-radius: 9px;
+  background: var(--lm-surface);
+  color: var(--lm-ink);
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: 0 8px 24px #0002;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.op-connection-dot:is(:hover, :focus-visible) .op-connection-detail {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* A single account trigger, with connection details and logout in a disclosure. */
+.lm-topbar #op-account-host {
+  position: relative;
+  margin-left: auto !important;
+}
+.lm-topbar .lm-account-trigger {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  padding: 5px 8px;
+  color: var(--lm-ink);
+  cursor: pointer;
+  text-align: left;
+  min-height: 46px;
+  font: inherit;
+}
+.lm-topbar .lm-account-trigger:hover,
+.lm-topbar .lm-account-trigger[aria-expanded='true'] {
+  background: var(--ui-hover);
+  border-color: var(--lm-line);
+}
+.lm-topbar .lm-account-avatar {
+  position: relative;
+  display: block;
+  flex: 0 0 34px;
+}
+.lm-topbar .lm-account-avatar img {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+.lm-topbar [data-account-dot] {
+  position: absolute;
+  right: -2px;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #bd4855;
+  border: 2px solid var(--lm-surface);
+}
+.lm-topbar [data-account-dot][data-state='online'] {
+  background: #32956c;
+}
+.lm-topbar .lm-account-chevron {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.lm-topbar .lm-account-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: 280px;
+  max-width: calc(100vw - 24px);
+  padding: 14px;
+  border: 1px solid var(--lm-line);
+  border-radius: 12px;
+  background: var(--lm-surface);
+  box-shadow: 0 12px 36px #0003;
+  color: var(--lm-ink);
+  z-index: 1050;
+}
+.lm-topbar .lm-account-panel[hidden] {
+  display: none !important;
+}
+.lm-topbar .lm-account-panel-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lm-muted);
+}
+.lm-topbar .lm-account-panel .op-connection {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  margin: 0 0 12px;
+  background: transparent;
+}
+.lm-topbar .lm-account-panel .op-connection::before {
+  flex: 0 0 8px;
+  margin-top: 5px;
+}
+.lm-topbar .lm-account-panel .op-connection-detail {
+  position: static;
+  display: block;
+  opacity: 1;
+  visibility: visible;
+  width: auto;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.lm-topbar .lm-account-panel #buttonLogout {
+  width: 100%;
+  justify-content: flex-start;
+  border-top: 1px solid var(--lm-line);
+  border-radius: 0;
+  min-height: 42px;
+  height: auto;
+  font-size: 13px;
+}
+.lm-topbar .lm-account-panel #buttonLogout > span {
+  display: inline;
+}
+@media (max-width: 767px) {
+  .lm-topbar .lm-account-identity {
+    display: none;
+  }
+  .lm-topbar .op-account > .lm-account-avatar {
+    display: block;
+  }
+  .lm-topbar .lm-account-trigger {
+    gap: 7px;
+  }
+}
+
+.lm-topbar .op-account > .lm-account-avatar {
+  display: block;
+}
+.lm-topbar .op-account > .lm-account-identity {
+  display: grid;
+}
+@media (max-width: 767px) {
+  .lm-topbar .op-account > .lm-account-identity {
+    display: none;
+  }
+}
+
+.lm-topbar .lm-account-panel #buttonLogout {
+  border: 1px solid var(--lm-line);
+  border-radius: 8px;
+}
+.lm-topbar h1 {
+  font:
+    650 18px/1.3 'Segoe UI',
+    Arial,
+    sans-serif !important;
+}
+.lm-topbar .op-account strong {
+  font:
+    600 13px/1.5 'Segoe UI',
+    Arial,
+    sans-serif !important;
+}
+.lm-topbar .op-account small {
+  font:
+    400 11px/1.5 'Segoe UI',
+    Arial,
+    sans-serif !important;
+}
+@media (max-width: 767px) {
+  .lm-topbar h1 {
+    font-size: 15px !important;
+  }
+}

@@ -1,0 +1,111 @@
+.sup-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px 20px;
+  padding: 0px 24px 24px;
+}
+.sup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0px;
+}
+.sup-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(82, 102, 126);
+  margin: 0px;
+}
+.lm-supervisor .sup-field input,
+.lm-supervisor .sup-field select {
+  display: block;
+  width: 100% !important;
+  border: 1px solid rgb(214, 222, 234);
+  border-radius: 6px;
+  height: 40px;
+  background: rgb(255, 255, 255);
+  padding: 9px 11px;
+  color: rgb(51, 76, 107);
+  box-shadow: none;
+  font-size: 13px;
+}
+.sup-filter-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid rgb(232, 237, 243);
+  background: rgb(250, 251, 253);
+}
+#sup-filter-error {
+  color: rgb(176, 67, 67);
+  font-size: 12px;
+  margin-right: auto;
+}
+.sup-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sup-result-actions .btn {
+  font-size: 11px !important;
+  min-height: 34px;
+}
+.sup-count {
+  background: rgb(237, 242, 249);
+  padding: 2px 8px;
+  border-radius: 5px;
+  color: rgb(69, 103, 150);
+  font-size: 12px;
+  margin-left: 6px;
+}
+.sup-report-status {
+  padding: 28px 24px;
+  color: rgb(86, 103, 125);
+  text-align: center;
+  border-top: 1px solid rgb(237, 240, 245);
+}
+.sup-report-status[data-error='true'] {
+  color: rgb(163, 73, 73);
+  background: rgb(255, 248, 247);
+}
+.sup-results table {
+  min-width: 1250px;
+}
+.sup-results table td:first-child {
+  min-width: 170px;
+}
+.sup-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid rgb(229, 235, 242);
+  font-size: 12px;
+  color: rgb(110, 126, 146);
+}
+.sup-pagination > div {
+  display: flex;
+  gap: 8px;
+}
+.sup-pagination .btn {
+  font-size: 12px !important;
+  min-height: 34px;
+}
+.lm-supervisor .dt-container {
+  padding: 0px 20px 16px;
+}
+.lm-supervisor .dt-layout-row {
+  gap: 12px;
+  padding: 12px 0px;
+}
+.lm-supervisor .dt-input {
+  border: 1px solid rgb(215, 223, 232);
+  border-radius: 5px;
+  padding: 7px 9px;
+  background: rgb(255, 255, 255);
+}

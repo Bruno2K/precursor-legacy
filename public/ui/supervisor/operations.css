@@ -1,0 +1,82 @@
+.lm-supervisor:is([data-supervisor-page='dashboard'], [data-supervisor-page='atendein']) {
+  --operation-muted: #52667e;
+  --operation-focus: #315a9c;
+}
+html[data-theme='dark'] .lm-supervisor {
+  --operation-muted: #b2bac7;
+  --operation-focus: #adc6fa;
+}
+.lm-supervisor:is([data-supervisor-page='dashboard'], [data-supervisor-page='atendein'])
+  :is(a, button, input, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--operation-focus) !important;
+  outline-offset: 3px;
+  scroll-margin-top: 90px;
+}
+.lm-supervisor:is([data-supervisor-page='dashboard'], [data-supervisor-page='atendein'])
+  :is(
+    .lm-subtitle,
+    .lm-eyebrow,
+    .sup-section-heading p,
+    .sup-footnote,
+    table.table th,
+    .dt-info,
+    .sup-live
+  ) {
+  color: var(--operation-muted) !important;
+}
+@media (max-width: 850px) {
+  .lm-supervisor:is([data-supervisor-page='dashboard'], [data-supervisor-page='atendein'])
+    :is(.sup-table-scroll, .lm-table-scroll) {
+    overflow: visible;
+    max-height: none;
+  }
+}
+@media (max-width: 480px) {
+  .lm-supervisor:is([data-supervisor-page='dashboard'], [data-supervisor-page='atendein'])
+    .lm-record-table
+    tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lm-supervisor[data-supervisor-page='dashboard'] .lm-record-table td:first-child {
+    display: none;
+  }
+  .lm-supervisor:is([data-supervisor-page='dashboard'], [data-supervisor-page='atendein'])
+    .lm-record-table
+    button {
+    min-height: 44px;
+  }
+}
+
+html:has(body.lm-supervisor.modal-open) {
+  overflow: hidden;
+}
+.lm-supervisor[data-supervisor-page='dashboard'] .modal-alert .modal-header {
+  padding: 16px !important;
+}
+.lm-supervisor[data-supervisor-page='dashboard'] .modal-alert .modal-header i {
+  font-size: 28px !important;
+}
+@media (max-width: 850px) {
+  .lm-supervisor:is([data-supervisor-page='dashboard'], [data-supervisor-page='atendein']) .modal {
+    width: 100%;
+    height: 100dvh !important;
+    padding: 0 !important;
+  }
+  .lm-supervisor:is([data-supervisor-page='dashboard'], [data-supervisor-page='atendein'])
+    .modal
+    .modal-dialog {
+    width: calc(100% - 32px) !important;
+    max-width: 620px !important;
+    margin: 16px auto !important;
+  }
+  .lm-supervisor[data-supervisor-page='dashboard'] .modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .lm-supervisor[data-supervisor-page='dashboard'] .modal-footer button {
+    min-height: 44px;
+    flex: 1 1 100%;
+    margin: 0;
+  }
+}

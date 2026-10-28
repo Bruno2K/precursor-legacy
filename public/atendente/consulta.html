@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <link rel="stylesheet" href="/ui/shared/palette.css" />
+    <link rel="stylesheet" href="/ui/shared/loading.css" />
+    <script src="/ui/shared/loading.js"></script>
+    <script src="/ui/shared/theme.js"></script>
+    <script src="/ui/shared/sidebar.js"></script>
+    <script src="/ui/shared/header.js"></script>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <link rel="shortcut icon" href="assets/images/5797ico3.png" />
+
+    <title>Lar de Maria · Central de relacionamento</title>
+    <link rel="stylesheet" href="/vendor/datatables.min.css" />
+    <link rel="stylesheet" href="/supervisor/assets/css/fontawesome-all.min.css" />
+    <link rel="stylesheet" href="/design-system.css" />
+    <link rel="stylesheet" href="/ui/operator/dialogs.css" />
+    <link rel="stylesheet" href="/ui/operator/legacy-widgets.css" />
+    <link rel="stylesheet" href="/ui/operator/workspace.css" />
+    <link rel="stylesheet" href="/feedback.css" />
+    <link rel="stylesheet" href="/ui/shared/sidebar.css" />
+    <link rel="stylesheet" href="/ui/shared/theme.css" />
+    <link rel="stylesheet" href="/ui/shared/records.css" />
+    <link rel="stylesheet" href="/ui/operator/audio.css" />
+    <link rel="stylesheet" href="/ui/operator/refinement.css" />
+    <link rel="stylesheet" href="/vendor/flatpickr.min.css" />
+    <link rel="stylesheet" href="/ui/operator/calendar.css" />
+    <link rel="stylesheet" href="/ui/shared/header.css" />
+    <link rel="stylesheet" href="/ui/shared/controls.css" />
+    <link rel="stylesheet" href="/ui/shared/comfort.css" />
+  </head>
+
+  <body class="lm-operator lm-consulta">
+    <div class="op-shell">
+      <aside id="sidebar" data-lm-sidebar=""></aside>
+      <header class="op-topbar">
+        <button
+          type="button"
+          class="op-icon op-mobile-nav"
+          data-nav-toggle=""
+          aria-label="Abrir navegação"
+          aria-expanded="false"
+        >
+          <i class="fas fa-bars"></i></button
+        ><a class="op-header-brand" href="/atendente/chat.html"
+          ><img src="/brand/lar-de-maria.png" alt="Lar de Maria"
+        /></a>
+        <h1>Atendimentos encerrados</h1>
+        <div id="op-account-host"></div>
+      </header>
+      <main class="mainContent op-history" id="main-content">
+        <header class="op-history-heading">
+          <div>
+            <span class="op-eyebrow">HISTÓRICO DE RELACIONAMENTO</span>
+            <h2>Consulte conversas encerradas.</h2>
+            <p>
+              Consulte seus atendimentos encerrados. Sem período informado, a busca usa os últimos
+              30 dias.
+            </p>
+          </div>
+          <a id="buttonReturn" class="op-button" href="chat.html"
+            ><i class="fas fa-arrow-left"></i> Voltar ao atendimento</a
+          >
+        </header>
+        <section class="op-filter-panel">
+          <h3>Filtrar atendimentos</h3>
+          <p id="op-history-timezone">
+            As datas da consulta seguem o fuso da operação. O período considera o encerramento.
+          </p>
+          <form class="filters" id="op-history-filters">
+            <label
+              >Código do doador<input
+                id="codigoDoadorSearch"
+                class="codigoDoadorSearch"
+                placeholder="Código ou CPF" /></label
+            ><label
+              >Celular<input
+                id="phoneSearch"
+                class="phoneSearch"
+                type="tel"
+                placeholder="DDD + número" /></label
+            ><label
+              >Protocolo<input
+                id="protocolSearch"
+                class="protocolSearch"
+                placeholder="Número do protocolo"
+                maxlength="20" /></label
+            ><label
+              >Data inicial<input
+                id="dateSearch"
+                type="date"
+                aria-describedby="op-history-timezone" /></label
+            ><label
+              >Data final<input
+                id="dateSearchEnd"
+                type="date"
+                aria-describedby="op-history-timezone" /></label
+            ><button id="btnBusca" class="op-button op-primary" type="submit">
+              <i class="fas fa-search"></i> Buscar
+            </button>
+          </form>
+        </section>
+        <section class="op-results-panel">
+          <div class="op-section-heading">
+            <h3>Resultados da consulta</h3>
+            <span id="op-history-status" role="status">Escolha os filtros e clique em buscar.</span>
+          </div>
+          <p id="op-history-applied" class="op-history-timezone"></p>
+          <p id="op-history-dirty" class="op-history-timezone" hidden="">
+            Filtros alterados. Busque novamente para atualizar os resultados.
+          </p>
+          <div class="dataTable">
+            <table
+              id="dataTable"
+              class="tableStyle lm-record-table"
+              aria-label="Atendimentos encerrados encontrados"
+            >
+              <thead>
+                <tr id="tableHead"></tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+    <button class="op-scrim" type="button" aria-label="Fechar painel" hidden=""></button>
+    <!-- Modal editor de respostas -->
+
+    <!-- Modal editor de respostas End -->
+
+    <!-- Modal editor de Temas -->
+
+    <!-- Modal editor de respostas End -->
+
+    <!-- Modal Histórico -->
+    <div id="historicoModal" class="modal modal-history">
+      <div class="modal-content history-modal-content">
+        <div class="modal-header padding-header" style="background-color: var(--color-primary)">
+          <i class="fas fa-history"></i>
+          <span class="modal-header-label">Histórico da conversa</span>
+          <span class="close-icon">×</span>
+        </div>
+        <div id="chatHistory" class="modal-body modal-history-background"></div>
+      </div>
+    </div>
+    <!-- Modal Histórico End-->
+
+    <!-- Modal Aviso Generico -->
+    <div id="warningModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header warning-header" style="background-color: #e2bd23">
+          <i class="fas fa-exclamation"></i>
+        </div>
+        <div class="modal-body">
+          <span id="warningModalTitle"></span>
+          <span id="warningModalDesc"></span>
+          <button class="modal-button close" style="background-color: #e2bd23">Entendi</button>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Aviso Generico End -->
+
+    <!-- Jquery -->
+    <script src="/vendor/jquery.min.js"></script>
+
+    <script src="/vendor/jquery.mask.min.js"></script>
+    <script src="/vendor/datatables.min.js"></script>
+
+    <!-- Jquery End -->
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/ui/shared/transport.js"></script>
+    <script src="/feedback.js"></script>
+
+    <script src="/ui/shared/records.js"></script>
+    <script src="/security-client.js"></script>
+
+    <script src="/ui/operator/navigation.js"></script>
+
+    <script src="/ui/operator/dialogs.js"></script>
+    <script src="/features/attendance/modal-actions.js"></script>
+    <script src="/ui/operator/audio-messages.js"></script>
+    <script src="/features/attendance/messages.js"></script>
+    <script src="/features/attendance/dates.js"></script>
+    <script src="/features/attendance/conversation-view.js"></script>
+    <script src="/runtime-config.js"></script>
+    <script src="/application-shell.js"></script>
+    <script src="/ui/shared/icons.js"></script>
+    <script src="/features/attendance/workspace.js"></script>
+    <script src="/vendor/flatpickr.min.js"></script>
+    <script src="/vendor/flatpickr-pt.js"></script>
+    <script src="/ui/operator/calendar.js"></script>
+    <script src="/features/history/history.js"></script>
+    <script src="/ui/shared/connection.js"></script>
+    <script src="/ui/shared/connection-mount.js"></script>
+  </body>
+</html>

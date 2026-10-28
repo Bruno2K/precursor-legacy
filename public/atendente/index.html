@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <link rel="stylesheet" href="/ui/shared/palette.css" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atendimento · Entrar · Lar de Maria</title>
+    <script src="/ui/access/appearance.js"></script>
+    <link rel="icon" href="/atendente/assets/images/5797ico3.png" />
+    <link rel="stylesheet" href="/login.css" />
+    <script src="/login.js" defer></script>
+    <link rel="stylesheet" href="/ui/shared/comfort.css" />
+  </head>
+  <body>
+    <a class="entry-skip" href="#login-form">Ir para o acesso</a>
+    <div class="entry-tools">
+      <button
+        type="button"
+        class="entry-theme"
+        data-entry-theme
+        role="switch"
+        aria-label="Tema escuro"
+        aria-checked="false"
+      >
+        <span>Tema claro</span><i aria-hidden="true"></i>
+      </button>
+    </div>
+    <main class="entry-shell">
+      <aside class="entry-brand" aria-label="Lar de Maria">
+        <img
+          src="/brand/lar-de-maria.png"
+          alt="Lar de Maria · Assistência e creches"
+          width="180"
+          height="72"
+        />
+        <div class="entry-introduction">
+          <p class="entry-eyebrow">LAR DE MARIA</p>
+          <h2>Central de relacionamento</h2>
+          <p>Um espaço para cuidar das conversas e acompanhar o relacionamento com os doadores.</p>
+        </div>
+        <p class="entry-brand-note">Atenção em cada conversa.</p>
+      </aside>
+      <section class="entry-access" aria-labelledby="entry-title">
+        <nav class="entry-areas" aria-label="Área de acesso">
+          <a href="/atendente/" aria-current="page">Atendimento</a
+          ><a href="/supervisor/">Supervisão</a>
+        </nav>
+        <h1 id="entry-title">Entre no atendimento</h1>
+        <p class="entry-description">Acesse suas conversas, a fila e o histórico de atendimento.</p>
+        <form id="login-form" data-application="3" aria-labelledby="entry-title">
+          <div id="login-error" class="entry-alert" role="alert" tabindex="-1" hidden></div>
+          <div class="entry-field">
+            <label for="iusuario">Usuário</label
+            ><input
+              id="iusuario"
+              type="text"
+              name="username"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="30"
+              required
+              aria-describedby="username-error"
+            />
+            <p id="username-error" class="entry-field-error" hidden></p>
+          </div>
+          <div class="entry-field">
+            <label for="isenha">Senha</label>
+            <div class="entry-password">
+              <input
+                id="isenha"
+                type="password"
+                name="password"
+                autocomplete="current-password"
+                maxlength="256"
+                required
+                aria-describedby="password-error"
+              /><button
+                id="entry-show-password"
+                type="button"
+                aria-controls="isenha"
+                aria-pressed="false"
+              >
+                Mostrar
+              </button>
+            </div>
+            <p id="password-error" class="entry-field-error" hidden></p>
+          </div>
+          <label class="remember"
+            ><input id="cbLembrarUsuario" type="checkbox" />Lembrar meu usuário neste
+            navegador</label
+          >
+          <p id="login-status" class="entry-status" role="status" aria-live="polite"></p>
+          <button id="btnlogin" class="entry-submit" type="submit">Entrar</button>
+          <p class="entry-help">Não consegue acessar? Solicite ajuda à gestão da sua equipe.</p>
+        </form>
+      </section>
+    </main>
+    <footer class="entry-footer">
+      Lar de Maria <span aria-hidden="true">·</span> Tecnologia Ubicua Cloud
+    </footer>
+    <noscript
+      ><p class="entry-noscript">
+        Ative o JavaScript do navegador para entrar na central.
+      </p></noscript
+    >
+  </body>
+</html>

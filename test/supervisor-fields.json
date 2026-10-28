@@ -1,0 +1,77 @@
+{
+  "dashboard": [],
+  "report1": [
+    {
+      "id": "daterange-1"
+    },
+    {
+      "id": "iPROTOCOLO"
+    },
+    {
+      "id": "iCEL"
+    },
+    {
+      "id": "icodigoDoador"
+    },
+    {
+      "id": "iNomeCliente"
+    },
+    {
+      "id": "iOper"
+    },
+    {
+      "id": "iDirection",
+      "options": ["", "in", "out"]
+    },
+    {
+      "id": "iStatusQueue",
+      "options": ["", "Fila", "Atendimento", "Encerrado"]
+    }
+  ],
+  "report2": [
+    {
+      "id": "daterange-1"
+    },
+    {
+      "id": "iPROTOCOLO"
+    },
+    {
+      "id": "iCEL"
+    },
+    {
+      "id": "icodigoDoador"
+    },
+    {
+      "id": "iNomeCliente"
+    },
+    {
+      "id": "iOper"
+    },
+    {
+      "id": "iDirection",
+      "options": ["", "in", "out"]
+    },
+    {
+      "id": "iStatusQueue",
+      "options": ["", "Fila", "Atendimento", "Encerrado"]
+    }
+  ],
+  "atendein": [],
+  "agentes": [
+    {
+      "id": "buscarlista"
+    }
+  ],
+  "cadsta": [
+    {
+      "id": "buscarlista"
+    }
+  ],
+  "mailing": [
+    {
+      "id": "template_dropdown",
+      "options": [""]
+    }
+  ],
+  "template": []
+}

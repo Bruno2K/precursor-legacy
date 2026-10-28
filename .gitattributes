@@ -1,0 +1,18 @@
+# Stable text across development platforms
+* text=auto eol=lf
+*.cmd text eol=crlf
+
+# Applied migration bytes are immutable: no checkout/check-in conversion.
+database/migrations/*.sql -text
+
+# Browser/runtime binaries
+*.png -text
+*.jpg -text
+*.jpeg -text
+*.mp3 -text
+*.pdf -text
+*.woff -text
+*.woff2 -text
+*.ttf -text
+*.eot -text
+*.mem -text

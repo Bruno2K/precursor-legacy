@@ -1,0 +1,184 @@
+.op-support {
+  display: none;
+  position: fixed;
+  top: 68px;
+  bottom: 0px;
+  right: 0px;
+  width: 360px;
+  max-width: 92vw;
+  overflow: auto;
+  background: white;
+  border-left: 1px solid var(--op-border);
+  box-shadow: -12px 0 40px #26344913;
+  z-index: 45;
+}
+.op-details-open .op-support {
+  display: flex;
+  flex-direction: column;
+}
+.op-support-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--op-border);
+}
+.op-support-heading h2 {
+  font-size: 17px;
+  margin: 0px;
+  font-weight: 650;
+}
+.op-scrim {
+  position: fixed;
+  inset: 68px 0 0;
+  border: 0px;
+  background: rgba(30, 44, 69, 0.25);
+  z-index: 40;
+}
+.op-back {
+  display: none;
+}
+.op-history .filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: end;
+}
+.op-history .filters label {
+  display: grid;
+  gap: 8px;
+  min-width: 0px;
+  font-size: 13px;
+  color: rgb(101, 115, 137);
+}
+.op-history .filters input {
+  width: 100%;
+  min-width: 0px;
+  border: 1px solid rgb(220, 227, 238);
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: rgb(67, 82, 106);
+  background: rgb(250, 251, 254);
+}
+.op-eyebrow {
+  display: block;
+  color: rgb(113, 132, 141);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.13em;
+}
+.chat-body-messages-block-right,
+.chat-body-messages-block-left {
+  max-width: 72%;
+  min-width: 90px;
+  border-radius: 10px;
+  padding: 10px 13px;
+  box-shadow: 0 1px 2px #112e3610;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  margin: 5px 0px;
+}
+.chat-body-messages-block-right {
+  margin-left: auto;
+  background: rgb(231, 237, 255);
+  color: rgb(50, 67, 107);
+}
+.chat-body-messages-block-left {
+  margin-right: auto;
+  background: white;
+  color: rgb(49, 70, 81);
+  border: 1px solid rgb(226, 233, 236);
+}
+.chat-body-messages-block-left::after,
+.chat-body-messages-block-right::after,
+.chat-body-messages-block-right::before {
+  display: none;
+}
+.date-color {
+  color: rgb(125, 147, 156);
+  background: rgb(233, 238, 241);
+  font-size: 12px;
+}
+.op-contact-summary {
+  padding: 24px 20px;
+  border-bottom: 1px solid rgb(224, 231, 235);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.op-contact-summary > strong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.op-contact-summary > span:not(.op-eyebrow) {
+  color: rgb(126, 147, 156);
+  font-size: 12px;
+}
+.op-contact-summary dl {
+  display: grid;
+  gap: 5px;
+  margin: 9px 0px 12px;
+}
+.op-contact-summary dt {
+  color: rgb(149, 163, 170);
+  font-size: 12px;
+}
+.op-contact-summary dd {
+  margin: 0px;
+  color: rgb(93, 117, 128);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.op-quick-replies {
+  padding: 24px 20px;
+  flex: 1 1 0%;
+}
+.op-section-heading h3 {
+  font-size: 13px;
+  margin: 0px 0px 5px;
+}
+.op-section-heading > span {
+  font-size: 12px;
+  color: rgb(144, 161, 169);
+}
+.chat-info-group {
+  display: grid;
+  gap: 8px;
+  padding-top: 20px;
+}
+.chat-info-group-buttons {
+  padding: 12px;
+  background: rgb(248, 250, 251);
+  border: 1px solid rgb(225, 233, 237);
+  border-radius: 7px;
+  text-align: left;
+  color: rgb(91, 115, 125);
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.chat-info-group-buttons:hover {
+  background: rgb(238, 242, 255);
+  border-color: rgb(194, 207, 247);
+}
+.elipisis {
+  display: none;
+}
+.op-replies-empty {
+  color: rgb(148, 163, 170);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.chat-info-group:not(:empty) + .op-replies-empty {
+  display: none;
+}
+.op-support-foot {
+  font-size: 12px;
+  color: rgb(154, 171, 177);
+  padding: 18px 20px;
+}
+.op-support-foot i {
+  margin-right: 5px;
+}

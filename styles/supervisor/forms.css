@@ -1,0 +1,106 @@
+/* Administrative actions get their own row; search keeps enough room for its label. */
+.lm-supervisor:is([data-supervisor-page='agentes'], [data-supervisor-page='cadsta']) .page-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.lm-supervisor:is([data-supervisor-page='agentes'], [data-supervisor-page='cadsta'])
+  .lm-page-actions {
+  justify-content: flex-end;
+  width: 100%;
+}
+.lm-supervisor:is([data-supervisor-page='agentes'], [data-supervisor-page='cadsta'])
+  .page-header-form {
+  flex: 1 1 280px;
+  margin-right: auto !important;
+  max-width: 420px;
+}
+.lm-supervisor .page-header-form .input-group {
+  width: 100% !important;
+}
+.lm-supervisor .modal-footer {
+  margin-top: 0 !important;
+}
+.lm-supervisor .sup-dialog-label {
+  display: block;
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+.lm-supervisor .modal .gridmodal > div {
+  margin: 0 !important;
+}
+.lm-supervisor .modal .gridmodal {
+  gap: 20px;
+}
+.lm-supervisor .modal input.form-control {
+  min-height: 44px;
+}
+.lm-supervisor .modal .modal-header .close {
+  min-height: 40px;
+  min-width: 40px;
+}
+.lm-supervisor #nvtreinamento {
+  background: var(--lm-surface) !important;
+  color: var(--lm-ink) !important;
+  border: 1px solid var(--lm-line) !important;
+}
+.lm-supervisor .dt-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.lm-supervisor .dt-search label {
+  margin: 0;
+  flex-shrink: 0;
+  font-size: 13px;
+}
+.lm-supervisor .dt-search input {
+  border: 1px solid var(--lm-line);
+  border-radius: 6px;
+  padding: 10px 12px;
+  color: var(--lm-ink);
+  background: var(--lm-surface);
+  width: min(340px, 100%);
+  min-width: 220px;
+  min-height: 44px;
+  margin: 0;
+  font-size: 14px;
+}
+@media (max-width: 767px) {
+  .lm-supervisor .dt-search {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lm-supervisor .dt-search input {
+    width: 100%;
+    min-width: 0;
+  }
+  .lm-supervisor:is([data-supervisor-page='agentes'], [data-supervisor-page='cadsta'])
+    .page-header-form {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .lm-supervisor .lm-page-actions > .btn {
+    flex: 1 1 auto;
+  }
+}
+
+.lm-supervisor:is([data-supervisor-page='agentes'], [data-supervisor-page='cadsta'])
+  .lm-page-actions
+  > .page-header-form {
+  width: 100% !important;
+  flex: 1 1 320px;
+}
+.lm-supervisor[data-supervisor-page='agentes'] .page-header {
+  margin-bottom: 20px !important;
+}
+.lm-supervisor[data-supervisor-page='agentes'] .sup-tabs {
+  margin-top: 0;
+}
+
+.lm-supervisor .page-header::before,
+.lm-supervisor .page-header::after {
+  content: none;
+  display: none;
+}

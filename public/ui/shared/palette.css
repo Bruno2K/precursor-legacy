@@ -1,0 +1,16 @@
+/* Approved palette. Components use semantic aliases; light and dark colors have one owner. */
+:root {
+  --palette-dark-canvas: #111418;
+  --palette-dark-surface: #1b1f25;
+  --palette-dark-raised: #242a33;
+  --palette-dark-line: #343d49;
+  --palette-dark-muted: #a8b2c0;
+  --palette-dark-text: #e6eaf0;
+  --palette-light-canvas: #e2e1db;
+  --palette-light-surface: #eeede8;
+  --palette-light-overlay: #f3f2ee;
+  --palette-light-field: #f6f5f1;
+  --palette-light-sidebar: #d7d9d5;
+  --palette-light-table-head: #dddfda;
+  --palette-light-row-alt: #e7e8e2;
+}

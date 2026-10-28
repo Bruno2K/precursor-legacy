@@ -1,0 +1,393 @@
+.lm-supervisor .modal .sup-form-help {
+  margin: 0 0 18px;
+  color: #56677d;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.lm-supervisor .modal .sup-form-status {
+  margin: 16px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.sup-form-status:empty {
+  display: none;
+}
+.sup-form-status[data-error='true'] {
+  color: #ab2635;
+}
+.sup-checkbox-line {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 22px 0 16px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.sup-checkbox-line input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin-top: 3px;
+  accent-color: #315a9c;
+}
+.lm-supervisor .modal .btn {
+  width: auto !important;
+  min-height: 40px;
+  padding: 9px 16px;
+}
+.lm-supervisor .modal [readonly] {
+  background: #f2f5f9 !important;
+  color: #56677d !important;
+}
+.lm-supervisor .modal .modal-title {
+  order: -1;
+}
+.lm-supervisor .modal .modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lm-supervisor .modal .modal-header .close {
+  position: static;
+  margin: 0;
+  opacity: 1;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  margin-left: auto !important;
+}
+.lm-supervisor .modal .modal-header::before,
+.lm-supervisor .modal .modal-header::after {
+  display: none;
+}
+.lm-supervisor .sup-template-preview small,
+.lm-supervisor .sup-template-preview > span {
+  color: #56677d;
+}
+:root[data-theme='dark'] .lm-supervisor .sup-template-preview small,
+:root[data-theme='dark'] .lm-supervisor .sup-template-preview > span {
+  color: #b2bac7;
+}
+.lm-supervisor .custom-file-upload {
+  background: #f2f5f9;
+  border-color: #b8c5d6;
+}
+.lm-supervisor .custom-file-upload label {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 4px 0;
+  gap: 8px;
+}
+.lm-supervisor .custom-file-upload #file-chosen {
+  color: #3b526f;
+  overflow-wrap: anywhere;
+}
+:root[data-theme='dark'] .lm-supervisor .custom-file-upload {
+  background: var(--palette-dark-raised) !important;
+  border-color: #4c5868;
+}
+:root[data-theme='dark'] .lm-supervisor .custom-file-upload #file-chosen {
+  color: #c4d9f7;
+}
+.lm-supervisor .sup-model-table td:nth-child(3) {
+  max-width: 350px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lm-supervisor .sup-model-table .lm-record-actions {
+  min-width: 150px;
+}
+.lm-supervisor .sup-model-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.lm-supervisor .lm-record-fields dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lm-supervisor .lm-record-fields a {
+  display: inline-block;
+  padding: 8px 0;
+}
+.lm-supervisor .custom-file-upload input[type='file'] {
+  display: block;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.lm-supervisor .custom-file-upload:focus-within {
+  outline: 3px solid #315a9c;
+  outline-offset: 4px;
+}
+.lm-supervisor .modal [aria-invalid='true'] {
+  border-color: #ab2635 !important;
+}
+.lm-supervisor [data-supervisor-page] .btn:focus-visible,
+.lm-supervisor button:focus-visible {
+  outline: 3px solid #315a9c;
+  outline-offset: 3px;
+}
+:root[data-theme='dark'] .lm-supervisor .modal .sup-form-help,
+:root[data-theme='dark'] .lm-supervisor .modal [readonly] {
+  color: #b2bac7 !important;
+}
+:root[data-theme='dark'] .lm-supervisor .modal [readonly] {
+  background: #15191e !important;
+}
+:root[data-theme='dark'] .sup-form-status[data-error='true'] {
+  color: #ffb4be;
+}
+:root[data-theme='dark'] .lm-supervisor .btn-default,
+:root[data-theme='dark']
+  .lm-supervisor
+  .btn:not(.btn-primary):not(.btn-danger):not(.btn-success):not(.btn-warning) {
+  background: var(--palette-dark-raised) !important;
+  color: #c4d9f7 !important;
+  border-color: #4c5868 !important;
+}
+:root[data-theme='dark'] .lm-supervisor button:focus-visible {
+  outline-color: #a8c6fa;
+}
+:root[data-theme='dark'] .lm-supervisor .buttonatend {
+  color: #c4d9f7 !important;
+  background: var(--palette-dark-raised) !important;
+  border-color: #4c5868 !important;
+}
+.lm-supervisor .buttonatend {
+  width: auto !important;
+  min-width: 40px;
+  padding: 8px 10px !important;
+  font-size: 12px;
+}
+.lm-supervisor .dt-paging[hidden] {
+  display: none !important;
+}
+.lm-supervisor .lm-record-table {
+  min-width: 0 !important;
+  width: 100% !important;
+}
+@media (max-width: 850px) {
+  .lm-supervisor .lm-record-table td {
+    min-width: 0 !important;
+  }
+  .lm-supervisor .dt-search {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    text-align: left;
+  }
+  .lm-supervisor .dt-search input {
+    width: 100%;
+    margin: 0;
+  }
+  .lm-supervisor .sup-model-table td[data-label='Mensagem'] {
+    display: block;
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+  .lm-supervisor .sup-model-table td[data-label='Mensagem']::before {
+    display: block;
+  }
+  .lm-supervisor .modal-dialog {
+    margin: 16px auto;
+  }
+  .lm-supervisor .modal .modal-body {
+    padding: 20px !important;
+  }
+  .lm-supervisor .modal .modal-footer {
+    padding: 16px !important;
+  }
+}
+
+/* Shared administrative reading and keyboard states. */
+.lm-supervisor:is(
+  [data-supervisor-page='agentes'],
+  [data-supervisor-page='mailing'],
+  [data-supervisor-page='template'],
+  [data-supervisor-page='cadsta']
+) {
+  --admin-focus: #315a9c;
+  --admin-muted: #52667e;
+}
+html[data-theme='dark'] .lm-supervisor {
+  --admin-focus: #adc6fa;
+  --admin-muted: #b2bac7;
+}
+.lm-supervisor:is(
+    [data-supervisor-page='agentes'],
+    [data-supervisor-page='mailing'],
+    [data-supervisor-page='template'],
+    [data-supervisor-page='cadsta']
+  )
+  :is(a, button, input, select, textarea, summary, [role='tab']):focus-visible {
+  outline: 3px solid var(--admin-focus) !important;
+  outline-offset: 3px;
+  box-shadow: none !important;
+}
+.lm-supervisor .custom-file-upload:focus-within {
+  outline-color: var(--admin-focus);
+}
+.lm-supervisor:is(
+    [data-supervisor-page='agentes'],
+    [data-supervisor-page='mailing'],
+    [data-supervisor-page='template'],
+    [data-supervisor-page='cadsta']
+  )
+  :is(.lm-subtitle, .lm-eyebrow, .sup-section-heading p, table.table th, .dt-info) {
+  color: var(--admin-muted) !important;
+}
+.lm-supervisor .modal :is(input, textarea, select, button) {
+  scroll-margin: 20px;
+}
+.lm-supervisor form.modal-content {
+  margin: 0;
+}
+@media (max-width: 850px) {
+  .lm-supervisor:is(
+      [data-supervisor-page='agentes'],
+      [data-supervisor-page='mailing'],
+      [data-supervisor-page='template'],
+      [data-supervisor-page='cadsta']
+    )
+    :is(.sup-table-scroll, .lm-table-scroll) {
+    max-height: none;
+    overflow: visible;
+  }
+  .lm-supervisor .modal .modal-footer {
+    margin-top: 0 !important;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .lm-supervisor .modal .modal-footer .btn {
+    margin: 0 !important;
+    min-height: 44px;
+  }
+  .lm-supervisor
+    .modal
+    :is(input:not([type='checkbox']):not([type='radio']):not([type='file']), textarea, select) {
+    font-size: 16px;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+@media (max-width: 480px) {
+  .lm-supervisor .lm-record-table tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lm-supervisor .sup-model-table .lm-record-actions {
+    min-width: 0;
+  }
+  .lm-supervisor .lm-record-table .btn,
+  .lm-supervisor .lm-record-details-button {
+    min-height: 44px;
+  }
+  .lm-supervisor .modal .modal-footer .btn {
+    flex: 1 1 100%;
+    width: 100% !important;
+  }
+}
+
+html:has(body.lm-supervisor.modal-open) {
+  overflow: hidden;
+}
+@media (max-width: 850px) {
+  .lm-supervisor .modal {
+    width: 100%;
+    padding: 0 !important;
+  }
+  .lm-supervisor .modal .modal-dialog {
+    width: calc(100% - 32px) !important;
+    max-width: 620px !important;
+    margin: 16px auto !important;
+  }
+}
+
+.lm-supervisor #template_dropdown {
+  width: 100%;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+  padding: 10px 12px;
+}
+.lm-supervisor #sup-import-selected-model {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #52667e;
+  overflow-wrap: anywhere;
+}
+html[data-theme='dark'] .lm-supervisor #sup-import-selected-model {
+  color: #b2bac7;
+}
+
+.sup-team-count {
+  color: var(--admin-muted);
+  font-size: 13px;
+  margin: 0 0 16px;
+}
+.lm-supervisor[data-supervisor-page='agentes'] .lm-record-table th:first-child {
+  width: 32%;
+}
+.lm-supervisor[data-supervisor-page='agentes'] .lm-record-table th:last-child {
+  width: 34%;
+}
+.lm-supervisor[data-supervisor-page='agentes'] .lm-record-info {
+  gap: 6px;
+}
+.lm-supervisor[data-supervisor-page='agentes'] .lm-record-info strong {
+  font-size: 14px;
+}
+.lm-supervisor[data-supervisor-page='agentes'] .lm-record-info small {
+  font-size: 13px;
+}
+.lm-supervisor .sup-team-action {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--lm-line);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--lm-ink);
+  background: var(--lm-surface);
+}
+.lm-supervisor .sup-team-action[data-destructive] {
+  color: #a72d38;
+}
+.sup-team-state {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  background: #e8f4ef;
+  color: #24634c;
+}
+.sup-team-state[data-available='false'] {
+  background: #fbeceb;
+  color: #a52d32;
+}
+html[data-theme='dark'] .sup-team-state {
+  background: #203e37;
+  color: #b4e5cc;
+}
+html[data-theme='dark'] .sup-team-state[data-available='false'] {
+  background: #482b34;
+  color: #ffbac3;
+}
+html[data-theme='dark'] .lm-supervisor .sup-team-action[data-destructive] {
+  color: #ffbac3 !important;
+}
+@media (max-width: 850px) {
+  .lm-supervisor[data-supervisor-page='agentes'] .lm-record-table th {
+    width: auto !important;
+  }
+  .lm-supervisor .sup-team-action {
+    min-height: 44px;
+  }
+}

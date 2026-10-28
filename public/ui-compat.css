@@ -1,0 +1,9 @@
+/* Keep the existing theme's visual layout while Bootstrap 5 supplies behavior. */
+.fade.show{opacity:1}.modal.show .modal-dialog{transform:none}.modal-backdrop.show{opacity:.5}
+.dropdown-menu.show{display:block}.collapse.show{display:block}
+.px-nav .px-nav-dropdown-menu{display:none!important}
+.px-nav .lm-menu-open>.px-nav-dropdown-menu{display:block!important;height:auto!important;visibility:visible!important;opacity:1!important;position:static!important}
+.px-nav-content{visibility:visible}.px-nav .px-nav-toggle{cursor:pointer}
+.dt-container{max-width:100%;overflow-x:auto}.dt-container .dt-search input{min-width:130px}
+.daterangepicker{color:#243746;background:white}.daterangepicker .calendar-table{background:white}
+@media print{.px-nav,.px-navbar,.px-footer,button{display:none!important}.px-content{margin:0!important}}

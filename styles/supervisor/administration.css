@@ -1,0 +1,190 @@
+.sup-admin-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 24px;
+  align-items: start;
+}
+.sup-guide {
+  padding: 24px;
+  color: rgb(113, 128, 151);
+  font-size: 13px;
+  line-height: 1.8;
+}
+.sup-guide h2 {
+  color: rgb(64, 87, 118);
+  font-size: 17px;
+  line-height: 1.5;
+  margin: 10px 0px;
+}
+.sup-guide-label {
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.sup-guide hr {
+  border-width: 1px 0px 0px;
+  border-style: solid none none;
+  border-color: rgb(229, 235, 242) currentcolor currentcolor;
+  border-image: none;
+  margin: 20px 0px;
+}
+.sup-import-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding: 0px 24px 24px;
+}
+.sup-import-steps > div {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.sup-step-number {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgb(237, 242, 249);
+  color: rgb(88, 119, 163);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sup-import-steps label,
+.sup-import-steps strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(82, 104, 128);
+  margin-bottom: 8px;
+}
+.sup-import-steps p {
+  font-size: 12px;
+  color: rgb(120, 136, 155);
+  margin-bottom: 10px;
+}
+.sup-import-steps select {
+  width: 100% !important;
+  text-align: left;
+  background: rgb(255, 255, 255);
+  border: 1px solid rgb(215, 223, 232);
+  border-radius: 6px;
+  padding: 9px 12px;
+  min-height: 40px;
+}
+.sup-import-steps #regCSV {
+  width: auto !important;
+  margin: 0px !important;
+}
+.lm-supervisor .sup-template-editor .modal-dialog {
+  width: min(940px, 100% - 32px) !important;
+}
+.sup-template-editor .modal-body {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 28px;
+}
+.sup-template-fields br {
+  display: none;
+}
+.sup-template-fields > div {
+  margin-bottom: 18px;
+}
+.sup-template-fields label {
+  display: block;
+  color: rgb(82, 104, 128);
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0px 0px 7px;
+}
+.sup-template-fields textarea {
+  height: 160px;
+}
+.sup-template-preview {
+  border-radius: 9px;
+  padding: 20px;
+  background: rgb(241, 244, 249);
+}
+.sup-template-preview > span {
+  color: rgb(123, 140, 161);
+  font-size: 11px;
+  display: block;
+  margin-bottom: 20px;
+}
+#sup-template-preview-text {
+  padding: 16px;
+  border-radius: 10px 10px 10px 0;
+  background: white;
+  color: rgb(75, 97, 125);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.sup-template-preview small {
+  display: block;
+  margin-top: 14px;
+  font-size: 10px;
+  color: rgb(139, 152, 170);
+}
+.lm-supervisor[data-supervisor-page='template'] table td:first-child {
+  min-width: 180px;
+  font-weight: 600;
+}
+.lm-supervisor[data-supervisor-page='template'] table td:nth-child(3) {
+  min-width: 240px;
+  line-height: 1.7;
+}
+.lm-supervisor[data-supervisor-page='template'] table .btn-success {
+  background: rgb(255, 255, 255) !important;
+  color: rgb(77, 104, 139) !important;
+  border: 1px solid rgb(215, 223, 232) !important;
+}
+.lm-supervisor .modal .gridmodal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0px;
+  padding: 0px;
+}
+.lm-supervisor .modal .gridmodal > div:has(> i:only-child) {
+  display: none;
+}
+.lm-supervisor .modal .gridmodal > div {
+  width: auto !important;
+  padding: 0px !important;
+}
+.lm-supervisor .modal .gridmodal input {
+  width: 100% !important;
+}
+.lm-supervisor .modal .bigtext {
+  display: none;
+}
+.lm-supervisor .modal .gridradio {
+  padding: 14px;
+  border: 1px solid rgb(229, 235, 242);
+  border-radius: 6px;
+  margin-bottom: 22px;
+}
+@media (max-width: 1100px) {
+  .sup-admin-grid {
+    grid-template-columns: 1fr;
+    gap: 0px;
+  }
+  .sup-guide {
+    max-width: none;
+  }
+}
+@media (max-width: 600px) {
+  .sup-import-steps,
+  .sup-template-editor .modal-body {
+    grid-template-columns: 1fr;
+  }
+  .sup-list-toolbar {
+    padding: 0px 18px 18px;
+  }
+  .sup-list-toolbar .sup-field:first-child,
+  .sup-list-toolbar .sup-field:nth-child(2) {
+    flex: 1 1 100%;
+  }
+}

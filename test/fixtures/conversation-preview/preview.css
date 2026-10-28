@@ -1,0 +1,156 @@
+body {
+  margin: 0;
+  padding: 24px;
+  background: var(--lm-canvas);
+}
+.sim-shell {
+  max-width: 1040px;
+  margin: auto;
+}
+.sim-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.sim-heading h1 {
+  font-size: 23px;
+  margin: 4px 0 6px;
+}
+.sim-heading p,
+#sim-status {
+  color: var(--lm-muted);
+  font-size: 12px;
+  margin: 0;
+}
+.sim-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sim-panel {
+  border: 1px solid var(--lm-line);
+  background: var(--lm-surface);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.sim-toolbar {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--lm-line);
+  flex-wrap: wrap;
+}
+.sim-toolbar label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+.sim-messages {
+  height: 48dvh;
+  min-height: 260px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background: var(--lm-canvas);
+}
+.sim-messages > div {
+  flex-shrink: 0;
+}
+.sim-composer {
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--lm-line);
+}
+.sim-text {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+.sim-text textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 64px;
+  background: var(--dark-raised, var(--lm-surface));
+  color: var(--lm-ink);
+  border: 1px solid var(--lm-line);
+  border-radius: 10px;
+  padding: 12px;
+  font: inherit;
+  font-size: 14px;
+}
+.sim-messages .chat-body-messages-image {
+  max-height: 260px;
+  max-width: 100%;
+  object-fit: contain;
+}
+.sim-messages a {
+  overflow-wrap: anywhere;
+}
+.sim-empty {
+  color: var(--lm-muted);
+  margin: auto;
+  text-align: center;
+  font-size: 14px;
+}
+@media (max-width: 650px) {
+  body {
+    padding: 14px;
+  }
+  .sim-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .sim-messages {
+    padding: 14px;
+  }
+  .sim-messages > div {
+    max-width: 94%;
+  }
+}
+
+.sim-shell {
+  height: calc(100dvh - 48px);
+  display: flex;
+  flex-direction: column;
+  min-height: 540px;
+}
+.sim-heading {
+  flex: 0 0 auto;
+}
+.sim-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sim-toolbar,
+.sim-composer {
+  flex: 0 0 auto;
+}
+.sim-messages {
+  flex: 1 1 auto;
+  min-height: 100px;
+  height: auto;
+}
+@media (max-width: 650px) {
+  .sim-shell {
+    height: calc(100dvh - 28px);
+    min-height: 650px;
+  }
+  .sim-heading {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .sim-composer {
+    padding: 12px;
+  }
+  .sim-toolbar {
+    padding: 12px;
+  }
+}

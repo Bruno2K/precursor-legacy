@@ -1,0 +1,143 @@
+'use strict';
+const path = require('node:path');
+const fs = require('node:fs/promises');
+const { constants } = require('node:fs');
+const express = require('express');
+const { createAuth } = require('./modules/identity');
+const { guardSocket } = require('./realtime/authorization');
+const { isSupervisor } = require('./platform/security');
+const { query } = require('./platform/database');
+const reporting = require('./modules/reporting');
+const messaging = require('./modules/messaging').delivery;
+const conversations = require('./modules/messaging').conversations;
+function createRuntime({
+  database,
+  externalDatabase = null,
+  config = require('./config').loadConfig(),
+  closeDatabase = async () => {},
+  exportDirectory = path.resolve(__dirname, '../private-exports'),
+}) {
+  const getInfraMobile = () =>
+    require('./integrations/channel-mapping').resolveChannel(
+      externalDatabase,
+      process.env.CCS_INFRA_MOBILE_LINK,
+    );
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(require('./http/errors').requestContext);
+  const server = require('node:http').createServer(app);
+  const io = new (require('socket.io').Server)(server, { maxHttpBufferSize: config.socketLimit });
+  const auth = createAuth(database);
+  if (!path.isAbsolute(exportDirectory)) throw Error('O diretório de exportação deve ser absoluto');
+  const cdn = process.env.CCS_CDN_FILE;
+  const channel = {
+    mobileUid: process.env.CCS_MOBILE,
+    get infraMobile() {
+      return String(this.mobileUid || '').replace('@c.us', '');
+    },
+    set(value) {
+      this.mobileUid = value;
+    },
+  };
+  const modules = require('./composition').createModules({ database, channel, cdn });
+  require('./realtime/authenticate')(io, auth);
+  require('./http/application')({
+    app,
+    io,
+    auth,
+    database,
+    ready: () => query(database, 'SELECT 1 FROM app_sessions LIMIT 1'),
+    getInfraMobile,
+    channel,
+    exportDirectory,
+    publicDirectory: path.resolve(__dirname, '../public'),
+    requestBodyLimit: config.bodyLimit,
+    exportReqs: require('./http/exports').createExportRouter({
+      auth,
+      exports: require('./modules/reporting').createLegacyExports(database),
+    }),
+    ubcApi: require('./http/webhooks').createWebhookRouter({ database, delivery: messaging }),
+  });
+  const processIncoming = require('./workers/incoming-processor')({
+    messaging,
+    database,
+    io,
+    readLegacyHoliday: modules.legacyAvailability.holiday,
+    sendText: modules.sender.text,
+    sendWelcome: modules.sender.welcome,
+  });
+  const worker = require('./workers/message-worker').createMessageWorker({
+    applyInbox: () => messaging.applyInbox(database),
+    processIncoming,
+    deliverOutbox: () =>
+      messaging.deliverOutbox(database, require('./platform/http-client').request),
+    onError: (err) => {
+      if (err.code !== 'CONFLICT')
+        console.error(JSON.stringify({ event: 'worker_failed', code: err.code || 'ERROR' }));
+    },
+  });
+  const runWorkers = worker.run;
+  // Socket Events
+  require('./realtime/register-handlers')({
+    io,
+    auth,
+    database,
+    exportDirectory,
+    guardSocket,
+    isSupervisor,
+    reporting,
+    conversations,
+    channel,
+    modules,
+  });
+
+  let starting,
+    stopping,
+    closing = false;
+  function start() {
+    if (closing) return Promise.reject(new Error('Runtime is stopping'));
+    if (!starting) starting = initialize();
+    return starting;
+  }
+  async function initialize() {
+    // Resolve external configuration and database readiness before accepting traffic.
+    await query(database, 'SELECT 1 FROM app_inbox LIMIT 1');
+    await fs.mkdir(exportDirectory, { recursive: true, mode: 0o700 });
+    await fs.access(exportDirectory, constants.W_OK);
+    if (process.env.CCS_INFRA_MOBILE_LINK) process.env.CCS_MOBILE = await getInfraMobile();
+    if (closing) throw new Error('Startup cancelled');
+    channel.set(process.env.CCS_MOBILE);
+    await new Promise((resolve, reject) => {
+      const failed = (error) => {
+        server.removeListener('error', failed);
+        reject(error);
+      };
+      server.once('error', failed);
+      server.listen(config.port, config.host, () => {
+        server.removeListener('error', failed);
+        resolve();
+      });
+    });
+    if (!closing) worker.start();
+    global.console.info(
+      'Lar de Maria: serviço iniciado. Envios ' +
+        (process.env.ENABLE_PROVIDER_SENDS === 'true' ? 'habilitados' : 'desabilitados'),
+    );
+  }
+  function stop() {
+    if (stopping) return stopping;
+    closing = true;
+    stopping = (async () => {
+      if (starting) await starting.catch(() => {});
+      try {
+        await worker.stop();
+        await new Promise((resolve) => io.close(resolve));
+      } finally {
+        await closeDatabase();
+      }
+    })();
+    return stopping;
+  }
+  return { app, server, io, runWorkers, start, stop };
+}
+module.exports = { createRuntime };

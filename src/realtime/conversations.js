@@ -1,0 +1,152 @@
+'use strict';
+const { fail, isSupervisor } = require('../platform/security');
+const { onlineOperatorIds, operators } = require('./presence');
+function historyPayload({ contacts, logs }, extra = {}) {
+  return {
+    contacts: contacts.length ? JSON.stringify(contacts) : [],
+    logs: logs.length ? JSON.stringify(logs) : [],
+    ...extra,
+  };
+}
+module.exports = function registerConversations({
+  socket,
+  io,
+  database,
+  conversations,
+  reporting,
+  modules,
+}) {
+  const { conversationReads: reads, catalog } = modules;
+  socket.on('send_chat', (input) => conversations.sendText(database, socket.user, input));
+  socket.on('send_media', (input) => modules.sendMedia(socket.user, input));
+  socket.on('send_welcome', (input) =>
+    modules.sender.text({
+      id: input.mobile + '@c.us',
+      msg: '',
+      media: 'chat',
+      clientMessageId: input.clientMessageId,
+    }),
+  );
+  socket.on('send_register', async (input) => {
+    await conversations.renameContact(database, socket.user, input);
+    const [contact] = await reads.active(socket.user, input.mobile);
+    if (contact) socket.emit('receive_register', contact);
+  });
+  async function close(input, supervisor) {
+    const row = await conversations.close(database, socket.user, input, supervisor);
+    io.to('user:' + row.fkto).emit('bi-close_chat', {
+      sessionid: row.sessionid,
+      mobile: row.mobile,
+    });
+    io.to('user:' + row.fkto).emit('bi-transferRemove', { mobile: row.mobile });
+  }
+  socket.on('bi-close_chat', (input) => close(input, false));
+  socket.on('bi-close_chat_super', (input) => close(input, true));
+  socket.on('bi-atendein', async () =>
+    socket.emit('bi-atendein', historyPayload(await reads.assigned(socket.user), { limit: false })),
+  );
+  socket.on('bi-answer_new_queue', async (input) =>
+    socket.emit('bi-answer_new_queue', {
+      ...input,
+      ...(await conversations.claim(database, socket.user, false)),
+    }),
+  );
+  socket.on('bi-answer_new_prior', async (input) =>
+    socket.emit('bi-answer_new_prior', {
+      ...input,
+      ...(await conversations.claim(database, socket.user, true)),
+    }),
+  );
+  socket.on('bi-transferagent', async (input) => {
+    const row = await conversations.transfer(database, socket.user, {
+      mobile: input.mobile,
+      targetId: input.fkid,
+    });
+    io.to('user:' + row.newOwner.id).emit('bi-transferok', {
+      mobile: row.mobile,
+      protocolo: row.protocolo,
+      atendir: row.atendir,
+    });
+    socket.emit('bi-transferagent', {
+      mobile: row.mobile,
+      fkid: row.newOwner.id,
+      fkname: row.newOwner.nome,
+      status: 1,
+      atendir: row.atendir,
+    });
+  });
+  socket.on('bi-transferok', async (input) =>
+    socket.emit('bi-atendein', historyPayload(await reads.assigned(socket.user, input.mobile))),
+  );
+  socket.on('sentinel_message_send', () => {
+    throw fail('FORBIDDEN', 'Comando interno desativado');
+  });
+  socket.on('sentinel_clients_queue', async () => {
+    const metrics = await reporting.dashboard(database, onlineOperatorIds(io));
+    socket.emit('dashboard_metrics', metrics);
+    socket.emit('sentinel_clients_queue', [
+      { tabela: 'atendein', total: metrics.active },
+      { tabela: 'filain', total: metrics.waiting },
+      { tabela: 'encerrain', total: metrics.closed },
+      { total: metrics.tma_seconds },
+      { total: metrics.oldest_wait_seconds },
+    ]);
+    socket.emit(
+      'sentinel_clients_alive',
+      JSON.stringify(operators(io, { includeSessionDetails: isSupervisor(socket.user) })),
+    );
+    socket.emit('view_agents', JSON.stringify(await modules.reporting.agentCounts()));
+  });
+  socket.on('bi-historyone', async (input) =>
+    socket.emit('bi-historyone', historyPayload(await reads.history(socket.user, input.sessionid))),
+  );
+  socket.on('bi-livehistory', async (input) =>
+    socket.emit(
+      'bi-livehistory',
+      historyPayload(await reads.history(socket.user, input.sessionid, { live: true })),
+    ),
+  );
+  socket.on('bi-lasthistory', async (input) =>
+    socket.emit('bi-lasthistory', historyPayload(await reads.recent(socket.user, input.mobile))),
+  );
+  socket.on('bi-templates', async () =>
+    socket.emit('bi-templates', { templates: await catalog.templatesByCode() }),
+  );
+  socket.on('get_cliInfo', async (input) => {
+    const [row] = await reads.active(socket.user, input.mobile);
+    if (row) socket.emit('get_cliInfo', { nome: row.name, codigoDoador: row.codigoDoador });
+  });
+  socket.on('bi-find_register', async (input) => {
+    const [row] = await reads.active(socket.user, input.mobile);
+    if (row) socket.emit('bi-find_register', row);
+  });
+  socket.on('upd_cliInfo', (input) => conversations.editContact(database, socket.user, input));
+  socket.on('bi-statusen', async (input) =>
+    socket.emit(
+      'bi-statusen',
+      JSON.stringify({
+        status: await catalog.reasons(),
+        codigoDoador: await reads.donorCode(input.mobile),
+      }),
+    ),
+  );
+  socket.on('bi-searchTransfer', async (input) =>
+    socket.emit(
+      'bi-searchTransfer',
+      await modules.accounts.transferTargets(socket.user, input.oper),
+    ),
+  );
+  socket.on('bi-supTransferAgent', async (input) => {
+    const row = await conversations.transfer(
+      database,
+      socket.user,
+      { sessionid: input.session, targetId: String(input.newOper || '').split(':')[0] },
+      true,
+    );
+    socket.emit('bi-getatendein', JSON.stringify(await reads.all()));
+    const contacts = await reads.bySession(row.sessionid),
+      logs = await reads.sessionLogs(row.sessionid);
+    io.to('user:' + row.newOwner.id).emit('bi-transferAdd', { contacts, logs });
+    io.to('user:' + row.fkto).emit('bi-transferRemove', { mobile: row.mobile });
+  });
+};

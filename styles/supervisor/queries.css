@@ -1,0 +1,105 @@
+.sup-mailing-empty {
+  padding: 6px 24px 26px;
+  font-size: 13px;
+  color: rgb(125, 140, 159);
+}
+.sup-advanced-filters {
+  border-top: 1px solid rgb(237, 240, 245);
+}
+.sup-advanced-filters summary {
+  padding: 12px 24px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(80, 106, 140);
+  cursor: pointer;
+}
+.sup-advanced-filters[open] .sup-filter-grid {
+  padding-top: 8px;
+}
+.sup-dirty {
+  padding: 10px 24px;
+  margin: 0px;
+  background: rgb(251, 245, 233);
+  color: rgb(141, 114, 74);
+  font-size: 12px;
+  border-bottom: 1px solid rgb(234, 223, 199);
+}
+.sup-report-kpis .sup-kpi {
+  padding: 14px 20px;
+}
+.sup-report-kpis .sup-kpi strong {
+  font-size: 25px;
+  margin: 5px 0px 2px;
+}
+.sup-results .sup-table-scroll {
+  max-height: 620px;
+}
+.lm-supervisor .sup-results th {
+  position: sticky;
+  top: 0px;
+  z-index: 2;
+}
+.lm-supervisor .sup-results th:first-child,
+.lm-supervisor .sup-results td:first-child {
+  position: sticky;
+  left: 0px;
+  background: rgb(255, 255, 255);
+  z-index: 1;
+  box-shadow: 3px 0 5px #243f6605;
+}
+.lm-supervisor .sup-results th:first-child {
+  z-index: 3;
+}
+.sup-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-end;
+  padding: 0px 24px 20px;
+}
+.sup-list-toolbar .sup-field:first-child {
+  flex: 1 1 0%;
+  min-width: 240px;
+}
+.sup-list-toolbar .sup-field:nth-child(2) {
+  flex: 0 1 230px;
+}
+.sup-list-toolbar input,
+.sup-list-toolbar select {
+  height: 40px;
+  padding: 9px 11px;
+  border: 1px solid rgb(215, 223, 232);
+  border-radius: 6px;
+  background: rgb(255, 255, 255);
+  font-size: 13px;
+}
+.sup-toolbar-count {
+  font-size: 12px;
+  padding: 10px 0px;
+  color: rgb(120, 136, 155);
+}
+.lm-supervisor[data-supervisor-page='atendein'] .dt-search {
+  display: none;
+}
+.lm-supervisor[data-supervisor-page='atendein'] .dt-container {
+  padding: 0px 0px 16px;
+}
+.lm-supervisor[data-supervisor-page='atendein'] .dt-layout-row:not(.dt-layout-table) {
+  padding: 12px 24px;
+}
+.lm-supervisor[data-supervisor-page='atendein'] table {
+  min-width: 1050px;
+}
+.lm-supervisor[data-supervisor-page='atendein'] table .btn {
+  min-height: 30px;
+  font-size: 11px !important;
+  padding: 5px 8px !important;
+  white-space: nowrap;
+  background: white !important;
+  color: rgb(76, 101, 133) !important;
+  border: 1px solid rgb(220, 227, 237) !important;
+}
+.lm-supervisor[data-supervisor-page='atendein'] table .btn-danger {
+  color: rgb(170, 90, 89) !important;
+  border-color: rgb(237, 220, 218) !important;
+}

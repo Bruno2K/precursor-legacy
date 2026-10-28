@@ -1,0 +1,106 @@
+.sup-results .lm-record-table {
+  min-width: 0 !important;
+}
+.sup-results .lm-record-table td:first-child {
+  min-width: 0;
+}
+.sup-filter-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+.sup-filter-card[hidden] {
+  display: none !important;
+}
+.sup-results .lm-record-table th:last-child {
+  width: 155px;
+}
+.sup-results #sup-report-timezone {
+  padding: 0 24px 12px;
+}
+.sup-live-table {
+  min-width: 0 !important;
+}
+.sup-live-table th:first-child {
+  width: 30%;
+}
+.sup-live-table th:last-child {
+  width: 32%;
+}
+.sup-live-table .btn {
+  width: auto;
+  min-height: 36px;
+}
+.sup-scope-note {
+  padding: 16px 24px;
+  margin: 0;
+  background: #eaf0f9;
+  color: #2c4d7e;
+}
+a.sup-distribution-row {
+  text-decoration: none;
+  color: inherit;
+  border-radius: 5px;
+  padding: 6px;
+}
+a.sup-distribution-row:hover {
+  background: #eef3fa;
+}
+a.sup-distribution-row:focus-visible {
+  outline: 3px solid #315a9c;
+  outline-offset: 3px;
+}
+.sup-history-timezone {
+  align-self: stretch;
+  text-align: center;
+  font-size: 12px;
+  color: #56677d;
+}
+html[data-theme='dark'] .sup-scope-note {
+  background: #253c5b;
+  color: #d3e2f7;
+}
+html[data-theme='dark'] a.sup-distribution-row:hover {
+  background: #263b58;
+}
+html[data-theme='dark'] .sup-history-timezone {
+  color: #b2bac7;
+}
+@media (max-width: 850px) {
+  .sup-results .lm-record-table th:last-child,
+  .sup-live-table th {
+    width: auto;
+  }
+}
+
+@media (max-width: 850px) {
+  .lm-supervisor[data-supervisor-page='atendein'] .page-header {
+    margin-bottom: 16px !important;
+  }
+  .lm-supervisor[data-supervisor-page='atendein'] .sup-register-card > .sup-section-heading {
+    display: none;
+  }
+  .lm-supervisor[data-supervisor-page='atendein'] .sup-list-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
+  }
+  .lm-supervisor[data-supervisor-page='atendein'] .sup-list-toolbar .sup-field {
+    min-width: 0;
+    width: auto;
+  }
+  .lm-supervisor[data-supervisor-page='atendein'] .sup-toolbar-count {
+    grid-column: 1/-1;
+  }
+  .lm-supervisor[data-supervisor-page='atendein'] .sup-scope-note {
+    padding: 12px 16px;
+    font-size: 12px;
+  }
+  #sup-carteira-context {
+    margin: 0;
+    padding: 8px 16px;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+}

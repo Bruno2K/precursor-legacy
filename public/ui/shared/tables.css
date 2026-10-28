@@ -1,0 +1,50 @@
+.lm-supervisor tr[hidden] {
+  display: none !important;
+}
+.lm-table-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--lm-line);
+  font-size: 12px;
+  color: var(--lm-muted);
+  background: var(--lm-surface);
+}
+.lm-table-pager > span {
+  margin-right: auto;
+}
+.lm-table-pager :is(button, select) {
+  font: inherit;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid var(--lm-line);
+  border-radius: 7px;
+  background: var(--lm-surface);
+  color: var(--lm-ink);
+}
+.lm-table-pager button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.lm-supervisor .dt-paging {
+  display: flex;
+  gap: 4px;
+}
+.lm-supervisor .dt-paging button {
+  min-height: 32px !important;
+  padding: 5px 10px !important;
+  border-radius: 7px !important;
+}
+@media (max-width: 767px) {
+  .lm-table-pager {
+    flex-wrap: wrap;
+  }
+  .lm-table-pager > span {
+    flex-basis: 100%;
+  }
+  .lm-table-pager :is(button, select) {
+    min-height: 44px;
+  }
+}

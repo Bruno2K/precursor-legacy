@@ -1,0 +1,14 @@
+'use strict';
+module.exports = {
+  catalogValidation: require('./catalog/validation'),
+  delivery: require('./delivery'),
+  conversations: require('./conversations'),
+  access: require('./conversations/access'),
+  ...require('./conversations/read-model'),
+  ...require('./conversations/media'),
+  ...require('./catalog'),
+  ...require('./campaigns'),
+  availability: require('./availability'),
+  ...require('./availability/legacy'),
+  quickReplies: require('./quick-replies'),
+};

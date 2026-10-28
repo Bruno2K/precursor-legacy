@@ -1,0 +1,473 @@
+/* Operator refinements: hierarchy, controls and compact information density. */
+.lm-icon {
+  width: 20px;
+  height: 20px;
+  display: inline-block;
+  vertical-align: middle;
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+.lm-operator :is(.op-icon, .op-button, .op-queue > span:first-child, .chat-header button) {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.lm-operator .op-topbar {
+  flex-wrap: nowrap;
+}
+.lm-operator #op-account-host {
+  order: 100;
+  margin-left: 0;
+  flex: 0 0 auto;
+}
+.lm-operator .op-inbox-heading {
+  padding: 18px 18px 12px;
+}
+.lm-operator .op-inbox-heading h2 {
+  font-size: 18px;
+}
+.lm-operator #inputClient {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--lm-line);
+  border-radius: 10px;
+  background: var(--lm-surface);
+  color: var(--lm-primary);
+}
+.lm-operator #filaButton {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin: 0 18px 12px;
+  padding: 8px 12px;
+  min-height: 40px;
+  border-radius: 9px;
+  font-size: 13px;
+  gap: 16px;
+}
+.op-queue > span:first-child {
+  display: inline-flex;
+}
+.op-queue .lm-icon {
+  width: 18px;
+  height: 18px;
+}
+.op-simulation-link {
+  display: block;
+  margin: 0 18px 12px;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lm-operator .modal .modal-header {
+  border-top: 0;
+}
+.lm-operator .op-history {
+  padding: 20px 24px;
+}
+.op-history .op-history-heading {
+  margin-bottom: 14px;
+  gap: 16px;
+  align-items: flex-start;
+}
+.op-history .op-history-heading h2 {
+  font-size: 21px;
+  margin: 4px 0 6px;
+}
+.op-history .op-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.op-history :is(.op-filter-panel, .op-results-panel) {
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.op-history .op-filter-panel > h3 {
+  margin: 0 0 4px;
+}
+.op-history #op-history-timezone {
+  margin: 0 0 12px;
+  font-size: 12px;
+}
+.op-history .filters {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  gap: 10px;
+}
+.op-history .filters label {
+  gap: 5px;
+  font-size: 12px;
+}
+.op-history .filters input {
+  min-height: 40px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.op-history .filters #btnBusca {
+  min-height: 40px;
+  padding: 8px 14px;
+}
+.op-history .op-results-panel .op-section-heading {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+.op-history :is(table, td) {
+  font-size: 14px;
+}
+.op-history th {
+  padding: 11px 10px !important;
+}
+.op-history td {
+  padding: 12px 10px !important;
+}
+.op-history .op-history-heading #buttonReturn {
+  font-size: 12px;
+  min-height: 40px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+@media (max-width: 1150px) {
+  .op-history .filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .lm-chat .op-shell {
+    grid-template-rows: 60px minmax(0, 1fr);
+  }
+  .lm-chat .op-workspace {
+    height: calc(100dvh - 60px);
+  }
+  .lm-chat :is(.lm-sidebar, .lm-sidebar-scrim, .op-support, .op-scrim) {
+    top: 60px;
+    height: calc(100dvh - 60px);
+  }
+  .lm-operator .op-topbar {
+    height: 60px;
+    min-height: 60px;
+    gap: 8px;
+    padding: 6px 12px;
+  }
+  .lm-operator .op-connection-dot {
+    margin: 0;
+    flex-basis: 20px;
+    min-width: 20px;
+    width: 20px;
+  }
+  .op-history .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lm-operator .op-history {
+    padding: 16px 12px;
+  }
+  .op-history .op-history-heading {
+    flex-direction: column;
+  }
+  .op-history .op-history-heading #buttonReturn {
+    min-height: 44px;
+  }
+  .lm-operator #inputClient {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@media (max-width: 400px) {
+  .op-history .filters {
+    grid-template-columns: 1fr;
+  }
+  .lm-operator .op-topbar h1 {
+    font-size: 14px;
+  }
+  .lm-operator .op-header-brand img {
+    width: 74px;
+  }
+}
+
+.lm-consulta #op-account-host {
+  margin-left: auto;
+}
+
+.op-history .dt-layout-row:first-child:not(:has(input, select, button, table)) {
+  display: none;
+}
+@media (max-width: 767px) {
+  .op-connection-detail {
+    position: fixed;
+    top: 65px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+  }
+  .lm-operator #filaButton {
+    min-height: 44px;
+  }
+}
+
+/* Keep image captions below the preview in the shared message renderers. */
+.lm-operator
+  :is(.chat-body-messages-block-right, .chat-body-messages-block-left)
+  > a:has(.chat-body-messages-image) {
+  display: block;
+  margin-bottom: 8px;
+}
+.lm-operator .chat-body-messages-image {
+  display: block;
+  max-width: 100%;
+}
+
+/* Compact queue action belongs to the inbox heading, with a readable count badge. */
+.op-inbox-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.lm-operator .op-inbox-heading {
+  gap: 10px;
+}
+.lm-operator .op-inbox-heading h2 {
+  font-size: 17px;
+}
+.lm-operator .op-inbox-heading #filaButton {
+  position: relative;
+  display: inline-flex;
+  align-self: auto;
+  justify-content: center;
+  align-items: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  border: 1px solid var(--lm-line);
+  background: var(--lm-surface);
+  color: var(--lm-primary);
+  border-radius: 10px;
+}
+.op-inbox-heading #filaButton .op-count {
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  border: 2px solid var(--lm-surface);
+  border-radius: 99px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  background: #315a9c;
+  color: white;
+  font-size: 10px;
+  line-height: 16px;
+}
+.lm-operator #buttonLogout {
+  min-height: 38px;
+  height: 38px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border-color: transparent;
+  background: transparent;
+  gap: 7px;
+  font-size: 12px;
+}
+#buttonLogout .lm-icon {
+  width: 18px;
+  height: 18px;
+}
+.lm-operator #buttonLogout:hover {
+  border-color: var(--lm-line);
+  background: var(--ui-hover);
+}
+.lm-message-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-top: 6px;
+  min-height: 16px;
+  line-height: 16px;
+}
+.lm-message-footer .chat-body-messages-block-right-time {
+  margin: 0;
+  line-height: 16px;
+  align-self: auto;
+  font-size: 11px;
+}
+.chat-body-messages-block-right-ack,
+.lm-message-receipt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+.lm-message-receipt svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lm-message-receipt[data-receipt='read'] {
+  color: #00b2ff;
+}
+.lm-image-footer {
+  width: 100%;
+}
+.lm-operator .op-history .lm-record-actions :is(.op-history-action, .lm-record-details-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 11px;
+  margin: 0;
+  font:
+    500 12px/18px 'Segoe UI',
+    Arial,
+    sans-serif;
+  border: 1px solid var(--lm-line);
+  border-radius: 8px;
+  background: var(--lm-surface);
+  color: var(--lm-primary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lm-operator .op-history .lm-record-actions button:hover {
+  background: var(--ui-selected);
+}
+#avatarModal .lm-avatar-content {
+  width: min(520px, 100%) !important;
+}
+#avatarModal .modal-header-label {
+  font-size: 19px;
+  margin: 0;
+}
+.lm-avatar-preview {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--lm-line);
+}
+.lm-avatar-preview > img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1px solid var(--lm-line);
+  background: var(--lm-canvas);
+}
+.lm-avatar-preview strong {
+  font-size: 14px;
+}
+.lm-avatar-preview p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--lm-muted);
+  margin: 5px 0 0;
+}
+#avatarModal .change-profile-modal {
+  display: grid;
+  position: static;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  background: transparent;
+  padding: 0;
+}
+#avatarModal .user-pic-button {
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  border: 1px solid var(--lm-line);
+  border-radius: 12px;
+  background: var(--lm-canvas);
+  min-height: 80px;
+  position: relative;
+}
+#avatarModal .avatar-pic {
+  position: static;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+#avatarModal .user-pic-button[aria-pressed='true'] {
+  border: 2px solid var(--lm-primary);
+  padding: 9px;
+  background: var(--ui-selected);
+}
+#avatarModal .user-pic-button[aria-pressed='true']::after {
+  content: '✓';
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  background: #315a9c;
+  color: white;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  line-height: 18px;
+  text-align: center;
+  font-size: 11px;
+}
+.lm-avatar-status {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--lm-muted);
+  margin: 12px 0 0;
+}
+.lm-avatar-status:empty {
+  display: none;
+}
+#avatarModal .op-dialog-actions {
+  margin-top: 20px;
+}
+#avatarModal #lm-avatar-save {
+  background: #315a9c;
+  color: white;
+}
+@media (max-width: 767px) {
+  .lm-operator .op-inbox-heading :is(#filaButton, #inputClient) {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .lm-operator #buttonLogout {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #buttonLogout > span {
+    display: none;
+  }
+}
+
+.lm-operator .op-history .lm-record-actions :is(.op-history-action, .lm-record-details-button) {
+  min-width: 104px;
+}
+.op-inbox-heading #filaLoader {
+  width: 18px;
+  height: 18px;
+  position: relative;
+}
+.op-inbox-heading #filaLoader > div {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  inset: 0;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+.op-inbox-heading #filaLoader > div:not(:first-child) {
+  display: none;
+}

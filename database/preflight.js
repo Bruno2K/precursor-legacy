@@ -1,0 +1,69 @@
+'use strict';
+const path = require('node:path');
+const { query } = require('../src/platform/database');
+const runner = require('./migration-runner');
+const requiredTables = Object.freeze([
+  'tab_usuarios',
+  'tab_atendein',
+  'tab_filain',
+  'tab_encerrain',
+  'tab_logs',
+  'tab_ativo',
+  'tab_templates',
+  'tab_statusen',
+  'app_sessions',
+  'app_inbox',
+  'app_outbox',
+  'app_receipts',
+  'app_audit',
+  'app_quick_replies',
+  'app_schema_migrations',
+]);
+async function assertCompatible(
+  database,
+  { migrations = runner.loadMigrations(path.join(__dirname, 'migrations')) } = {},
+) {
+  const rows = await query(
+    database,
+    'SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()',
+  );
+  const tables = new Map(rows.map((row) => [row.TABLE_NAME, row.ENGINE]));
+  if (requiredTables.some((name) => tables.get(name) !== 'InnoDB'))
+    throw Error(
+      'Esquema incompatível ou tabelas não transacionais. Ensaiar as migrações numa cópia restaurada.',
+    );
+  const pending = runner.planMigrations(migrations, await runner.history(database));
+  if (pending.length)
+    throw Error(
+      'Migrações pendentes: ' + pending.map((migration) => migration.filename).join(', '),
+    );
+  const columns = await query(
+    database,
+    "SELECT TABLE_NAME,COLUMN_NAME,CHARACTER_MAXIMUM_LENGTH FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('tab_usuarios','tab_ativo','app_quick_replies')",
+  );
+  const password = columns.find(
+    (column) => column.TABLE_NAME === 'tab_usuarios' && column.COLUMN_NAME === 'senha',
+  );
+  if (Number(password?.CHARACTER_MAXIMUM_LENGTH) < 255 || !password)
+    throw Error('Coluna de senha incompatível. Nenhuma alteração automática foi executada.');
+  for (const [table, column] of [
+    ['tab_ativo', 'codigo_template'],
+    ['app_quick_replies', 'user_id'],
+    ['app_quick_replies', 'position'],
+    ['app_quick_replies', 'message'],
+  ])
+    if (!columns.some((entry) => entry.TABLE_NAME === table && entry.COLUMN_NAME === column))
+      throw Error('Coluna obrigatória ausente: ' + table + '.' + column);
+  const indexes = await query(
+    database,
+    "SELECT COLUMN_NAME,NON_UNIQUE FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='tab_usuarios' AND INDEX_NAME='uq_users_username' ORDER BY SEQ_IN_INDEX",
+  );
+  if (
+    indexes.length !== 1 ||
+    indexes[0].COLUMN_NAME !== 'usuario' ||
+    Number(indexes[0].NON_UNIQUE) !== 0
+  )
+    throw Error('Restrição de unicidade do login incompatível.');
+  return { compatible: true, migrations: migrations.map((migration) => migration.filename) };
+}
+module.exports = { assertCompatible, requiredTables };

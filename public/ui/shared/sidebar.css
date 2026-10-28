@@ -1,0 +1,478 @@
+/* A single layout and interaction model for both authenticated workspaces. */
+:root {
+  --lm-sidebar-width: 232px;
+  --lm-header-height: 68px;
+  --ui-sidebar: #fff;
+  --ui-text: #263b56;
+  --ui-muted: #56677d;
+  --ui-border: #e0e7f0;
+  --ui-hover: #f2f5fa;
+  --ui-selected: #eaf0fa;
+  --ui-accent: #315a9c;
+}
+body.lm-sidebar-collapsed {
+  --lm-sidebar-width: 72px;
+}
+.lm-sidebar {
+  position: fixed;
+  top: var(--lm-header-height);
+  bottom: 0;
+  left: 0;
+  width: var(--lm-sidebar-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-sidebar);
+  border-right: 1px solid var(--ui-border);
+  padding: 20px 12px 14px;
+  z-index: 1030;
+  color: var(--ui-text);
+}
+.lm-sidebar [hidden],
+.lm-sidebar-scrim[hidden] {
+  display: none !important;
+}
+.lm-sidebar-links {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  overflow: auto;
+  min-height: 0;
+  padding: 6px;
+  margin: -6px;
+}
+.lm-sidebar-group {
+  display: grid;
+  gap: 4px;
+}
+.lm-sidebar-section {
+  font-size: 10px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ui-muted);
+  padding: 0 12px 8px;
+}
+.lm-sidebar-item {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 10px 11px;
+  background: transparent;
+  text-decoration: none !important;
+  color: var(--ui-muted);
+  font:
+    500 13px/1.5 'Segoe UI',
+    Arial,
+    sans-serif;
+  cursor: pointer;
+  text-align: left;
+}
+.lm-sidebar-item svg,
+.lm-sidebar-mobile svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lm-sidebar-item:hover {
+  background: var(--ui-hover);
+  color: var(--ui-text);
+}
+.lm-sidebar-item[aria-current='page'] {
+  background: var(--ui-selected);
+  color: var(--ui-text);
+  border-color: color-mix(in srgb, var(--ui-accent) 22%, var(--ui-border));
+  box-shadow: none;
+  font-weight: 650;
+}
+.lm-sidebar-label {
+  white-space: nowrap;
+}
+.lm-sidebar-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  display: grid;
+  gap: 4px;
+}
+.lm-sidebar-collapse {
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
+  margin-top: 8px;
+  padding-top: 14px;
+}
+.lm-sidebar-heading,
+.lm-sidebar-mobile {
+  display: none;
+}
+.lm-theme-indicator {
+  margin-left: auto;
+  width: 28px;
+  height: 16px;
+  background: var(--ui-border);
+  border-radius: 20px;
+  padding: 3px;
+  flex-shrink: 0;
+}
+.lm-theme-indicator:before {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ui-muted);
+}
+[data-theme-toggle][aria-checked='true'] .lm-theme-indicator {
+  background: var(--ui-accent);
+}
+[data-theme-toggle][aria-checked='true'] .lm-theme-indicator:before {
+  background: #fff;
+  transform: translateX(12px);
+}
+.lm-sidebar-collapsed .lm-sidebar-section,
+.lm-sidebar-collapsed .lm-sidebar-label,
+.lm-sidebar-collapsed .lm-theme-indicator {
+  display: none;
+}
+.lm-sidebar-collapsed .lm-sidebar-item {
+  justify-content: center;
+  padding: 11px 8px;
+}
+.lm-sidebar-collapsed .lm-sidebar-collapse svg {
+  transform: rotate(180deg);
+}
+.lm-sidebar-scrim {
+  position: fixed;
+  inset: var(--lm-header-height) 0 0;
+  border: 0;
+  background: #14243966;
+  z-index: 1025;
+}
+.lm-operator .op-shell {
+  grid-template-columns: var(--lm-sidebar-width) minmax(0, 1fr);
+}
+.lm-operator .op-workspace,
+.lm-operator .op-history {
+  grid-column: 2;
+  grid-row: 2;
+}
+.lm-operator .op-settings-panel {
+  position: fixed;
+  left: calc(var(--lm-sidebar-width) + 10px);
+  bottom: 18px;
+  z-index: 1052;
+}
+.lm-supervisor .px-navbar {
+  left: 0 !important;
+  height: var(--lm-header-height) !important;
+  min-height: var(--lm-header-height);
+}
+.lm-supervisor .navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 10px 24px !important;
+  font-size: 15px;
+}
+.lm-header-logo {
+  width: 108px;
+  height: 44px;
+  object-fit: contain;
+}
+@media (max-width: 767px) {
+  :root {
+    --lm-header-height: 60px;
+  }
+  body,
+  body.lm-sidebar-collapsed {
+    --lm-sidebar-width: 0px;
+  }
+  .lm-sidebar {
+    width: 232px;
+    transform: translateX(-100%);
+    visibility: hidden;
+  }
+  .lm-sidebar-open .lm-sidebar {
+    transform: none;
+    visibility: visible;
+    box-shadow: 14px 0 32px #132a4526;
+  }
+  .lm-sidebar-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-left: 12px;
+    color: var(--ui-muted);
+    font-size: 12px;
+  }
+  .lm-sidebar-close {
+    width: 44px;
+    padding: 10px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .lm-sidebar-close .lm-sidebar-label {
+    display: none !important;
+  }
+  .lm-sidebar-collapsed .lm-sidebar-section,
+  .lm-sidebar-collapsed .lm-sidebar-label,
+  .lm-sidebar-collapsed .lm-theme-indicator {
+    display: block;
+  }
+  .lm-sidebar-collapsed .lm-sidebar-item {
+    justify-content: flex-start;
+    padding: 11px 12px;
+  }
+  .lm-sidebar-collapse {
+    display: none;
+  }
+  .lm-sidebar-mobile {
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-sidebar);
+    color: var(--ui-muted);
+    border-radius: 6px;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    padding: 7px;
+    cursor: pointer;
+  }
+  .lm-supervisor .lm-sidebar-mobile {
+    position: absolute;
+    left: 10px;
+    top: 8px;
+  }
+  .lm-supervisor .navbar-brand {
+    padding-left: 58px !important;
+    gap: 12px;
+  }
+  .lm-supervisor .navbar-brand > span {
+    display: none;
+  }
+  .lm-supervisor .px-content {
+    padding-top: 84px !important;
+  }
+  .lm-supervisor .px-footer {
+    margin-left: 0 !important;
+  }
+  .lm-operator .op-shell {
+    grid-template-rows: 60px minmax(0, 1fr);
+  }
+  .lm-operator .op-settings-panel {
+    left: 12px;
+    bottom: 100px;
+    width: 208px;
+    right: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lm-sidebar {
+    transition:
+      width 0.15s ease,
+      transform 0.15s ease;
+  }
+}
+
+.lm-sidebar-item:focus-visible,
+.lm-sidebar-mobile:focus-visible {
+  outline: 2px solid var(--ui-accent) !important;
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  body.lm-sidebar-open {
+    overflow: hidden;
+  }
+}
+
+.lm-sidebar-item[aria-current='page'] svg {
+  color: var(--ui-accent);
+  stroke-width: 2;
+}
+.lm-supervisor .lm-sidebar .lm-sidebar-item:focus-visible,
+.lm-operator .lm-sidebar .lm-sidebar-item:focus-visible {
+  outline: 2px solid var(--ui-accent) !important;
+  outline-offset: 2px;
+}
+
+.lm-sidebar-group + .lm-sidebar-group {
+  border-top: 1px solid var(--ui-border);
+  padding-top: 16px;
+}
+.lm-sidebar-links {
+  gap: 16px;
+}
+.lm-sidebar-collapsed .lm-sidebar-group + .lm-sidebar-group {
+  padding-top: 12px;
+}
+
+.lm-sidebar .lm-sidebar-item {
+  min-height: 38px;
+  padding: 7px 10px;
+}
+.lm-sidebar .lm-sidebar-group {
+  gap: 2px;
+}
+.lm-sidebar .lm-sidebar-group + .lm-sidebar-group {
+  padding-top: 10px;
+}
+.lm-sidebar .lm-sidebar-section {
+  padding-bottom: 4px;
+}
+.lm-sidebar .lm-sidebar-links {
+  gap: 10px;
+}
+@media (max-width: 767px) {
+  .lm-sidebar .lm-sidebar-item {
+    min-height: 44px;
+  }
+}
+
+.lm-sidebar-module {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--ui-border);
+  padding-top: 12px;
+}
+.lm-sidebar-module-title {
+  padding: 0 12px;
+  color: var(--ui-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.lm-sidebar-module .lm-sidebar-group + .lm-sidebar-group {
+  border-top: 1px solid var(--ui-border);
+  padding-top: 8px;
+}
+.lm-sidebar-home .lm-sidebar-section {
+  display: none;
+}
+.lm-sidebar-collapsed .lm-sidebar-module-title {
+  display: none;
+}
+.lm-sidebar-collapsed .lm-sidebar-module {
+  padding-top: 12px;
+}
+
+.lm-sidebar .lm-preferences-panel {
+  display: none;
+  position: fixed;
+  left: calc(var(--lm-sidebar-width) + 12px);
+  bottom: 82px;
+  width: 280px;
+  max-width: calc(100vw - 32px);
+  padding: 14px;
+  border: 1px solid var(--lm-line);
+  border-radius: 14px;
+  background: var(--lm-surface);
+  color: var(--lm-ink);
+  box-shadow: 0 12px 36px #0003;
+  z-index: 1080;
+}
+.op-settings-open .lm-sidebar .lm-preferences-panel {
+  display: block;
+}
+.lm-preferences-panel .op-settings-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 10px;
+  padding: 0 2px 10px;
+  border-bottom: 1px solid var(--lm-line);
+}
+.lm-preferences-panel .op-settings-heading strong {
+  font-size: 14px;
+}
+.lm-preferences-panel .op-settings-heading button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: var(--ui-hover);
+  color: var(--lm-ink);
+  font-size: 20px;
+  cursor: pointer;
+}
+.lm-preferences-panel .op-preference-content {
+  display: grid;
+  gap: 5px;
+}
+.lm-preferences-panel .op-preference-content > :is(button, a) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--lm-ink);
+  text-decoration: none;
+  font:
+    500 13px/1.5 'Segoe UI',
+    Arial,
+    sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.lm-preferences-panel .op-preference-content > :is(button, a):hover {
+  background: var(--ui-hover);
+  border-color: var(--lm-line);
+}
+.lm-preferences-panel .op-preference-content svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  stroke: var(--lm-muted);
+}
+@media (max-width: 767px) {
+  .lm-sidebar .lm-preferences-panel {
+    left: 16px;
+    bottom: 76px;
+  }
+}
+
+@media (min-width: 768px) {
+  .lm-sidebar .lm-sidebar-item {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+  .lm-sidebar .lm-sidebar-links {
+    gap: 6px;
+  }
+  .lm-sidebar .lm-sidebar-group {
+    gap: 1px;
+  }
+  .lm-sidebar .lm-sidebar-section {
+    padding-bottom: 2px;
+  }
+  .lm-sidebar .lm-sidebar-module {
+    gap: 6px;
+    padding-top: 8px;
+  }
+  .lm-sidebar .lm-sidebar-module .lm-sidebar-group + .lm-sidebar-group {
+    padding-top: 6px;
+  }
+}
+
+.lm-preferences-panel .op-preference-content svg {
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
