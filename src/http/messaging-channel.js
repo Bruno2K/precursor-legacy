@@ -1,6 +1,7 @@
 'use strict';
 const express = require('express');
 const { csrf, isSupervisor, fail } = require('../platform/security');
+const { channelReadiness } = require('../integrations/channel-readiness');
 const { canReadMedia } = require('../modules/messaging');
 function mount(app, { auth, database, client, media, provider }) {
   app.use(['/api/messaging-channel', '/api/channel-media'], (_req, res, next) => {
@@ -43,7 +44,10 @@ function mount(app, { auth, database, client, media, provider }) {
     authorized,
     manager,
     handle(async (_req, res) => {
-      res.json(client ? client.status() : { provider, state: 'managed_by_broker' });
+      res.json({
+        ...(client ? client.status() : { provider, state: 'managed_by_broker' }),
+        readiness: channelReadiness(),
+      });
     }),
   );
   for (const operation of ['connect', 'disconnect'])

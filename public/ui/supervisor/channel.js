@@ -42,6 +42,18 @@
     placeholder.hidden = false;
   }
   function render(data) {
+    if (data.readiness) {
+      document.getElementById('channel-setup').textContent = data.readiness.configured
+        ? 'Configuração preenchida. A conexão e o envio ainda precisam ser testados.'
+        : 'Preparação pendente. Peça ao responsável pela instalação para resolver os itens abaixo.';
+      const list = document.getElementById('channel-checks');
+      list.replaceChildren();
+      for (const check of data.readiness.checks.filter((item) => !item.ok)) {
+        const item = document.createElement('li');
+        item.textContent = check.message;
+        list.appendChild(item);
+      }
+    }
     clearTimeout(expiryTimer);
     status.textContent = labels[data.state] || 'Indisponível';
     document.getElementById('channel-dot').dataset.connected = String(data.state === 'connected');

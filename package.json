@@ -26,7 +26,8 @@
     "styles:check": "node scripts/build-styles.cjs --check && node scripts/check-styles.cjs",
     "legacy:stage": "node scripts/legacy-stage.cjs stage",
     "legacy:verify": "node scripts/legacy-stage.cjs verify",
-    "repository:check": "node scripts/check-repository.cjs"
+    "repository:check": "node scripts/check-repository.cjs",
+    "channel:check": "node scripts/check-channel.cjs"
   },
   "author": "Edson da Silva",
   "license": "ISC",
