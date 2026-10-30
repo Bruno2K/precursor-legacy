@@ -35,7 +35,10 @@ function createRuntime({
   const mediaStore = require('./integrations/baileys/media-store').createMediaStore(
     path.join(channelDirectory, 'media'),
   );
-  const account = process.env.PROVIDER_ACCOUNT || 'larmaria';
+  const account =
+    provider === 'baileys'
+      ? 'baileys:' + process.env.CCS_MOBILE
+      : process.env.PROVIDER_ACCOUNT || 'larmaria';
   const baileys =
     provider === 'baileys'
       ? require('./integrations/baileys/client').createClient({
@@ -93,7 +96,7 @@ function createRuntime({
       return messaging.deliverOutbox(
         database,
         baileys ? baileys.request : require('./platform/http-client').request,
-        { provider },
+        { provider, receiptAccount: account },
       );
     },
     onError: (err) => {
@@ -129,7 +132,8 @@ function createRuntime({
     await query(database, 'SELECT 1 FROM app_inbox LIMIT 1');
     await fs.mkdir(exportDirectory, { recursive: true, mode: 0o700 });
     await fs.access(exportDirectory, constants.W_OK);
-    if (process.env.CCS_INFRA_MOBILE_LINK) process.env.CCS_MOBILE = await getInfraMobile();
+    if (provider === 'otima' && process.env.CCS_INFRA_MOBILE_LINK)
+      process.env.CCS_MOBILE = await getInfraMobile();
     if (closing) throw new Error('Startup cancelled');
     channel.set(process.env.CCS_MOBILE);
     await new Promise((resolve, reject) => {
@@ -159,8 +163,11 @@ function createRuntime({
       if (starting) await starting.catch(() => {});
       try {
         await worker.stop();
-        if (baileys) await baileys.stop();
-        await new Promise((resolve) => io.close(resolve));
+        try {
+          if (baileys) await baileys.stop();
+        } finally {
+          await new Promise((resolve) => io.close(resolve));
+        }
       } finally {
         await closeDatabase();
       }

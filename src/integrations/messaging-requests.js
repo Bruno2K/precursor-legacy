@@ -36,4 +36,22 @@ function createTemplateRequest(input, env = process.env) {
     );
   return otima.createTemplateRequest(input, env);
 }
-module.exports = { provider, createTextRequest, createMediaRequest, createTemplateRequest };
+function assertConversationChannel(conversation, env = process.env) {
+  const source = String(conversation.origem || '');
+  if (
+    provider(env) === 'baileys'
+      ? source !== 'baileys:' + env.CCS_MOBILE
+      : source.startsWith('baileys:')
+  )
+    throw fail(
+      'CONFLICT',
+      'Atendimento pertence a outro canal. Encerre-o e receba uma nova mensagem no canal atual.',
+    );
+}
+module.exports = {
+  assertConversationChannel,
+  provider,
+  createTextRequest,
+  createMediaRequest,
+  createTemplateRequest,
+};

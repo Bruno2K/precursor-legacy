@@ -84,6 +84,7 @@ module.exports = function mountApplication({
     } catch (_) {
       return res.sendStatus(401);
     }
+    if (channelManagement?.provider === 'baileys') return res.sendStatus(409);
     try {
       const infraMobileString = await getInfraMobile();
       process.env.CCS_MOBILE = infraMobileString;

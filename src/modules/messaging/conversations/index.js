@@ -137,6 +137,7 @@ async function sendText(db, user, payload) {
     ]);
     if (!row) throw fail('CONFLICT', 'Atendimento não está mais ativo');
     if (!isSupervisor(user) && row.fkto !== user.id) throw fail('FORBIDDEN');
+    require('../../../integrations/messaging-requests').assertConversationChannel(row);
     const request = require('../../../integrations/messaging-requests').createTextRequest({
       text: message,
       mobile: number,

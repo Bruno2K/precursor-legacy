@@ -16,13 +16,30 @@ async function createAuthState(directory, library) {
     stored = { creds: library.initAuthCreds(), keys: {} };
   }
   let pending = Promise.resolve();
+  let cleared = false;
   function save() {
+    if (cleared) return Promise.reject(Error('AUTH_STATE_CLEARED'));
     const snapshot = JSON.stringify(stored, library.BufferJSON.replacer);
     const operation = pending.then(async () => {
       const temporary = path.join(directory, randomUUID() + '.tmp');
       try {
-        await fs.writeFile(temporary, snapshot, { mode: 0o600, flag: 'wx' });
+        const file = await fs.open(temporary, 'wx', 0o600);
+        try {
+          await file.writeFile(snapshot);
+          await file.sync();
+        } finally {
+          await file.close();
+        }
         await fs.rename(temporary, filename);
+        // Persist the directory entry on Linux before acknowledging the mutation.
+        if (process.platform !== 'win32') {
+          const folder = await fs.open(directory, 'r');
+          try {
+            await folder.sync();
+          } finally {
+            await folder.close();
+          }
+        }
       } finally {
         await fs.unlink(temporary).catch((error) => {
           if (error.code !== 'ENOENT') throw error;
@@ -47,6 +64,7 @@ async function createAuthState(directory, library) {
           );
         },
         async set(updates) {
+          if (cleared) throw Error('AUTH_STATE_CLEARED');
           for (const [type, entries] of Object.entries(updates)) {
             stored.keys[type] ||= {};
             for (const [id, value] of Object.entries(entries)) {
@@ -60,6 +78,7 @@ async function createAuthState(directory, library) {
     },
     save,
     async clear() {
+      cleared = true;
       await pending;
       await fs.unlink(filename).catch((error) => {
         if (error.code !== 'ENOENT') throw error;

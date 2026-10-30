@@ -3,6 +3,10 @@ const express = require('express');
 const { csrf, isSupervisor, fail } = require('../platform/security');
 const { canReadMedia } = require('../modules/messaging');
 function mount(app, { auth, database, client, media, provider }) {
+  app.use(['/api/messaging-channel', '/api/channel-media'], (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   async function authorized(req, res, next) {
     try {
       req.actor = await auth.authenticate(req.headers);
@@ -69,10 +73,10 @@ function mount(app, { auth, database, client, media, provider }) {
     '/api/channel-media/:id',
     authorized,
     handle(async (req, res) => {
-      if (!client) throw fail('FORBIDDEN');
-      const file = await media.read(req.params.id);
-      if (!(await canReadMedia(database, req.actor, req.params.id, file.owner)))
+      const metadata = await media.metadata(req.params.id);
+      if (!(await canReadMedia(database, req.actor, req.params.id, metadata.owner)))
         throw fail('FORBIDDEN');
+      const file = await media.read(req.params.id);
       res.set('Content-Type', file.mime).set('X-Content-Type-Options', 'nosniff');
       res.set('Content-Disposition', 'inline; filename="' + req.params.id + '"');
       res.send(file.data);

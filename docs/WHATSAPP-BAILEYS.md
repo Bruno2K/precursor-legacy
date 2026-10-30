@@ -10,7 +10,7 @@ Baileys é uma integração não oficial, sem garantia de disponibilidade ou imu
 - Gestão em **Mensageria → Administração → Conexão WhatsApp** (`/supervisor/canal.html`). QR code renovado pela biblioteca, com validade curta na tela, sem impressão nos logs.
 - Sessão privada persistente, gravação atômica de credenciais/chaves, reconexão limitada com backoff e retomada após reinício. Logout remoto e substituição de conexão interrompem as tentativas automáticas.
 - Recebimento de mensagens novas de conversas individuais, encaminhamento à fila existente e respostas pelo atendente. Histórico anterior do celular, grupos, canais, status e mensagens enviadas pelo próprio celular não são importados.
-- Texto, imagens JPEG/PNG/WebP, áudio MP3/M4A/OGG/WebM/WAV, vídeo MP4, PDF e TXT, limitados a 10 MB por arquivo. Eventos de entrega/leitura alimentam os indicadores existentes.
+- Texto, imagens JPEG/PNG/WebP, áudio MP3/M4A/OGG, vídeo MP4, PDF e TXT, limitados a 10 MB por arquivo. WebM/WAV são enviados como documento; MP3/M4A são áudio comum, não nota de voz. PTT exige OGG/Opus; a extensão/MIME não comprova o codec e o aceite real exige celular. Eventos de entrega/leitura alimentam os indicadores existentes.
 - Mídia própria armazenada em volume privado, leitura com autenticação e vínculo ao atendimento ou proprietário do upload. O envio não depende da CDN antiga. Anexos históricos continuam dependendo de suas URLs originais.
 - Campanhas, modelos e mensagem de boas-vindas do broker não são enviados por Baileys. As respostas de ausência em texto usam o provedor selecionado.
 - Filas de saída são filtradas por provedor. Ativar Baileys não libera mensagens Ótima antigas. O sistema não repete automaticamente um envio de resultado incerto.
@@ -27,9 +27,15 @@ BAILEYS_ALLOWED_NUMBERS=5511888888888,5511777777777
 ENABLE_PROVIDER_SENDS=false
 ```
 
-Os números acima são exemplos: substituir pelos números reais dedicados ao ensaio, somente dígitos com DDI. `CCS_MOBILE` é o número que será vinculado pelo QR, não o contato destinatário. O adaptador recusa uma conta diferente desse número. `BAILEYS_ALLOWED_NUMBERS` identifica os contatos autorizados: envios são sempre recusados fora da lista; quando preenchida, a lista também filtra o recebimento.
+Os números acima são exemplos: substituir pelos números reais dedicados ao ensaio, somente dígitos com DDI. `CCS_MOBILE` é o número que será vinculado pelo QR, não o contato destinatário. O adaptador recusa uma conta diferente desse número. Número e lista válida são obrigatórios antes de emitir QR, inclusive com envios desligados. `BAILEYS_ALLOWED_NUMBERS` filtra recebimentos e envios. O vínculo externo de número e `/updateEnv` não alteram a conta dedicada Baileys.
 
-Não colocar credenciais ou arquivos de sessão no Git, no diretório público ou nos logs. O volume pertence a UID/GID 1000 e deve permanecer restrito; ele contém chaves que permitem acessar a conta. Backups desse volume precisam de proteção equivalente à das credenciais. Uploads não possuem coleta automática nesta versão: monitorar espaço e definir retenção antes de uso contínuo. Não compartilhar o volume entre réplicas.
+Não colocar credenciais ou arquivos de sessão no Git, no diretório público ou nos logs. O volume pertence a UID/GID 1000 e deve permanecer restrito; ele contém chaves que permitem acessar a conta. Backups desse volume precisam de proteção equivalente à das credenciais. Não há criptografia adicional em repouso nem trava entre processos: a operação de uma única réplica é obrigatória.
+
+Mídias têm quota global de 512 MiB e limite de arquivos; não possuem coleta automática nem quota por usuário. Ao atingir o limite, novos uploads/downloads recebidos são recusados. Monitorar espaço e definir retenção antes de uso contínuo. Não remover arquivos referenciados por atendimentos ou pelo diário de eventos. O diário privado limita pendências a 1.000 registros; uma falha de banco preserva os registros gravados para nova tentativa a cada 5 segundos e após reconexão. Uma queda antes de gravar o diário ainda pode perder um evento já confirmado pelo SDK. Duplicatas passam pela inbox idempotente, mas podem deixar mídias órfãs; não há garantia de exactly-once.
+
+O cache privado de mensagens enviadas implementa `getMessage` do SDK e conserva até 1.000 mensagens por até sete dias (limpeza na próxima gravação). Ele suporta retries do protocolo e não reenvia jobs da outbox. Timeouts de envio continuam incertos, sem repetição automática. Downloads recebidos aceitam apenas HTTPS em subdomínios `whatsapp.net`, recusam redirects e usam timeout de 15 segundos, limite de bytes e verificação MAC.
+
+Antes de trocar provedor, resolver filas e atendimentos abertos do canal anterior. Novas filas Baileys registram `origem=baileys:<CCS_MOBILE>`; respostas recusam atendimentos de outro provedor/número. Registros legados não são convertidos automaticamente. Entradas recebidas do canal anterior ficam preservadas sem processamento no canal atual. Um conflito com contato já aberto exige resolução pela gestão; pode interromper o lote de processamento. Webhooks Ótima retornam 503 enquanto Baileys estiver selecionado.
 
 ## Atualização da VM já preparada
 
@@ -57,10 +63,12 @@ docker compose --env-file .env -p precursor-homologacao \
 
 O contêiner precisa de saída de rede para o WhatsApp. O Compose padrão de testes usa uma rede interna sem internet e `LOCAL_TEST_MODE=true`: não serve para esse ensaio. A porta externa 8087 e o domínio continuam definidos na instalação da VM, sem mudanças neste overlay.
 
-Para retornar à Ótima, manter envios desligados, remover o overlay da composição, configurar `MESSAGING_PROVIDER=otima`, credenciais/CDN/callbacks e recriar a aplicação. Antes de reabilitar envios de qualquer provedor, revisar os registros pendentes desse provedor: eles podem ser enviados quando a flag for ligada. Não apagar volumes como método de atualização ou rollback.
+Para retornar à Ótima, manter envios desligados, configurar `MESSAGING_PROVIDER=otima`, credenciais/CDN/callbacks e recriar a aplicação. Manter o overlay e o mesmo `BAILEYS_DATA_DIR`/volume para preservar a leitura autenticada dos anexos Baileys; o overlay respeita o provedor do `.env`. O provedor Ótima não carrega o SDK nem retoma a sessão. Antes de reabilitar envios de qualquer provedor, revisar os registros pendentes desse provedor: mensagens enfileiradas enquanto a flag estava desligada serão elegíveis quando ela for ligada. Não apagar volumes como método de atualização ou rollback.
 
 ## Aceite que exige o celular
 
 Conferir QR, correspondência do número, mensagem recebida uma única vez, atendimento da fila, texto, imagem, PDF e áudio nos dois sentidos, entrega/leitura, recarga da página e reinício do contêiner sem novo QR. Testar desvinculação pelo sistema e pelo celular. Conferir que atendentes não recebem QR nem executam comandos de conexão, e que um contato fora da lista não recebe mensagens.
 
 Os testes automatizados usam sockets simulados e verificam persistência, autorização, separação de filas e tradução dos eventos. Não comprovam compatibilidade ponta a ponta com a rede WhatsApp; essa etapa precisa ser feita com o número autorizado.
+
+Achados da revisão e limites: [WHATSAPP-BAILEYS-REVIEW.md](WHATSAPP-BAILEYS-REVIEW.md).

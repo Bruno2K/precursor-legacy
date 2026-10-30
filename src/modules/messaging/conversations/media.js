@@ -21,6 +21,7 @@ function createMediaService({ database, enqueue, cdn, channel, mediaStore }) {
     if (internal) {
       const file = await mediaStore.read(input.hashfile);
       if (file.owner !== actor.id) throw fail('FORBIDDEN');
+      require('../../../integrations/baileys/media-store').validateMediaType(input.type, file.mime);
     }
     let request;
     try {
@@ -42,6 +43,7 @@ function createMediaService({ database, enqueue, cdn, channel, mediaStore }) {
         [phone],
       );
       if (!conversation) throw fail('CONFLICT', 'Atendimento não está ativo');
+      require('../../../integrations/messaging-requests').assertConversationChannel(conversation);
       if (!isSupervisor(actor) && conversation.fkto !== actor.id) throw fail('FORBIDDEN');
       const key = createHash('sha256')
         .update(actor.id + ':' + input.clientMessageId)

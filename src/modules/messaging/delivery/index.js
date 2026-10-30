@@ -170,13 +170,18 @@ async function applyInbox(db) {
 }
 async function processIncoming(db, notify) {
   const availability = require('../availability').createAvailability({ enqueue });
+  const baileys = process.env.MESSAGING_PROVIDER === 'baileys';
+  const identity = 'baileys:' + process.env.CCS_MOBILE;
   return withLock(
     db,
     'lm:sentinel',
     async () => {
       const rows = await query(
         db,
-        "SELECT id FROM tab_waboxappin WHERE status=0 AND message_dir='i' AND contact_type='User' ORDER BY dtin,id LIMIT 100",
+        "SELECT id FROM tab_waboxappin WHERE status=0 AND message_dir='i' AND contact_type='User'" +
+          (baileys ? ' AND uid=?' : " AND (uid IS NULL OR uid NOT LIKE 'baileys:%')") +
+          ' ORDER BY dtin,id LIMIT 100',
+        baileys ? [identity] : [],
       );
       const config = rows.length
         ? await availability.read(db).catch((error) => {
@@ -208,6 +213,16 @@ async function processIncoming(db, notify) {
             'SELECT * FROM tab_atendein WHERE mobile=? FOR UPDATE',
             [number],
           );
+          if (
+            active &&
+            (baileys
+              ? active.origem !== identity
+              : String(active.origem || '').startsWith('baileys:'))
+          )
+            throw fail(
+              'CONFLICT',
+              'Encerre o atendimento do outro canal antes de trocar o provedor.',
+            );
           let sessionid = active && active.sessionid,
             created = false;
           if (!active) {
@@ -216,16 +231,26 @@ async function processIncoming(db, notify) {
               'SELECT * FROM tab_filain WHERE mobile=? FOR UPDATE',
               [number],
             );
+            if (
+              queued &&
+              (baileys
+                ? queued.origem !== identity
+                : String(queued.origem || '').startsWith('baileys:'))
+            )
+              throw fail('CONFLICT', 'Resolva a fila do outro canal antes de trocar o provedor.');
             if (!queued) {
               sessionid = crypto.randomUUID();
               await query(
                 conn,
-                'INSERT INTO tab_filain (mobile,name,sessionBotCcs,protocolo) VALUES (?,?,?,?)',
+                baileys
+                  ? 'INSERT INTO tab_filain (mobile,name,sessionBotCcs,protocolo,origem) VALUES (?,?,?,?,?)'
+                  : 'INSERT INTO tab_filain (mobile,name,sessionBotCcs,protocolo) VALUES (?,?,?,?)',
                 [
                   number,
                   String(msg.contact_name || '').slice(0, 100),
                   sessionid,
                   crypto.randomUUID(),
+                  ...(baileys ? [identity] : []),
                 ],
               );
               created = true;
@@ -316,7 +341,10 @@ async function enqueue(db, options, clientId) {
 async function deliverOutbox(
   db,
   send,
-  { provider = process.env.MESSAGING_PROVIDER || 'otima' } = {},
+  {
+    provider = process.env.MESSAGING_PROVIDER || 'otima',
+    receiptAccount = process.env.PROVIDER_ACCOUNT || 'larmaria',
+  } = {},
 ) {
   if (process.env.ENABLE_PROVIDER_SENDS !== 'true') return;
   return withLock(
@@ -398,7 +426,7 @@ async function deliverOutbox(
       await query(
         db,
         'UPDATE tab_logs l JOIN app_receipts r ON r.provider_id=l.serialized COLLATE utf8mb4_bin AND r.account=? SET l.ack=GREATEST(l.ack,r.ack)',
-        [process.env.PROVIDER_ACCOUNT || 'larmaria'],
+        [receiptAccount],
       );
     },
     0,

@@ -16,6 +16,9 @@
   const connect = document.getElementById('channel-connect');
   const disconnect = document.getElementById('channel-disconnect');
   let timer,
+    expiryTimer,
+    version = 0,
+    paused = false,
     busy = false;
   async function request(operation) {
     const response = await fetch('/api/messaging-channel' + (operation ? '/' + operation : ''), {
@@ -32,7 +35,14 @@
     if (!response.ok) throw Error(result.message || 'Não foi possível consultar a conexão.');
     return result;
   }
+  function clearQR() {
+    clearTimeout(expiryTimer);
+    image.hidden = true;
+    image.removeAttribute('src');
+    placeholder.hidden = false;
+  }
   function render(data) {
+    clearTimeout(expiryTimer);
     status.textContent = labels[data.state] || 'Indisponível';
     document.getElementById('channel-dot').dataset.connected = String(data.state === 'connected');
     document.getElementById('channel-number').textContent = data.number || '—';
@@ -43,8 +53,16 @@
       data.qr.startsWith('data:image/png;base64,') &&
       data.qrExpiresAt > Date.now();
     image.hidden = !qr;
-    if (qr) image.src = data.qr;
-    else image.removeAttribute('src');
+    if (qr) {
+      image.src = data.qr;
+      expiryTimer = setTimeout(
+        () => {
+          clearQR();
+          placeholder.textContent = 'QR expirado. Aguarde a atualização da conexão.';
+        },
+        Math.max(0, data.qrExpiresAt - Date.now()),
+      );
+    } else image.removeAttribute('src');
     placeholder.hidden = !!qr;
     placeholder.textContent =
       data.state === 'connected'
@@ -70,18 +88,23 @@
   }
   async function refresh() {
     clearTimeout(timer);
+    if (paused) return;
     if (document.hidden || busy) {
       timer = setTimeout(refresh, 3000);
       return;
     }
+    const current = ++version;
     try {
-      render(await request());
+      const data = await request();
+      if (current !== version || paused) return;
+      render(data);
     } catch (error) {
+      if (current !== version || paused) return;
       notice.textContent = error.message;
-      image.hidden = true;
-      image.removeAttribute('src');
+      clearQR();
+      connect.disabled = disconnect.disabled = true;
     }
-    timer = setTimeout(refresh, 3000);
+    if (!paused) timer = setTimeout(refresh, 3000);
   }
   for (const [button, operation] of [
     [connect, 'connect'],
@@ -93,6 +116,9 @@
         !window.confirm('Desvincular este WhatsApp? Será necessário escanear um novo QR code.')
       )
         return;
+      ++version;
+      clearTimeout(timer);
+      clearQR();
       busy = true;
       connect.disabled = disconnect.disabled = true;
       try {
@@ -104,6 +130,22 @@
         refresh();
       }
     });
-  window.addEventListener('pagehide', () => clearTimeout(timer));
+  window.addEventListener('pagehide', () => {
+    paused = true;
+    ++version;
+    clearTimeout(timer);
+    clearQR();
+  });
+  window.addEventListener('pageshow', () => {
+    paused = false;
+    refresh();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      ++version;
+      clearTimeout(timer);
+      clearQR();
+    } else refresh();
+  });
   refresh();
 })();

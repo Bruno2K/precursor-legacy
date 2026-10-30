@@ -11,6 +11,11 @@
   }) {
     const commands = new WeakMap();
     function upload(file, type) {
+      if (window.LMRuntime?.messagingProvider === 'baileys' && ['audio', 'ptt'].includes(type)) {
+        const mime = String(file?.type || '').split(';')[0];
+        if (!['audio/mpeg', 'audio/mp4', 'audio/ogg'].includes(mime)) type = 'document';
+        else if (type === 'ptt' && mime !== 'audio/ogg') type = 'audio';
+      }
       if (localMode)
         return Promise.reject(
           Object.assign(Error('Upload externo desativado neste ambiente.'), {

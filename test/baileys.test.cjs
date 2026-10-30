@@ -126,7 +126,11 @@ test('QR lifecycle, inbound filtering, receipts, allowlisted sends and unlink', 
   const client = createClient({
     directory: root,
     media: createMediaStore(path.join(root, 'media')),
-    env: { CCS_MOBILE: '5511999999999', BAILEYS_ALLOWED_NUMBERS: '5511888888888' },
+    env: {
+      CCS_MOBILE: '5511999999999',
+      BAILEYS_ALLOWED_NUMBERS: '5511888888888',
+      ENABLE_PROVIDER_SENDS: 'true',
+    },
     loadLibrary: async () => lib,
     qrImage: async () => 'data:image/png;base64,test',
     onMessage: async (value) => messages.push(value),
@@ -316,7 +320,11 @@ test('Baileys refuses the wrong account and requires an explicit recipient allow
   const client = createClient({
     directory: await directory(t),
     media: {},
-    env: { CCS_MOBILE: '5511777777777' },
+    env: {
+      CCS_MOBILE: '5511777777777',
+      BAILEYS_ALLOWED_NUMBERS: '5511888888888',
+      ENABLE_PROVIDER_SENDS: 'true',
+    },
     loadLibrary: async () => lib,
     onMessage: async () => {},
     onReceipt: async () => {},
