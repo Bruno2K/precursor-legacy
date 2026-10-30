@@ -13,7 +13,7 @@ $archivePath = Join-Path $destination "larmaria-candidata-$stamp.zip"
 $partialArchive = $archivePath + '.partial'
 try {
   $folders = @('src','lib','routes','styles','database','public','scripts','test','docs','docker','.github')
-  $files = @('package.json','package-lock.json','appMaria.js','Dockerfile','compose.yml','compose.production.example.yml','.env.example','.gitignore','.gitattributes','.dockerignore','.prettierignore','.prettierrc.json','eslint.config.cjs','README.md','CONTRIBUTING.md','DOCKER.md','INICIAR-DOCKER.cmd')
+  $files = @('package.json','package-lock.json','appMaria.js','Dockerfile','compose.yml','compose.production.example.yml','compose.baileys.example.yml','.env.example','.gitignore','.gitattributes','.dockerignore','.prettierignore','.prettierrc.json','eslint.config.cjs','README.md','CONTRIBUTING.md','DOCKER.md','INICIAR-DOCKER.cmd')
   foreach ($name in $folders + $files) {
     $source = Join-Path $projectRoot $name
     if (-not (Test-Path -LiteralPath $source)) { throw "Arquivo de entrega ausente: $name" }

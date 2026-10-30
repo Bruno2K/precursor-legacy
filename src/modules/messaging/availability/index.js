@@ -2,7 +2,7 @@
 const policy = require('./policy'),
   repository = require('./repository');
 const { createResponder } = require('./service');
-const { createTextRequest } = require('../../../integrations/otima/text-request');
+const { createTextRequest } = require('../../../integrations/messaging-requests');
 function createAvailability({ enqueue }) {
   return {
     ...policy,

@@ -1,0 +1,66 @@
+# WhatsApp Web por Baileys — homologação
+
+Integração opcional com [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys), fixada em `@whiskeysockets/baileys@7.0.0-rc14`. Essa versão do projeto upstream ainda é uma release candidate. O adaptador é carregado somente quando `MESSAGING_PROVIDER=baileys`; Ótima continua sendo o padrão.
+
+Baileys é uma integração não oficial, sem garantia de disponibilidade ou imunidade a bloqueios. Para o ensaio, usar um número dedicado e contatos que concordaram em participar. Ele não reproduz o comportamento dos modelos, limites, callbacks ou regras da API oficial: o aceite da integração Ótima continua separado.
+
+## Escopo entregue
+
+- Uma conta WhatsApp por instância do monólito, uma réplica proprietária da sessão.
+- Gestão em **Mensageria → Administração → Conexão WhatsApp** (`/supervisor/canal.html`). QR code renovado pela biblioteca, com validade curta na tela, sem impressão nos logs.
+- Sessão privada persistente, gravação atômica de credenciais/chaves, reconexão limitada com backoff e retomada após reinício. Logout remoto e substituição de conexão interrompem as tentativas automáticas.
+- Recebimento de mensagens novas de conversas individuais, encaminhamento à fila existente e respostas pelo atendente. Histórico anterior do celular, grupos, canais, status e mensagens enviadas pelo próprio celular não são importados.
+- Texto, imagens JPEG/PNG/WebP, áudio MP3/M4A/OGG/WebM/WAV, vídeo MP4, PDF e TXT, limitados a 10 MB por arquivo. Eventos de entrega/leitura alimentam os indicadores existentes.
+- Mídia própria armazenada em volume privado, leitura com autenticação e vínculo ao atendimento ou proprietário do upload. O envio não depende da CDN antiga. Anexos históricos continuam dependendo de suas URLs originais.
+- Campanhas, modelos e mensagem de boas-vindas do broker não são enviados por Baileys. As respostas de ausência em texto usam o provedor selecionado.
+- Filas de saída são filtradas por provedor. Ativar Baileys não libera mensagens Ótima antigas. O sistema não repete automaticamente um envio de resultado incerto.
+
+Não foi acrescentada migração de schema: o adaptador usa a inbox/outbox existentes. O escopo ainda não é múltiplas empresas/contas por instância; isso exige isolamento de dados, identificação de canal por atendimento e um repositório transacional de sessões.
+
+## Configuração
+
+```dotenv
+MESSAGING_PROVIDER=baileys
+BAILEYS_DATA_DIR=/app/whatsapp-data
+CCS_MOBILE=5511999999999
+BAILEYS_ALLOWED_NUMBERS=5511888888888,5511777777777
+ENABLE_PROVIDER_SENDS=false
+```
+
+Os números acima são exemplos: substituir pelos números reais dedicados ao ensaio, somente dígitos com DDI. `CCS_MOBILE` é o número que será vinculado pelo QR, não o contato destinatário. O adaptador recusa uma conta diferente desse número. `BAILEYS_ALLOWED_NUMBERS` identifica os contatos autorizados: envios são sempre recusados fora da lista; quando preenchida, a lista também filtra o recebimento.
+
+Não colocar credenciais ou arquivos de sessão no Git, no diretório público ou nos logs. O volume pertence a UID/GID 1000 e deve permanecer restrito; ele contém chaves que permitem acessar a conta. Backups desse volume precisam de proteção equivalente à das credenciais. Uploads não possuem coleta automática nesta versão: monitorar espaço e definir retenção antes de uso contínuo. Não compartilhar o volume entre réplicas.
+
+## Atualização da VM já preparada
+
+Este overlay é exclusivo da instalação que usa `.local/compose.vm.yml` (banco) e `.local/compose.app.yml` (aplicação) construída anteriormente. O projeto Compose permanece `precursor-homologacao`, preservando os volumes existentes. Não usar o `compose.yml` padrão neste ambiente.
+
+1. Atualizar o código para a revisão entregue e configurar os campos acima no `.env`, mantendo domínio HTTPS, senha do banco e `ENABLE_PROVIDER_SENDS=false`.
+2. Reconstruir a imagem com as novas dependências:
+
+```sh
+docker compose -p precursor-homologacao \
+  -f .local/compose.vm.yml -f .local/compose.tools.yml build maintenance
+```
+
+3. Aplicar o overlay que cria o volume privado e seleciona o provedor. O overlay repassa o valor de `ENABLE_PROVIDER_SENDS` do `.env`, pois o compose da aplicação anterior o fixava em `false`.
+
+```sh
+docker compose --env-file .env -p precursor-homologacao \
+  -f .local/compose.vm.yml -f .local/compose.app.yml \
+  -f compose.baileys.example.yml up -d --wait app
+```
+
+4. Entrar como gestor em `/supervisor/canal.html`, clicar **Conectar WhatsApp** e vincular pelo celular. O QR nunca deve ser compartilhado com terceiros. Se o número divergir de `CCS_MOBILE`, desvincular, corrigir a configuração e vincular a conta prevista.
+5. Enviar uma mensagem do contato de teste autorizado para o número conectado e conferir a fila/atendimento. O recebimento não depende da flag de envio.
+6. Após conferir número e lista de contatos, alterar `ENABLE_PROVIDER_SENDS=true` no `.env` e repetir o comando com os três arquivos Compose. Somente então responder texto e anexos pelo atendente.
+
+O contêiner precisa de saída de rede para o WhatsApp. O Compose padrão de testes usa uma rede interna sem internet e `LOCAL_TEST_MODE=true`: não serve para esse ensaio. A porta externa 8087 e o domínio continuam definidos na instalação da VM, sem mudanças neste overlay.
+
+Para retornar à Ótima, manter envios desligados, remover o overlay da composição, configurar `MESSAGING_PROVIDER=otima`, credenciais/CDN/callbacks e recriar a aplicação. Antes de reabilitar envios de qualquer provedor, revisar os registros pendentes desse provedor: eles podem ser enviados quando a flag for ligada. Não apagar volumes como método de atualização ou rollback.
+
+## Aceite que exige o celular
+
+Conferir QR, correspondência do número, mensagem recebida uma única vez, atendimento da fila, texto, imagem, PDF e áudio nos dois sentidos, entrega/leitura, recarga da página e reinício do contêiner sem novo QR. Testar desvinculação pelo sistema e pelo celular. Conferir que atendentes não recebem QR nem executam comandos de conexão, e que um contato fora da lista não recebe mensagens.
+
+Os testes automatizados usam sockets simulados e verificam persistência, autorização, separação de filas e tradução dos eventos. Não comprovam compatibilidade ponta a ponta com a rede WhatsApp; essa etapa precisa ser feita com o número autorizado.

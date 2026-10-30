@@ -15,10 +15,12 @@ module.exports = function mountApplication({
   exportDirectory,
   publicDirectory,
   requestBodyLimit,
+  channelManagement,
   exportReqs,
   ubcApi,
 }) {
   app.use(securityHeaders());
+  if (channelManagement) require('./messaging-channel').mount(app, channelManagement);
   require('./vendor-resources').mount(app);
   require('./auth').mountAuth(app, {
     auth,

@@ -10,8 +10,8 @@ const {
   delivery,
 } = require('./modules/messaging');
 const { createOperations } = require('./modules/reporting');
-const { createSender } = require('./integrations/otima/sender');
-function createModules({ database, channel, cdn }) {
+const { createSender } = require('./integrations/messaging-sender');
+function createModules({ database, channel, cdn, mediaStore }) {
   return Object.freeze({
     accounts: createAccounts({ database }),
     unlockAccount: (actor, input) => unlock(database, actor, input),
@@ -21,7 +21,13 @@ function createModules({ database, channel, cdn }) {
     catalog: createCatalog(database),
     campaigns: createCampaigns(database),
     conversationReads: createReadModel(database),
-    sendMedia: createMediaService({ database, enqueue: delivery.enqueue, cdn, channel }),
+    sendMedia: createMediaService({
+      database,
+      enqueue: delivery.enqueue,
+      cdn,
+      channel,
+      mediaStore,
+    }),
     legacyAvailability: createLegacyAvailability(database),
     quickReplies: {
       read: (actor) => quickReplies.read(database, actor.id),

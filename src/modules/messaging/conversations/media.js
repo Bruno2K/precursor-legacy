@@ -2,8 +2,8 @@
 const { createHash } = require('node:crypto');
 const { transaction, query } = require('../../../platform/database');
 const { fail, mobile, text, isSupervisor } = require('../../../platform/security');
-const { createMediaRequest } = require('../../../integrations/otima/requests');
-function createMediaService({ database, enqueue, cdn, channel }) {
+const { createMediaRequest, provider } = require('../../../integrations/messaging-requests');
+function createMediaService({ database, enqueue, cdn, channel, mediaStore }) {
   return async function sendMedia(actor, input) {
     const phone = mobile(input.mobile),
       caption = text(input.descfile || '', 4096);
@@ -14,10 +14,23 @@ function createMediaService({ database, enqueue, cdn, channel }) {
       input.hashfile.includes('..')
     )
       throw fail('VALIDATION');
-    const mediaUrl = String(cdn || '') + input.hashfile;
+    const internal = provider() === 'baileys';
+    const mediaUrl = internal
+      ? '/api/channel-media/' + input.hashfile
+      : String(cdn || '') + input.hashfile;
+    if (internal) {
+      const file = await mediaStore.read(input.hashfile);
+      if (file.owner !== actor.id) throw fail('FORBIDDEN');
+    }
     let request;
     try {
-      request = createMediaRequest({ mobile: phone, url: mediaUrl });
+      request = createMediaRequest({
+        mobile: phone,
+        url: mediaUrl,
+        file: input.hashfile,
+        type: input.type,
+        caption: internal ? caption : undefined,
+      });
     } catch (error) {
       if (error.code === 'VALIDATION') throw error;
       throw fail('VALIDATION', 'URL de mídia inválida.');

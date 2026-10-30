@@ -13,7 +13,14 @@ function mountSystemRoutes(app, { ready, localTestMode }) {
     res
       .type('application/javascript')
       .set('Cache-Control', 'no-store')
-      .send('window.LMRuntime=' + JSON.stringify({ localTestMode }) + ';'),
+      .send(
+        'window.LMRuntime=' +
+          JSON.stringify({
+            localTestMode,
+            messagingProvider: process.env.MESSAGING_PROVIDER || 'otima',
+          }) +
+          ';',
+      ),
   );
 }
 module.exports = { mountSystemRoutes };

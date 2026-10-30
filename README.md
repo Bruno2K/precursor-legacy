@@ -81,3 +81,7 @@ A instalação atual tem um banco/organização por deploy. A evolução para v�
 - [Teste e operação Docker](DOCKER.md)
 
 O histórico de trabalho e as evidências privadas anteriores foram preservados fora da pasta do projeto. O repositório mantém a documentação vigente. Regras para Git, arquivos locais e empacotamento: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Canal WhatsApp opcional
+
+A integração Baileys para homologação, conexão por QR e instruções da VM estão em [docs/WHATSAPP-BAILEYS.md](docs/WHATSAPP-BAILEYS.md). Ótima permanece como provedor padrão.

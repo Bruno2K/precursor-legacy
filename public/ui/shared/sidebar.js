@@ -29,6 +29,7 @@
           ['mailing', 'Listas de contatos', 'list'],
           ['template', 'Modelos de mensagem', 'chat'],
           ['cadsta', 'Encerramentos', 'check'],
+          ['canal', 'Conexão WhatsApp', 'settings'],
         ],
       ],
     ],

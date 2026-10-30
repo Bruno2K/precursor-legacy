@@ -1,0 +1,15 @@
+# Overlay para a VM: usar depois de .local/compose.vm.yml e .local/compose.app.yml.
+# O .env continua ignorado pelo Git. Uma única réplica por sessão.
+services:
+  app:
+    environment:
+      MESSAGING_PROVIDER: baileys
+      BAILEYS_DATA_DIR: /app/whatsapp-data
+      CCS_MOBILE: ${CCS_MOBILE:?Configure o número de teste com DDI no .env}
+      BAILEYS_ALLOWED_NUMBERS: ${BAILEYS_ALLOWED_NUMBERS:?Configure os contatos de teste autorizados}
+      ENABLE_PROVIDER_SENDS: ${ENABLE_PROVIDER_SENDS:-false}
+      LOCAL_TEST_MODE: "false"
+    volumes:
+      - whatsapp:/app/whatsapp-data
+volumes:
+  whatsapp:

@@ -32,6 +32,7 @@
   "license": "ISC",
   "dependencies": {
     "@popperjs/core": "2.11.8",
+    "@whiskeysockets/baileys": "7.0.0-rc14",
     "bootstrap": "5.3.8",
     "datatables.net": "2.3.8",
     "datatables.net-dt": "2.3.8",
@@ -46,6 +47,8 @@
     "moment": "2.31.0",
     "mysql": "2.18.1",
     "papaparse": "5.7.0",
+    "pino": "9.14.0",
+    "qrcode": "1.5.4",
     "socket.io": "4.8.4",
     "sweetalert2": "11.26.25"
   },

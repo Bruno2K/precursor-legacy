@@ -31,7 +31,8 @@ test('os dois perfis usam o mesmo componente e controles, com menus próprios', 
     assert.ok(doc.querySelector('.lm-sidebar-mobile'));
   }
   assert.equal(operator.window.document.querySelectorAll('.lm-sidebar-links a').length, 2);
-  assert.equal(supervisor.window.document.querySelectorAll('.lm-sidebar-links a').length, 9);
+  assert.equal(supervisor.window.document.querySelectorAll('.lm-sidebar-links a').length, 10);
+  assert.ok(supervisor.window.document.querySelector('a[href="/supervisor/canal.html"]'));
   assert.equal(operator.window.document.querySelector('.lm-sidebar a[href*="supervisor"]'), null);
   assert.equal(
     supervisor.window.document.querySelector('.lm-sidebar a[aria-current]').pathname,
@@ -118,7 +119,7 @@ test('gestor mantém navegação completa dentro do atendimento após validaçã
   w.eval(read('ui/shared/sidebar.js'));
   w.LMSidebar.mount(w.document.getElementById('sidebar'), 'operator');
   await new Promise((r) => setTimeout(r, 0));
-  assert.equal(w.document.querySelectorAll('.lm-sidebar-links a').length, 9);
+  assert.equal(w.document.querySelectorAll('.lm-sidebar-links a').length, 10);
   assert.equal(w.document.querySelector('[aria-current="page"]').pathname, '/atendente/chat.html');
   assert.equal(w.document.querySelectorAll('.lm-sidebar-group').length, 4);
   assert.ok(w.document.querySelector('a[href="/supervisor/dashboard.html"]'));
