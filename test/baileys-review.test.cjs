@@ -55,8 +55,6 @@ async function setup(t, options = {}) {
     },
   };
   const env = {
-    CCS_MOBILE: '5511999999999',
-    BAILEYS_ALLOWED_NUMBERS: '5511888888888',
     ENABLE_PROVIDER_SENDS: 'true',
   };
   const client = createClient({
@@ -151,8 +149,8 @@ test('disabled sends are refused by the adapter and a disconnect fences a media 
   const sending = client.request({
     endpoint: 'BAILEYS_MEDIA',
     body: JSON.stringify({
-      sender: env.CCS_MOBILE,
-      mobile: env.BAILEYS_ALLOWED_NUMBERS,
+      sender: '5511999999999',
+      mobile: '5511888888888',
       file: 'id',
       type: 'image',
     }),
@@ -275,15 +273,16 @@ test('media download refuses private hosts and redirects, verifies the SDK MAC a
 });
 test('legacy conversations cannot silently switch providers or sender numbers', () => {
   const { assertConversationChannel } = require('../src/integrations/messaging-requests');
-  const baileys = { MESSAGING_PROVIDER: 'baileys', CCS_MOBILE: '5511999999999' };
+  const baileys = { MESSAGING_PROVIDER: 'baileys' };
   assert.throws(() => assertConversationChannel({ origem: '1' }, baileys), { code: 'CONFLICT' });
-  assert.throws(() => assertConversationChannel({ origem: 'baileys:5511888888888' }, baileys), {
-    code: 'CONFLICT',
-  });
-  assert.doesNotThrow(() =>
-    assertConversationChannel({ origem: 'baileys:' + baileys.CCS_MOBILE }, baileys),
+  assert.throws(
+    () => assertConversationChannel({ origem: 'baileys:5511888888888' }, baileys, '5511999999999'),
+    { code: 'CONFLICT' },
   );
-  assert.throws(() => assertConversationChannel({ origem: 'baileys:' + baileys.CCS_MOBILE }, {}), {
+  assert.doesNotThrow(() =>
+    assertConversationChannel({ origem: 'baileys:5511999999999' }, baileys, '5511999999999'),
+  );
+  assert.throws(() => assertConversationChannel({ origem: 'baileys:5511999999999' }, {}), {
     code: 'CONFLICT',
   });
   assert.doesNotThrow(() => assertConversationChannel({ origem: '1' }, {}));

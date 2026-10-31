@@ -162,7 +162,7 @@ async function sendText(db, user, payload) {
         row.name,
         message,
         id,
-        process.env.CCS_MOBILE || '',
+        require('../../../integrations/channel-state').currentNumber(),
       ],
     );
     return { id, state: 'pending' };

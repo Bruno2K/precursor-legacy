@@ -12,6 +12,7 @@ function createClient({
   media,
   onMessage,
   onReceipt,
+  onAccount = () => {},
   env = process.env,
   loadLibrary = () => import('@whiskeysockets/baileys'),
   qrImage = (value) => require('qrcode').toDataURL(value, { width: 280, margin: 2 }),
@@ -27,11 +28,11 @@ function createClient({
     commands = Promise.resolve();
   const sends = new Set();
   let snapshot = { state: 'disconnected', number: null, qr: null, qrExpiresAt: null, error: null };
-  const allowed = () =>
-    (env.BAILEYS_ALLOWED_NUMBERS || '')
-      .split(',')
-      .map((v) => v.trim())
-      .filter(Boolean);
+  const linkedNumber = () => {
+    const id = snapshot.number || auth?.state?.creds?.me?.id || '';
+    const value = String(id).split('@')[0].split(':')[0];
+    return value ? mobile(value) : '';
+  };
   function status() {
     return {
       provider: 'baileys',
@@ -99,7 +100,7 @@ function createClient({
     }
     if (!jid?.endsWith('@s.whatsapp.net')) return report('PHONE_MAPPING_UNAVAILABLE');
     const number = mobile(jid.split('@')[0].split(':')[0]);
-    if (!allowed().includes(number) || current !== generation) return;
+    if (current !== generation) return;
     const content = sdk.normalizeMessageContent(message.message);
     const text = content?.conversation || content?.extendedTextMessage?.text;
     let payload;
@@ -133,10 +134,6 @@ function createClient({
     await pending;
     if (env.LOCAL_TEST_MODE === 'true')
       throw fail('VALIDATION', 'A conexão real está desativada no simulador local.');
-    // A QR must never be issued before the dedicated account and test contacts are configured.
-    mobile(env.CCS_MOBILE);
-    if (!/^\d{8,15}(,\d{8,15})*$/.test(env.BAILEYS_ALLOWED_NUMBERS || ''))
-      throw fail('VALIDATION', 'Configure os contatos de teste autorizados.');
     if (socket) return status();
     clearTimeout(reconnect);
     if (manual) attempts = 0;
@@ -154,7 +151,10 @@ function createClient({
         markOnlineOnConnect: false,
         syncFullHistory: false,
         shouldSyncHistoryMessage: () => false,
-        getMessage: (key) => retries.get(env.CCS_MOBILE, key.id, sdk),
+        getMessage: (key) => {
+          const number = linkedNumber();
+          return number ? retries.get(number, key.id, sdk) : undefined;
+        },
       });
       socket = client;
       client.ev.on('creds.update', () => {
@@ -184,25 +184,11 @@ function createClient({
                 .split('@')[0]
                 .split(':')[0],
             );
-            if (number !== env.CCS_MOBILE) {
-              retire();
-              snapshot = {
-                state: 'wrong_number',
-                number,
-                qr: null,
-                qrExpiresAt: null,
-                error: 'NUMBER_MISMATCH',
-              };
-              await client.logout().catch(() => report('UNLINK_FAILED'));
-              client.end(Error('NUMBER_MISMATCH'));
-              await session.clear();
-              if (auth === session) auth = null;
-              return;
-            }
             await session.save();
             if (current !== generation) return;
             attempts = 0;
             snapshot = { state: 'connected', number, qr: null, qrExpiresAt: null, error: null };
+            await onAccount(number);
             await replay();
           }
           if (update.connection === 'close') {
@@ -210,6 +196,7 @@ function createClient({
             retire();
             client.end(Error('CONNECTION_CLOSED'));
             snapshot = { ...snapshot, state: 'disconnected', qr: null, qrExpiresAt: null };
+            await onAccount(null);
             if (code === sdk.DisconnectReason.loggedOut) {
               await session.clear();
               if (auth === session) auth = null;
@@ -260,6 +247,7 @@ function createClient({
       const previous = retire();
       previous?.end(Error('CONNECT_FAILED'));
       snapshot.state = 'disconnected';
+      await onAccount(null);
       report('CONNECT_FAILED');
       throw error;
     }
@@ -276,6 +264,7 @@ function createClient({
     retire();
     snapshot = { state: 'disconnected', number: null, qr: null, qrExpiresAt: null, error: null };
     try {
+      await onAccount(null);
       if (unlink && previous) await previous.logout();
       if (auth) {
         if (unlink) {
@@ -300,12 +289,7 @@ function createClient({
       throw fail('OFFLINE', 'WhatsApp desconectado.');
     const input = JSON.parse(body);
     const number = mobile(input.mobile);
-    if (
-      !allowed().includes(number) ||
-      input.sender !== snapshot.number ||
-      input.sender !== env.CCS_MOBILE
-    )
-      return { status: 403, body: '[]' };
+    if (input.sender !== snapshot.number) return { status: 403, body: '[]' };
     let content;
     if (endpoint === 'BAILEYS_TEXT') {
       if (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 4096)
@@ -342,7 +326,7 @@ function createClient({
           );
         }),
       ]);
-      await retries.put(input.sender, result, library);
+      await retries.put(snapshot.number, result, library);
       return { status: 200, body: JSON.stringify([{ message_id: result.key.id }]) };
     } finally {
       clearTimeout(timeout);

@@ -74,7 +74,7 @@ module.exports = function mountApplication({
   });
 
   app.get('/whatsapp', async function (_req, res) {
-    const whatsapp = String(process.env.CCS_MOBILE || '').replace('@c.us', '');
+    const whatsapp = channel.infraMobile;
     res.redirect(`https://wa.me/${whatsapp}`);
   });
 

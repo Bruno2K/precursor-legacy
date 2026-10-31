@@ -2,6 +2,7 @@
 const { fail, mobile } = require('../platform/security');
 const otimaText = require('./otima/text-request');
 const otima = require('./otima/requests');
+const channelState = require('./channel-state');
 function provider(env = process.env) {
   const name = env.MESSAGING_PROVIDER || 'otima';
   if (!['otima', 'baileys'].includes(name)) throw fail('VALIDATION', 'Provedor inválido.');
@@ -11,7 +12,11 @@ function createTextRequest(input, env = process.env) {
   return provider(env) === 'baileys'
     ? {
         endpoint: 'BAILEYS_TEXT',
-        body: { mobile: mobile(input.mobile), text: input.text, sender: env.CCS_MOBILE },
+        body: {
+          mobile: mobile(input.mobile),
+          text: input.text,
+          sender: channelState.currentNumber(env),
+        },
       }
     : otimaText.createTextRequest(input, env);
 }
@@ -24,7 +29,7 @@ function createMediaRequest(input, env = process.env) {
       file: input.file,
       type: input.type,
       caption: input.caption || '',
-      sender: env.CCS_MOBILE,
+      sender: channelState.currentNumber(env),
     },
   };
 }
@@ -36,11 +41,15 @@ function createTemplateRequest(input, env = process.env) {
     );
   return otima.createTemplateRequest(input, env);
 }
-function assertConversationChannel(conversation, env = process.env) {
+function assertConversationChannel(
+  conversation,
+  env = process.env,
+  number = channelState.currentNumber(env),
+) {
   const source = String(conversation.origem || '');
   if (
     provider(env) === 'baileys'
-      ? source !== 'baileys:' + env.CCS_MOBILE
+      ? !number || source !== 'baileys:' + number
       : source.startsWith('baileys:')
   )
     throw fail(

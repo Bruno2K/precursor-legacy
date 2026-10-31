@@ -11,7 +11,7 @@ function createAvailability({ enqueue }) {
       enqueue,
       createTextRequest,
       recordReply: repository.recordReply,
-      getChannelMobile: () => process.env.CCS_MOBILE || '',
+      getChannelMobile: () => require('../../../integrations/channel-state').currentNumber(),
     }),
   };
 }

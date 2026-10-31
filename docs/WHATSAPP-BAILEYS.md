@@ -22,12 +22,10 @@ Não foi acrescentada migração de schema: o adaptador usa a inbox/outbox exist
 ```dotenv
 MESSAGING_PROVIDER=baileys
 BAILEYS_DATA_DIR=/app/whatsapp-data
-CCS_MOBILE=5511999999999
-BAILEYS_ALLOWED_NUMBERS=5511888888888,5511777777777
 ENABLE_PROVIDER_SENDS=false
 ```
 
-Os números acima são exemplos: substituir pelos números reais dedicados ao ensaio, somente dígitos com DDI. `CCS_MOBILE` é o número que será vinculado pelo QR, não o contato destinatário. O adaptador recusa uma conta diferente desse número. Número e lista válida são obrigatórios antes de emitir QR, inclusive com envios desligados. `BAILEYS_ALLOWED_NUMBERS` filtra recebimentos e envios. O vínculo externo de número e `/updateEnv` não alteram a conta dedicada Baileys.
+O número da conta não é configurado previamente. Depois da leitura do QR, o adaptador obtém do Baileys o número efetivamente vinculado e o usa como identidade do canal enquanto a sessão estiver conectada. Um novo vínculo pode usar outro número sem alterar `.env`. Nesta fase do piloto não há lista de contatos: conversas individuais recebidas entram no processamento normal. Grupos, canais, status, histórico e mensagens enviadas pelo próprio celular continuam ignorados. `ENABLE_PROVIDER_SENDS=false` permanece obrigatório durante o vínculo e a revisão inicial.
 
 Não colocar credenciais ou arquivos de sessão no Git, no diretório público ou nos logs. O volume pertence a UID/GID 1000 e deve permanecer restrito; ele contém chaves que permitem acessar a conta. Backups desse volume precisam de proteção equivalente à das credenciais. Não há criptografia adicional em repouso nem trava entre processos: a operação de uma única réplica é obrigatória.
 
@@ -35,7 +33,7 @@ Mídias têm quota global de 512 MiB e limite de arquivos; não possuem coleta a
 
 O cache privado de mensagens enviadas implementa `getMessage` do SDK e conserva até 1.000 mensagens por até sete dias (limpeza na próxima gravação). Ele suporta retries do protocolo e não reenvia jobs da outbox. Timeouts de envio continuam incertos, sem repetição automática. Downloads recebidos aceitam apenas HTTPS em subdomínios `whatsapp.net`, recusam redirects e usam timeout de 15 segundos, limite de bytes e verificação MAC.
 
-Antes de trocar provedor, resolver filas e atendimentos abertos do canal anterior. Novas filas Baileys registram `origem=baileys:<CCS_MOBILE>`; respostas recusam atendimentos de outro provedor/número. Registros legados não são convertidos automaticamente. Entradas recebidas do canal anterior ficam preservadas sem processamento no canal atual. Um conflito com contato já aberto exige resolução pela gestão; pode interromper o lote de processamento. Webhooks Ótima retornam 503 enquanto Baileys estiver selecionado.
+Antes de trocar provedor, resolver filas e atendimentos abertos do canal anterior. Novas filas Baileys registram `origem=baileys:<número vinculado>`; respostas recusam atendimentos de outro provedor ou de uma sessão Baileys vinculada a outro número. Registros legados não são convertidos automaticamente. Entradas recebidas do canal anterior ficam preservadas sem processamento no canal atual. Um conflito com contato já aberto exige resolução pela gestão; pode interromper o lote de processamento. Webhooks Ótima retornam 503 enquanto Baileys estiver selecionado.
 
 ## Atualização da VM já preparada
 
@@ -57,11 +55,11 @@ docker compose --env-file .env -p precursor-homologacao \
   -f compose.baileys.example.yml up -d --wait app
 ```
 
-4. Entrar como gestor em `/supervisor/canal.html`, clicar **Conectar WhatsApp** e vincular pelo celular. O QR nunca deve ser compartilhado com terceiros. Se o número divergir de `CCS_MOBILE`, desvincular, corrigir a configuração e vincular a conta prevista.
+4. Entrar como gestor em `/supervisor/canal.html`, clicar **Conectar WhatsApp** e vincular pelo celular. O QR nunca deve ser compartilhado com terceiros. Conferir na própria tela qual número foi efetivamente vinculado.
 5. Enviar uma mensagem do contato de teste autorizado para o número conectado e conferir a fila/atendimento. O recebimento não depende da flag de envio.
 6. Após conferir número e lista de contatos, alterar `ENABLE_PROVIDER_SENDS=true` no `.env` e repetir o comando com os três arquivos Compose. Somente então responder texto e anexos pelo atendente.
 
-O contêiner precisa de saída de rede para o WhatsApp. O Compose padrão de testes usa uma rede interna sem internet e `LOCAL_TEST_MODE=true`: não serve para esse ensaio. A porta externa 8087 e o domínio continuam definidos na instalação da VM, sem mudanças neste overlay.
+O contêiner precisa de saída de rede para o WhatsApp. O Compose padrão de testes usa uma rede interna sem internet e `LOCAL_TEST_MODE=true`: não serve para esse ensaio sem o overlay específico. Na máquina local, usar `compose.baileys.local.yml`; na VM, manter o procedimento acima. A porta externa 8087 e o domínio continuam definidos na instalação da VM, sem mudanças neste overlay.
 
 Para retornar à Ótima, manter envios desligados, configurar `MESSAGING_PROVIDER=otima`, credenciais/CDN/callbacks e recriar a aplicação. Manter o overlay e o mesmo `BAILEYS_DATA_DIR`/volume para preservar a leitura autenticada dos anexos Baileys; o overlay respeita o provedor do `.env`. O provedor Ótima não carrega o SDK nem retoma a sessão. Antes de reabilitar envios de qualquer provedor, revisar os registros pendentes desse provedor: mensagens enfileiradas enquanto a flag estava desligada serão elegíveis quando ela for ligada. Não apagar volumes como método de atualização ou rollback.
 

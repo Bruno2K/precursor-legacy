@@ -4,20 +4,20 @@ Revisão sobre `cb4769c6c697ee1f4eb999873eb5f9ca8d1fd965`, sem acesso à VM, sem
 
 ## Achados corrigidos
 
-| Área | Falha confirmada | Correção |
-| --- | --- | --- |
-| Ciclo de vida | Importação concorrente com stop/disconnect; QR tardio; listeners remanescentes | Comandos serializados, invalidação de geração, descarte do QR tardio e retirada de listeners |
-| Credenciais | Stop podia descartar gravação enfileirada; clear permitia recriar sessão por atualização tardia | Captura imediata, drenagem, snapshot final, fsync e invalidação após clear |
-| Inbox | Falha no callback era apenas registrada, sem nova tentativa | Diário privado atômico, replay idempotente após falha/reconexão, limite de 1.000 pendências |
-| Retries SDK | getMessage sempre retornava undefined | Cache privado persistente, até 1.000 mensagens/sete dias, sem repetir a outbox |
-| Envio | Adaptador dependia exclusivamente da flag no worker; mídia podia terminar de carregar após stop | Flag conferida no adaptador e antes do envio; geração/socket capturados; timeout com resultado incerto |
-| Provedor | Atendimento e entrada legados podiam ser reaproveitados no provedor atual | Identidade Baileys por número, origem da fila, validação de atendimento, isolamento de entrada e receipts; callback Ótima suspenso durante Baileys |
-| Conta | Conta esperada/lista podiam estar vazias ao gerar QR; mapeamento externo podia mudar número | Validação antes do QR, lista obrigatória também para recebimento, número dedicado não alterado por updateEnv |
-| HTTP/mídia | Bytes lidos antes da autorização; anexos inacessíveis após retorno à Ótima | Autorização anterior à leitura, no-store inclusive nas recusas, leitura preservada com volume montado |
-| Recursos | Sem limite agregado de armazenamento; read não limitava tamanho em disco | Quota global 512 MiB, escritas serializadas, tamanho verificado na leitura, limpeza de gravação parcial |
-| Download | rc14 ignora timeout/signal/redirect em getHttpStream | Fetch limitado a 15 s/10 MiB, origem HTTPS whatsapp.net, redirects recusados e MAC verificado antes da descriptografia |
-| Áudio | MIME aceito no upload era tratado como garantia de envio de voz | Validação tipo/MIME antes de enfileirar; WebM/WAV como documento, MP3/M4A como áudio comum |
-| UI | QR podia continuar na tela após expiração e polling antigo sobrescrever comandos | Timer de expiração, revisão de resposta, limpeza ao ocultar/sair e retomada ao voltar |
+| Área          | Falha confirmada                                                                                              | Correção                                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ciclo de vida | Importação concorrente com stop/disconnect; QR tardio; listeners remanescentes                                | Comandos serializados, invalidação de geração, descarte do QR tardio e retirada de listeners                                                       |
+| Credenciais   | Stop podia descartar gravação enfileirada; clear permitia recriar sessão por atualização tardia               | Captura imediata, drenagem, snapshot final, fsync e invalidação após clear                                                                         |
+| Inbox         | Falha no callback era apenas registrada, sem nova tentativa                                                   | Diário privado atômico, replay idempotente após falha/reconexão, limite de 1.000 pendências                                                        |
+| Retries SDK   | getMessage sempre retornava undefined                                                                         | Cache privado persistente, até 1.000 mensagens/sete dias, sem repetir a outbox                                                                     |
+| Envio         | Adaptador dependia exclusivamente da flag no worker; mídia podia terminar de carregar após stop               | Flag conferida no adaptador e antes do envio; geração/socket capturados; timeout com resultado incerto                                             |
+| Provedor      | Atendimento e entrada legados podiam ser reaproveitados no provedor atual                                     | Identidade Baileys por número, origem da fila, validação de atendimento, isolamento de entrada e receipts; callback Ótima suspenso durante Baileys |
+| Conta         | A identidade do canal dependia de configuração prévia e impedia trocar o número pelo próprio fluxo de vínculo | Número obtido da sessão Baileys após o QR; identidade de filas e atendimentos acompanha a conta efetivamente conectada                             |
+| HTTP/mídia    | Bytes lidos antes da autorização; anexos inacessíveis após retorno à Ótima                                    | Autorização anterior à leitura, no-store inclusive nas recusas, leitura preservada com volume montado                                              |
+| Recursos      | Sem limite agregado de armazenamento; read não limitava tamanho em disco                                      | Quota global 512 MiB, escritas serializadas, tamanho verificado na leitura, limpeza de gravação parcial                                            |
+| Download      | rc14 ignora timeout/signal/redirect em getHttpStream                                                          | Fetch limitado a 15 s/10 MiB, origem HTTPS whatsapp.net, redirects recusados e MAC verificado antes da descriptografia                             |
+| Áudio         | MIME aceito no upload era tratado como garantia de envio de voz                                               | Validação tipo/MIME antes de enfileirar; WebM/WAV como documento, MP3/M4A como áudio comum                                                         |
+| UI            | QR podia continuar na tela após expiração e polling antigo sobrescrever comandos                              | Timer de expiração, revisão de resposta, limpeza ao ocultar/sair e retomada ao voltar                                                              |
 
 ## Origem e compatibilidade
 

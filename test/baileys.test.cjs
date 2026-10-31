@@ -50,6 +50,7 @@ function library() {
   return { lib, sockets };
 }
 test('provider requests keep broker compatibility and reject broker templates on Baileys', () => {
+  const state = require('../src/integrations/channel-state');
   assert.equal(
     requests.createTextRequest(
       { text: 'oi', mobile: '5511999999999' },
@@ -57,13 +58,14 @@ test('provider requests keep broker compatibility and reject broker templates on
     ).url,
     'https://broker/text',
   );
-  assert.equal(
-    requests.createTextRequest(
-      { text: 'oi', mobile: '5511999999999' },
-      { MESSAGING_PROVIDER: 'baileys' },
-    ).endpoint,
-    'BAILEYS_TEXT',
+  state.setBaileysNumber('5511999999999');
+  const request = requests.createTextRequest(
+    { text: 'oi', mobile: '5511999999999' },
+    { MESSAGING_PROVIDER: 'baileys' },
   );
+  assert.equal(request.endpoint, 'BAILEYS_TEXT');
+  assert.equal(request.body.sender, '5511999999999');
+  state.setBaileysNumber('');
   assert.throws(
     () => requests.createTemplateRequest({}, { MESSAGING_PROVIDER: 'baileys' }),
     /indisponíveis/,
@@ -118,23 +120,23 @@ test('internal media paths are accepted only by trusted in-process events', () =
   body[0].payload.body.file = '/api/channel-media/../../auth/session.json';
   assert.throws(() => normalizeBatch(body, 'message', 'account', { trustedMedia: true }), /HTTPS/);
 });
-test('QR lifecycle, inbound filtering, receipts, allowlisted sends and unlink', async (t) => {
+test('QR lifecycle discovers the account, accepts individual contacts, receipts and unlink', async (t) => {
   const root = await directory(t),
     { lib, sockets } = library(),
     messages = [],
-    receipts = [];
+    receipts = [],
+    accounts = [];
   const client = createClient({
     directory: root,
     media: createMediaStore(path.join(root, 'media')),
     env: {
-      CCS_MOBILE: '5511999999999',
-      BAILEYS_ALLOWED_NUMBERS: '5511888888888',
       ENABLE_PROVIDER_SENDS: 'true',
     },
     loadLibrary: async () => lib,
     qrImage: async () => 'data:image/png;base64,test',
     onMessage: async (value) => messages.push(value),
     onReceipt: async (value) => receipts.push(value),
+    onAccount: async (value) => accounts.push(value),
   });
   t.after(() => client.stop());
   await Promise.all([client.connect(), client.connect()]);
@@ -144,6 +146,7 @@ test('QR lifecycle, inbound filtering, receipts, allowlisted sends and unlink', 
   assert.match(client.status().qr, /^data:image/);
   sockets[0].ev.emit('connection.update', { connection: 'open' });
   await waitFor(() => client.status().state === 'connected');
+  assert.deepEqual(accounts, ['5511999999999']);
   assert.equal(client.status().qr, null);
   const msg = {
     key: { id: 'incoming', remoteJid: '5511888888888@s.whatsapp.net' },
@@ -186,7 +189,7 @@ test('QR lifecycle, inbound filtering, receipts, allowlisted sends and unlink', 
         }),
       })
     ).status,
-    403,
+    200,
   );
   assert.equal(
     (
@@ -202,6 +205,7 @@ test('QR lifecycle, inbound filtering, receipts, allowlisted sends and unlink', 
     403,
   );
   await client.disconnect();
+  assert.equal(accounts.at(-1), null);
   assert.equal(client.status().state, 'disconnected');
   await assert.rejects(fs.access(path.join(root, 'auth/session.json')), { code: 'ENOENT' });
 });
@@ -315,14 +319,12 @@ test('channel HTTP protects QR, connection commands and media with authenticatio
   assert.equal((await fetch(base + '/api/channel-media/' + file)).status, 401);
 });
 
-test('Baileys refuses the wrong account and requires an explicit recipient allowlist in preflight', async (t) => {
+test('Baileys accepts the account selected by QR and preflight requires only private storage', async (t) => {
   const { lib, sockets } = library();
   const client = createClient({
     directory: await directory(t),
     media: {},
     env: {
-      CCS_MOBILE: '5511777777777',
-      BAILEYS_ALLOWED_NUMBERS: '5511888888888',
       ENABLE_PROVIDER_SENDS: 'true',
     },
     loadLibrary: async () => lib,
@@ -332,18 +334,21 @@ test('Baileys refuses the wrong account and requires an explicit recipient allow
   t.after(() => client.stop());
   await client.connect();
   sockets[0].ev.emit('connection.update', { connection: 'open' });
-  await waitFor(() => client.status().state === 'wrong_number');
-  assert.equal(client.status().error, 'NUMBER_MISMATCH');
-  await assert.rejects(client.request({}), { code: 'OFFLINE' });
-  assert.throws(
-    () =>
-      require('../lib/production-preflight').validateProductionEnvironment({
-        NODE_ENV: 'production',
-        MESSAGING_PROVIDER: 'baileys',
-        ENABLE_PROVIDER_SENDS: 'true',
-      }),
-    /BAILEYS_ALLOWED_NUMBERS/,
-  );
+  await waitFor(() => client.status().state === 'connected');
+  assert.equal(client.status().number, '5511999999999');
+  await client.disconnect();
+  let error;
+  try {
+    require('../lib/production-preflight').validateProductionEnvironment({
+      NODE_ENV: 'production',
+      MESSAGING_PROVIDER: 'baileys',
+      ENABLE_PROVIDER_SENDS: 'false',
+    });
+  } catch (caught) {
+    error = caught;
+  }
+  assert.match(error.message, /BAILEYS_DATA_DIR/);
+  assert.doesNotMatch(error.message, /CCS_MOBILE|BAILEYS_ALLOWED_NUMBERS/);
 });
 
 test('pinned SDK imports and preserves actual cryptographic credentials without a network connection', async (t) => {

@@ -6,7 +6,6 @@
     reconnecting: 'Reconectando…',
     qr: 'Aguardando leitura do QR code',
     connected: 'Conectado',
-    wrong_number: 'Número diferente do configurado',
     managed_by_broker: 'Conexão gerenciada pela Ótima',
   };
   const status = document.getElementById('channel-status');
@@ -88,15 +87,13 @@
       ['connected', 'connecting', 'qr', 'reconnecting'].includes(data.state);
     disconnect.disabled = busy || data.provider !== 'baileys';
     notice.textContent =
-      data.error === 'NUMBER_MISMATCH'
-        ? 'Desvincule e conecte o número definido em CCS_MOBILE.'
-        : data.error === 'LOGGED_OUT'
-          ? 'O dispositivo foi desvinculado. Conecte novamente.'
-          : data.error
-            ? 'A conexão precisa de atenção. Desvincule e tente novamente.'
-            : data.sendsEnabled === false
-              ? 'Envios desativados no servidor.'
-              : '';
+      data.error === 'LOGGED_OUT'
+        ? 'O dispositivo foi desvinculado. Conecte novamente.'
+        : data.error
+          ? 'A conexão precisa de atenção. Desvincule e tente novamente.'
+          : data.sendsEnabled === false
+            ? 'Envios desativados no servidor.'
+            : '';
   }
   async function refresh() {
     clearTimeout(timer);

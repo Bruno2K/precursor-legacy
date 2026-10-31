@@ -2,14 +2,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { channelReadiness } = require('../src/integrations/channel-readiness');
-test('pilot preparation fails closed with missing contacts, storage or simulator enabled', () => {
+test('pilot preparation discovers the linked number and requires storage outside the simulator', () => {
   const env = {
     MESSAGING_PROVIDER: 'baileys',
-    CCS_MOBILE: '5511999999999',
     ENABLE_PROVIDER_SENDS: 'false',
   };
   assert.equal(channelReadiness(env).configured, false);
-  env.BAILEYS_ALLOWED_NUMBERS = '5511888888888';
   env.BAILEYS_DATA_DIR = '/private/whatsapp';
   assert.equal(channelReadiness(env).configured, true);
   assert.equal(channelReadiness(env).sendsEnabled, false);

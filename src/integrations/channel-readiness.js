@@ -6,18 +6,8 @@ function channelReadiness(env = process.env) {
   const checks = [];
   const add = (id, ok, message) => checks.push({ id, ok: Boolean(ok), message });
   add('provider', ['otima', 'baileys'].includes(provider), 'Escolha um provedor válido.');
-  add(
-    'number',
-    /^\d{8,15}$/.test(env.CCS_MOBILE || ''),
-    'Configure o número dedicado com DDI, somente dígitos.',
-  );
   add('mode', env.LOCAL_TEST_MODE !== 'true', 'O simulador local não conecta ao WhatsApp.');
   if (provider === 'baileys') {
-    add(
-      'contacts',
-      /^\d{8,15}(,\d{8,15})*$/.test(env.BAILEYS_ALLOWED_NUMBERS || ''),
-      'Cadastre os contatos autorizados para o piloto.',
-    );
     add(
       'storage',
       path.isAbsolute(env.BAILEYS_DATA_DIR || ''),

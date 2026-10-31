@@ -171,7 +171,9 @@ async function applyInbox(db) {
 async function processIncoming(db, notify) {
   const availability = require('../availability').createAvailability({ enqueue });
   const baileys = process.env.MESSAGING_PROVIDER === 'baileys';
-  const identity = 'baileys:' + process.env.CCS_MOBILE;
+  const channelState = require('../../../integrations/channel-state');
+  const identity = channelState.currentAccount();
+  if (baileys && !identity) return;
   return withLock(
     db,
     'lm:sentinel',
@@ -283,7 +285,7 @@ async function processIncoming(db, notify) {
               msg.body_url || '',
               msg.body_caption || '',
               msg.serialized || '',
-              process.env.CCS_MOBILE || '',
+              channelState.currentNumber(),
             ],
           );
           const absence = await availability.respond(conn, config, {
