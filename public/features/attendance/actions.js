@@ -256,12 +256,14 @@
     });
 
     bind('#inputClient', 'click', function () {
-      socket.emit('bi-templates', { fkid: agentFkid });
+      if (window.LMRuntime?.messagingProvider !== 'baileys')
+        socket.emit('bi-templates', { fkid: agentFkid });
 
       $('#userInputModal').fadeIn('fast');
     });
 
     bind('#callMailingButton', 'click', function () {
+      if (window.LMRuntime?.messagingProvider === 'baileys') return;
       $('#callMailingButton').addClass('filaLoader');
       $('#callMailingButton').children().hide();
       $('#mailingLoader').show();

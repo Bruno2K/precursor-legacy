@@ -65,6 +65,12 @@ function database({ failLog = false, active = false, template = true } = {}) {
       state.outbox.push(input.clientMessageId);
       return { status: 200, body: JSON.stringify([{ message_id: 'message' }]) };
     },
+    sendText: async (input) => {
+      assert.equal(input.dbConn, conn);
+      assert.equal(input.msg, 'Olá pelo Baileys');
+      state.outbox.push(input.clientMessageId);
+      return { status: 200, body: JSON.stringify([{ message_id: 'message' }]) };
+    },
   };
   return { pool, deps, state: () => state };
 }
@@ -101,18 +107,55 @@ test('contato ativo retorna conflito de negócio sem nova saída', async () => {
   assert.equal((await startOutbound(db.pool, user, payload, db.deps)).status, '400');
   assert.equal(db.state().outbox.length, 0);
 });
+test('Baileys inicia por texto livre, sem consultar modelo, e grava a origem do canal', async () => {
+  const db = database({ template: false });
+  const result = await startOutbound(
+    db.pool,
+    user,
+    { mobile: payload.mobile, message: 'Olá pelo Baileys' },
+    {
+      ...db.deps,
+      provider: 'baileys',
+      account: 'baileys:5500000000000',
+      sendsEnabled: true,
+    },
+  );
+  assert.equal(result.status, '200');
+  assert.equal(db.state().active[0].at(-1), 'baileys:5500000000000');
+  assert.equal(db.state().outbox.length, 1);
+  assert.equal(db.state().logs.length, 1);
+});
+test('Baileys não cria atendimento ativo quando os envios estão bloqueados', async () => {
+  const db = database();
+  await assert.rejects(
+    startOutbound(
+      db.pool,
+      user,
+      { mobile: payload.mobile, message: 'Olá pelo Baileys' },
+      {
+        ...db.deps,
+        provider: 'baileys',
+        account: 'baileys:5500000000000',
+        sendsEnabled: false,
+      },
+    ),
+    { code: 'CONFLICT' },
+  );
+  assert.equal(db.state().active.length, 0);
+});
 
 const { JSDOM } = require('jsdom');
 const fs = require('node:fs'),
   path = require('node:path');
-function outboundUi() {
+function outboundUi(runtime = { messagingProvider: 'otima', providerSendsEnabled: true }) {
   const dom = new JSDOM(
-    '<div id="userInputModal"><div class="modal-body"><input id="userInputMobile"><select id="userSelectTemplate"><option value="">Escolha</option><option value="CODE">Modelo</option></select><button id="callInputMobile">Enviar modelo e iniciar</button><button id="cancel">Cancelar</button></div></div>',
+    '<div id="userInputModal"><div class="modal-header-label">Iniciar contato</div><div class="modal-body"><input id="userInputMobile"><select id="userSelectTemplate"><option value="">Escolha</option><option value="CODE">Modelo</option></select><textarea id="userInitialMessage" hidden></textarea><button id="callInputMobile">Enviar modelo e iniciar</button><button id="cancel">Cancelar</button></div></div><button id="callMailingButton">Campanha</button>',
     { runScripts: 'outside-only', url: 'http://localhost' },
   );
   const win = dom.window,
     doc = win.document,
     calls = [];
+  win.LMRuntime = runtime;
   win.jQuery = () => ({
     fadeOut() {
       doc.getElementById('userInputModal').hidden = true;
@@ -160,6 +203,35 @@ test('início inválido não emite comando e confirmação expirada preserva pre
   calls[0].callback(new Error('timeout'));
   assert.equal(doc.getElementById('userInputMobile').value, '5511999999999');
   assert.match(doc.querySelector('.op-outbound-status').textContent, /Confira a carteira/);
+  dom.window.close();
+});
+test('início pelo Baileys troca modelo por texto livre e envia o comando específico', () => {
+  const { dom, doc, calls } = outboundUi({
+    messagingProvider: 'baileys',
+    providerSendsEnabled: true,
+  });
+  assert.equal(doc.getElementById('userSelectTemplate').hidden, true);
+  assert.equal(doc.getElementById('userInitialMessage').hidden, false);
+  assert.equal(doc.getElementById('callMailingButton').hidden, true);
+  doc.getElementById('userInputMobile').value = '55 11 99999-9999';
+  doc.getElementById('userInitialMessage').value = 'Primeiro contato';
+  doc.getElementById('callInputMobile').click();
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0].payload)), {
+    mobile: '5511999999999',
+    originalMobile: '5511999999999',
+    message: 'Primeiro contato',
+  });
+  dom.window.close();
+});
+test('piloto Baileys receptivo explica o fluxo e bloqueia abertura sem envio', () => {
+  const { dom, doc, calls } = outboundUi({
+    messagingProvider: 'baileys',
+    providerSendsEnabled: false,
+  });
+  assert.equal(doc.getElementById('callInputMobile').disabled, true);
+  assert.match(doc.querySelector('.op-outbound-status').textContent, /outro telefone/);
+  doc.getElementById('callInputMobile').click();
+  assert.equal(calls.length, 0);
   dom.window.close();
 });
 test('adaptadores de consulta rejeitam falha do banco e motivos vazios resolvem como lista vazia', async () => {

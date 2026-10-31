@@ -37,7 +37,7 @@ function createTemplateRequest(input, env = process.env) {
   if (provider(env) === 'baileys')
     throw fail(
       'VALIDATION',
-      'Neste canal, inicie o teste enviando uma mensagem do telefone do contato. Campanhas e modelos do broker estão indisponíveis.',
+      'Modelos do broker estão indisponíveis no Baileys. Use uma mensagem de texto livre.',
     );
   return otima.createTemplateRequest(input, env);
 }

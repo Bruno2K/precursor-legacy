@@ -18,6 +18,7 @@ function mountSystemRoutes(app, { ready, localTestMode }) {
           JSON.stringify({
             localTestMode,
             messagingProvider: process.env.MESSAGING_PROVIDER || 'otima',
+            providerSendsEnabled: process.env.ENABLE_PROVIDER_SENDS === 'true',
           }) +
           ';',
       ),

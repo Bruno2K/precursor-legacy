@@ -50,7 +50,8 @@
     function synchronizeConnection() {
       socket.emit('bi-atendein', { fkid: agentFkid });
       socket.emit('bi-questions', { fkid: agentFkid });
-      socket.emit('bi-templates', { fkid: agentFkid });
+      if (window.LMRuntime?.messagingProvider !== 'baileys')
+        socket.emit('bi-templates', { fkid: agentFkid });
       socket.emit('sentinel_clients_queue', { fkid: agentFkid });
       selectTheme(sessionStorage.getItem('tema'), false);
       $('#user-profile-pic').prop(

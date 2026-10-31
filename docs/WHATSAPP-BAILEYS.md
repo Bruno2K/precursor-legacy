@@ -12,7 +12,8 @@ Baileys é uma integração não oficial, sem garantia de disponibilidade ou imu
 - Recebimento de mensagens novas de conversas individuais, encaminhamento à fila existente e respostas pelo atendente. Histórico anterior do celular, grupos, canais, status e mensagens enviadas pelo próprio celular não são importados.
 - Texto, imagens JPEG/PNG/WebP, áudio MP3/M4A/OGG, vídeo MP4, PDF e TXT, limitados a 10 MB por arquivo. WebM/WAV são enviados como documento; MP3/M4A são áudio comum, não nota de voz. PTT exige OGG/Opus; a extensão/MIME não comprova o codec e o aceite real exige celular. Eventos de entrega/leitura alimentam os indicadores existentes.
 - Mídia própria armazenada em volume privado, leitura com autenticação e vínculo ao atendimento ou proprietário do upload. O envio não depende da CDN antiga. Anexos históricos continuam dependendo de suas URLs originais.
-- Campanhas, modelos e mensagem de boas-vindas do broker não são enviados por Baileys. As respostas de ausência em texto usam o provedor selecionado.
+- Campanhas por lista, modelos e mensagem de boas-vindas do broker não são enviados por Baileys. No atendimento ativo, a abertura manual usa telefone e texto livre; no receptivo, a primeira mensagem do contato cria a entrada na fila. As respostas de ausência em texto usam o provedor selecionado.
+- Com `ENABLE_PROVIDER_SENDS=false`, a abertura manual fica bloqueada para não criar atendimento sem mensagem entregue. O aceite começa pelo receptivo: outro telefone envia a primeira mensagem para a conta conectada.
 - Filas de saída são filtradas por provedor. Ativar Baileys não libera mensagens Ótima antigas. O sistema não repete automaticamente um envio de resultado incerto.
 
 Não foi acrescentada migração de schema: o adaptador usa a inbox/outbox existentes. O escopo ainda não é múltiplas empresas/contas por instância; isso exige isolamento de dados, identificação de canal por atendimento e um repositório transacional de sessões.

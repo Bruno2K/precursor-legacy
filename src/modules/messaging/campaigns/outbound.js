@@ -8,12 +8,38 @@ async function startOutbound(
   pool,
   user,
   input,
-  { mailing = false, channel, sendTemplate, protocol },
+  {
+    mailing = false,
+    channel,
+    provider = 'otima',
+    account = '',
+    sendsEnabled = true,
+    sendText,
+    sendTemplate,
+    protocol,
+  },
 ) {
+  const baileys = provider === 'baileys';
+  if (baileys && mailing)
+    throw fail('VALIDATION', 'Campanhas por lista pertencem ao fluxo da Ótima.');
+  if (baileys && !sendsEnabled)
+    throw fail(
+      'CONFLICT',
+      'Os envios do Baileys estão desativados. Inicie pelo recebimento de uma mensagem.',
+    );
   const phone = mobile(input.mobile);
   const original = input.originalMobile == null ? phone : mobile(input.originalMobile);
-  const templateId = mailing ? null : text(input.template, 250);
-  if (!mailing && !templateId.trim()) throw fail('VALIDATION', 'Selecione um modelo de mensagem.');
+  const templateId = mailing || baileys ? null : text(input.template, 250);
+  const initialMessage = baileys ? text(input.message, 4096).trim() : '';
+  if (baileys && (!initialMessage || !channel.infraMobile || !account))
+    throw fail(
+      'VALIDATION',
+      !initialMessage
+        ? 'Escreva a primeira mensagem do atendimento.'
+        : 'Conecte o WhatsApp pelo QR antes de iniciar o contato.',
+    );
+  if (!mailing && !baileys && !templateId.trim())
+    throw fail('VALIDATION', 'Selecione um modelo de mensagem.');
   try {
     return await transaction(pool, async (conn) => {
       const [operator] = await query(
@@ -66,31 +92,51 @@ async function startOutbound(
         );
         if (!mailingRow) throw fail('CONFLICT', 'Este contato não está mais disponível na lista.');
       }
-      const [template] = await query(
-        conn,
-        'SELECT id,codigo_template,texto_template,image_template FROM tab_templates WHERE ' +
-          'codigo_template' +
-          '=? FOR UPDATE',
-        [mailing ? mailingRow.codigo_template : templateId],
-      );
-      if (!template?.codigo_template || !template.texto_template)
-        throw fail('VALIDATION', 'O modelo selecionado precisa ter mensagem e código do provedor.');
+      let template;
+      if (!baileys) {
+        [template] = await query(
+          conn,
+          'SELECT id,codigo_template,texto_template,image_template FROM tab_templates WHERE ' +
+            'codigo_template' +
+            '=? FOR UPDATE',
+          [mailing ? mailingRow.codigo_template : templateId],
+        );
+        if (!template?.codigo_template || !template.texto_template)
+          throw fail(
+            'VALIDATION',
+            'O modelo selecionado precisa ter mensagem e código do provedor.',
+          );
+      }
       const sessionid = randomUUID(),
         code = await protocol();
-      await query(
-        conn,
-        "INSERT INTO tab_atendein (sessionid,mobile,originalMobile,dtin,fkto,fkname,atendir,protocolo,infraMobile) VALUES (?,?,?,NOW(),?,?,'out',?,?)",
-        [sessionid, phone, original, user.id, user.nome, code, channel.infraMobile],
-      );
-      const queuedSend = await sendTemplate(
-        { id: phone, dbConn: conn, clientMessageId: 'outbound:' + sessionid },
-        template.codigo_template,
-      );
+      if (baileys)
+        await query(
+          conn,
+          "INSERT INTO tab_atendein (sessionid,mobile,originalMobile,dtin,fkto,fkname,atendir,protocolo,infraMobile,origem) VALUES (?,?,?,NOW(),?,?,'out',?,?,?)",
+          [sessionid, phone, original, user.id, user.nome, code, channel.infraMobile, account],
+        );
+      else
+        await query(
+          conn,
+          "INSERT INTO tab_atendein (sessionid,mobile,originalMobile,dtin,fkto,fkname,atendir,protocolo,infraMobile) VALUES (?,?,?,NOW(),?,?,'out',?,?)",
+          [sessionid, phone, original, user.id, user.nome, code, channel.infraMobile],
+        );
+      const queuedSend = baileys
+        ? await sendText({
+            id: phone,
+            msg: initialMessage,
+            dbConn: conn,
+            clientMessageId: 'outbound:' + sessionid,
+          })
+        : await sendTemplate(
+            { id: phone, dbConn: conn, clientMessageId: 'outbound:' + sessionid },
+            template.codigo_template,
+          );
       if (queuedSend?.status !== 200)
-        throw fail('CONFLICT', 'Não foi possível registrar o modelo para envio.');
+        throw fail('CONFLICT', 'Não foi possível registrar a mensagem para envio.');
       const messageId = JSON.parse(queuedSend.body)?.[0]?.message_id;
       if (!messageId) throw fail('CONFLICT', 'O registro do envio não foi confirmado.');
-      if (template.image_template) {
+      if (!baileys && template.image_template) {
         await query(
           conn,
           "INSERT INTO tab_logs (id,sessionid,fromid,fromname,toid,toname,msgdir,msgtype,msgtext,msgurl,serialized,infraMobile) VALUES (UUID(),?,'template','template',?,?,'o','image',?,?,?,?)",
@@ -107,8 +153,17 @@ async function startOutbound(
       }
       await query(
         conn,
-        "INSERT INTO tab_logs (id,sessionid,fromid,fromname,toid,toname,msgdir,msgtype,msgtext,serialized,infraMobile) VALUES (UUID(),?,'template','template',?,?,'o','chat',?,?,?)",
-        [sessionid, phone, user.nome, template.texto_template, messageId, channel.infraMobile],
+        "INSERT INTO tab_logs (id,sessionid,fromid,fromname,toid,toname,msgdir,msgtype,msgtext,serialized,infraMobile) VALUES (UUID(),?,?,?,?,?,'o','chat',?,?,?)",
+        [
+          sessionid,
+          baileys ? user.id : 'template',
+          baileys ? user.nome : 'template',
+          phone,
+          user.nome,
+          baileys ? initialMessage : template.texto_template,
+          messageId,
+          channel.infraMobile,
+        ],
       );
       if (mailing)
         await query(conn, 'UPDATE tab_ativo SET status=1 WHERE mobile=? AND status=0', [phone]);

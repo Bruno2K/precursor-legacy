@@ -10,6 +10,8 @@ No ambiente de destino, com as variáveis reais já configuradas, executar `npm 
 
 Para Baileys, preparar o celular que será vinculado, volume privado em BAILEYS_DATA_DIR, uma réplica e ENABLE_PROVIDER_SENDS=false. O número efetivo é descoberto após a leitura do QR e exibido na gestão; um novo vínculo pode trocar a conta sem editar `.env`. Para Ótima, preparar credenciais, endpoints, callbacks HTTPS autenticados e templates efetivamente aprovados pelo broker. A conexão por QR não se aplica à Ótima. Não liberar ambos para o mesmo atendimento nem converter dados antigos automaticamente.
 
+Os fluxos de abertura são diferentes. Na Ótima, uma abordagem ativa exige modelo aprovado e pode partir de uma lista de campanha. No Baileys, listas e modelos do broker não participam: com envios habilitados, o operador informa telefone e uma primeira mensagem livre; com envios desabilitados, o contato inicia pelo receptivo e aparece na fila após mandar a primeira mensagem.
+
 ## Aceite acompanhado
 
 | Passo | Ação                                                  | Resultado exigido                                                       |

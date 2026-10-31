@@ -176,6 +176,11 @@
         title.textContent = label;
         section.append(title);
         for (const [page, text, name] of items) {
+          if (
+            window.LMRuntime?.messagingProvider === 'baileys' &&
+            ['mailing', 'template'].includes(page)
+          )
+            continue;
           const link = document.createElement('a');
           link.className = 'lm-sidebar-item';
           const area = ['chat', 'consulta'].includes(page) ? 'atendente' : 'supervisor';
