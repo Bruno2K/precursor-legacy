@@ -157,7 +157,7 @@ function createRuntime({
       worker.start();
     }
     global.console.info(
-      'Lar de Maria: serviço iniciado. Envios ' +
+      'Emprelo: serviço iniciado. Envios ' +
         (process.env.ENABLE_PROVIDER_SENDS === 'true' ? 'habilitados' : 'desabilitados'),
     );
   }

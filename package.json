@@ -1,7 +1,7 @@
 {
   "name": "chatcore",
   "version": "1.0.0",
-  "description": "Lar de Maria - modernizacao do atendimento e captacao",
+  "description": "Emprelo - modernizacao do atendimento e captacao",
   "main": "appMaria.js",
   "scripts": {
     "start": "node appMaria.js",

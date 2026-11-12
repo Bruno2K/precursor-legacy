@@ -86,7 +86,7 @@
       container.append(table);
     });
     document.querySelectorAll('.px-footer').forEach(function (footer) {
-      footer.textContent = 'Lar de Maria · Central de relacionamento';
+      footer.textContent = 'Emprelo · Central de relacionamento';
     });
   }
   if (document.readyState === 'loading')

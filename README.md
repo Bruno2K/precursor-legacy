@@ -1,4 +1,4 @@
-# Lar de Maria — central de relacionamento
+# Emprelo — central de relacionamento
 
 Modernização da operação de captação e relacionamento por WhatsApp. A candidata atual roda localmente em Docker e mantém compatibilidade com os dados e contratos do legado. A arquitetura é um monólito modular: um deploy, transações locais e módulos com APIs explícitas.
 
