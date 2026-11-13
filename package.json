@@ -11,7 +11,7 @@
     "user:reset": "node scripts/reset-password.cjs",
     "lint": "eslint .",
     "format": "prettier --write src lib routes database/*.js scripts test styles appMaria.js public/design-system.css public/*.js public/login.css public/supervisor/*.html public/atendente/*.html public/ui public/features public/feedback.css eslint*.cjs && npm run styles:build",
-    "format:check": "node scripts/customer-format-preview.cjs && prettier --check src lib routes database/*.js scripts test styles appMaria.js public/design-system.css public/*.js public/login.css public/supervisor/*.html public/atendente/*.html public/ui public/features public/feedback.css eslint*.cjs",
+    "format:check": "prettier --check src lib routes database/*.js scripts test styles appMaria.js public/design-system.css public/*.js public/login.css public/supervisor/*.html public/atendente/*.html public/ui public/features public/feedback.css eslint*.cjs",
     "check": "npm run lint && npm run format:check && npm run architecture:check && npm run styles:check && npm run repository:check && npm test",
     "docker:prepare": "node scripts/prepare-docker.cjs",
     "docker:up": "npm run docker:prepare && docker compose build app && docker compose up -d --wait && node scripts/check-access.cjs",

@@ -49,7 +49,9 @@
     const title = document.createElement('label');
     title.htmlFor = 'crm-' + key;
     title.textContent = label;
-    const input = document.createElement(type === 'select' ? 'select' : type === 'textarea' ? 'textarea' : 'input');
+    const input = document.createElement(
+      type === 'select' ? 'select' : type === 'textarea' ? 'textarea' : 'input',
+    );
     input.id = title.htmlFor;
     input.name = key;
     if (!['select', 'textarea'].includes(type)) input.type = type;
@@ -84,7 +86,9 @@
     }
     const [year, month, day] = value.split('-').map(Number);
     const now = new Date();
-    const years = now.getFullYear() - year -
+    const years =
+      now.getFullYear() -
+      year -
       (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day) ? 1 : 0);
     age.textContent = 'Idade: ' + years + ' anos';
   }
@@ -101,7 +105,8 @@
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw Error(
-        data.message || (response.status === 401 ? 'Entre novamente para continuar.' : 'Operação indisponível.'),
+        data.message ||
+          (response.status === 401 ? 'Entre novamente para continuar.' : 'Operação indisponível.'),
       );
     }
     return data;
@@ -114,7 +119,9 @@
     get('crm-editor-title').textContent = 'Novo cliente';
     status('crm-form-status', '');
     updateAge();
-    get('crm-results').querySelectorAll('[aria-current]').forEach((node) => node.removeAttribute('aria-current'));
+    get('crm-results')
+      .querySelectorAll('[aria-current]')
+      .forEach((node) => node.removeAttribute('aria-current'));
     controls.get('mobile').focus();
   }
   async function show(phone) {
@@ -127,9 +134,11 @@
       for (const [key, input] of controls) input.value = data[key] ?? '';
       controls.get('mobile').disabled = true;
       get('crm-editor-title').textContent = 'Editar cliente';
-      get('crm-results').querySelectorAll('button').forEach((button) => {
-        button.setAttribute('aria-current', String(button.dataset.mobile === currentMobile));
-      });
+      get('crm-results')
+        .querySelectorAll('button')
+        .forEach((button) => {
+          button.setAttribute('aria-current', String(button.dataset.mobile === currentMobile));
+        });
       updateAge();
       status('crm-form-status', '');
     } catch (error) {
@@ -140,7 +149,10 @@
     const ticket = ++listRequest;
     status('crm-list-status', 'Carregando clientes…');
     try {
-      const params = new URLSearchParams({ search: get('crm-search').value.trim(), page: String(page) });
+      const params = new URLSearchParams({
+        search: get('crm-search').value.trim(),
+        page: String(page),
+      });
       const data = await request('/api/customers?' + params);
       if (ticket !== listRequest) return;
       const list = get('crm-results');

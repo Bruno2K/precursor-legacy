@@ -11,12 +11,15 @@ async function list(db, options = {}) {
   if (!Number.isSafeInteger(page) || page < 0 || page > 2000)
     throw fail('VALIDATION', 'Página inválida.');
   const term = '%' + search.replace(/[\\%_]/g, '\\$&') + '%';
-  const where = search ? " WHERE full_name LIKE ? ESCAPE '\\\\' OR mobile LIKE ? ESCAPE '\\\\'" : '';
+  const where = search
+    ? " WHERE full_name LIKE ? ESCAPE '\\\\' OR mobile LIKE ? ESCAPE '\\\\'"
+    : '';
   const filter = search ? [term, term] : [];
   const rows = await query(
     db,
     'SELECT mobile,full_name,email,relationship_status,updated_at FROM crm_customers' +
-      where + ' ORDER BY updated_at DESC, mobile LIMIT ? OFFSET ?',
+      where +
+      ' ORDER BY updated_at DESC, mobile LIMIT ? OFFSET ?',
     [...filter, 26, page * 25],
   );
   return {
@@ -44,8 +47,12 @@ async function create(db, actor, input) {
       await query(
         conn,
         'INSERT INTO crm_customers (mobile,' +
-          columns.join(',') + ') VALUES (' +
-          Array(columns.length + 1).fill('?').join(',') + ')',
+          columns.join(',') +
+          ') VALUES (' +
+          Array(columns.length + 1)
+            .fill('?')
+            .join(',') +
+          ')',
         [customer.mobile, ...keys.map((key) => customer[key])],
       );
     } catch (error) {
@@ -53,10 +60,13 @@ async function create(db, actor, input) {
       throw error;
     }
     await query(conn, 'UPDATE tab_atendein SET name=? WHERE mobile=?', [
-      customer.fullName, customer.mobile,
+      customer.fullName,
+      customer.mobile,
     ]);
     await query(conn, 'INSERT INTO app_audit (actor_id,action,resource_id) VALUES (?,?,?)', [
-      actor.id, 'customer.created', customer.mobile,
+      actor.id,
+      'customer.created',
+      customer.mobile,
     ]);
     return { mobile: customer.mobile };
   });
@@ -68,20 +78,21 @@ async function update(db, actor, phone, input) {
     throw fail('VALIDATION', 'O telefone principal não pode ser alterado.');
   return transaction(db, async (conn) => {
     const [existing] = await query(
-      conn, 'SELECT mobile FROM crm_customers WHERE mobile=? FOR UPDATE', [number],
+      conn,
+      'SELECT mobile FROM crm_customers WHERE mobile=? FOR UPDATE',
+      [number],
     );
     if (!existing) throw fail('CONFLICT', 'Cliente não encontrado.');
     await query(
       conn,
-      'UPDATE crm_customers SET ' + columns.map((col) => col + '=?').join(',') +
-        ' WHERE mobile=?',
+      'UPDATE crm_customers SET ' + columns.map((col) => col + '=?').join(',') + ' WHERE mobile=?',
       [...keys.map((key) => customer[key]), number],
     );
-    await query(conn, 'UPDATE tab_atendein SET name=? WHERE mobile=?', [
-      customer.fullName, number,
-    ]);
+    await query(conn, 'UPDATE tab_atendein SET name=? WHERE mobile=?', [customer.fullName, number]);
     await query(conn, 'INSERT INTO app_audit (actor_id,action,resource_id) VALUES (?,?,?)', [
-      actor.id, 'customer.updated', number,
+      actor.id,
+      'customer.updated',
+      number,
     ]);
     return { mobile: number };
   });
