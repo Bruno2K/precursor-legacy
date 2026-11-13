@@ -50,7 +50,7 @@ function profilePayload(profile) {
           ? typeof value === 'string'
             ? value.slice(0, 10)
             : new Date(value).toISOString().slice(0, 10)
-          : value ?? '',
+          : (value ?? ''),
       ];
     }),
   );
@@ -111,7 +111,9 @@ async function save(db, actor, input) {
       'INSERT INTO crm_customers (mobile,' +
         columns.join(',') +
         ') VALUES (' +
-        Array(columns.length + 1).fill('?').join(',') +
+        Array(columns.length + 1)
+          .fill('?')
+          .join(',') +
         ') ON DUPLICATE KEY UPDATE ' +
         updates,
       [data.mobile, ...keys.map((key) => data[key])],

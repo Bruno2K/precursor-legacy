@@ -2,16 +2,30 @@
   'use strict';
   const field = (key) => document.querySelector('[data-customer-field="' + key + '"]');
   const keys = [
-    'fullName', 'birthDate', 'email', 'additionalPhone', 'cpf', 'postalCode',
-    'street', 'addressNumber', 'addressComplement', 'neighborhood', 'city',
-    'state', 'source', 'notes', 'relationshipStatus', 'contactPreference',
+    'fullName',
+    'birthDate',
+    'email',
+    'additionalPhone',
+    'cpf',
+    'postalCode',
+    'street',
+    'addressNumber',
+    'addressComplement',
+    'neighborhood',
+    'city',
+    'state',
+    'source',
+    'notes',
+    'relationshipStatus',
+    'contactPreference',
   ];
   const defaults = { relationshipStatus: 'active', contactPreference: 'whatsapp' };
   function hydrate(payload = {}) {
     const record = payload.customer || {};
     keys.forEach((key) => {
       const control = field(key);
-      if (control) control.value = record[key] ?? (key === 'fullName' ? payload.nome : defaults[key]) ?? '';
+      if (control)
+        control.value = record[key] ?? (key === 'fullName' ? payload.nome : defaults[key]) ?? '';
     });
     document.getElementById('usercodigoDoador').value = payload.codigoDoador || '';
     const modal = document.getElementById('signupModal');

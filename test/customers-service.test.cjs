@@ -14,7 +14,12 @@ function database({ owner = 'agent', profile = null, active = true } = {}) {
       }
       calls.push({ sql, params });
       if (sql.startsWith('SELECT') && sql.includes('FROM tab_atendein'))
-        return done(null, active ? [{ sessionid: 'session-1', fkto: owner, name: 'Anterior', codigoDoador: 'D-1' }] : []);
+        return done(
+          null,
+          active
+            ? [{ sessionid: 'session-1', fkto: owner, name: 'Anterior', codigoDoador: 'D-1' }]
+            : [],
+        );
       if (sql.startsWith('SELECT') && sql.includes('FROM crm_customers'))
         return done(null, profile ? [profile] : []);
       done(null, []);
@@ -22,9 +27,15 @@ function database({ owner = 'agent', profile = null, active = true } = {}) {
     getConnection(done) {
       done(null, {
         query: db.query,
-        beginTransaction(cb) { cb(null); },
-        commit(cb) { cb(null); },
-        rollback(cb) { cb(null); },
+        beginTransaction(cb) {
+          cb(null);
+        },
+        commit(cb) {
+          cb(null);
+        },
+        rollback(cb) {
+          cb(null);
+        },
         release() {},
       });
     },
@@ -59,7 +70,10 @@ test('customer update cannot bypass active ownership or invent a conversation', 
       save(db, actor, { mobile: '5511999999999', fullName: 'Nome', codigoDoador: 'D-1' }),
       { code: scenario.active === false ? 'CONFLICT' : 'FORBIDDEN' },
     );
-    assert.equal(db.calls.filter(({ sql }) => sql.startsWith('INSERT INTO crm_customers')).length, 0);
+    assert.equal(
+      db.calls.filter(({ sql }) => sql.startsWith('INSERT INTO crm_customers')).length,
+      0,
+    );
   }
 });
 

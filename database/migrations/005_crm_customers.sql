@@ -19,8 +19,8 @@ CREATE TABLE IF NOT EXISTS crm_customers (
   source VARCHAR(80) NULL,
   relationship_status VARCHAR(20) NOT NULL DEFAULT 'active',
   contact_preference VARCHAR(20) NOT NULL DEFAULT 'whatsapp',
-  created_at DATETIME(3) NOT NULL DEFAULT UTC_TIMESTAMP(3),
-  updated_at DATETIME(3) NOT NULL DEFAULT UTC_TIMESTAMP(3) ON UPDATE UTC_TIMESTAMP(3),
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (mobile),
   KEY idx_crm_customers_name (full_name),
   KEY idx_crm_customers_status (relationship_status)

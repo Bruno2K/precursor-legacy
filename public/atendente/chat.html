@@ -616,88 +616,208 @@
         </div>
         <div class="modal-body">
           <div class="modal-fields customer-form-grid">
-              <div class="field">
-                <label for="customer-fullName">Nome completo</label>
-                <input id="customer-fullName" data-customer-field="fullName" type="text" maxlength="100" autocomplete="name" class="formEncInput" required />
-              </div>
-              <div class="field">
-                <label for="customer-birthDate">Data de nascimento</label>
-                <input id="customer-birthDate" data-customer-field="birthDate" type="date" maxlength="10" autocomplete="off" class="formEncInput" />
-              </div>
-              <div class="field">
-                <label for="customer-email">E-mail</label>
-                <input id="customer-email" data-customer-field="email" type="email" maxlength="254" autocomplete="off" class="formEncInput" />
-              </div>
-              <div class="field">
-                <label for="customer-additionalPhone">Telefone adicional (DDD e país)</label>
-                <input id="customer-additionalPhone" data-customer-field="additionalPhone" type="tel" maxlength="15" autocomplete="off" class="formEncInput" />
-              </div>
-              <div class="field">
-                <label for="customer-cpf">CPF (somente números)</label>
-                <input id="customer-cpf" data-customer-field="cpf" type="text" maxlength="11" autocomplete="off" class="formEncInput" />
-              </div>
-              <div class="field">
-                <label for="customer-postalCode">CEP</label>
-                <input id="customer-postalCode" data-customer-field="postalCode" type="text" maxlength="8" autocomplete="off" class="formEncInput" />
-              </div>
-              <div class="field">
-                <label for="customer-street">Logradouro</label>
-                <input id="customer-street" data-customer-field="street" type="text" maxlength="160" autocomplete="off" class="formEncInput" />
-              </div>
-              <div class="field">
-                <label for="customer-addressNumber">Número</label>
-                <input id="customer-addressNumber" data-customer-field="addressNumber" type="text" maxlength="20" autocomplete="off" class="formEncInput" />
-              </div>
-              <div class="field">
-                <label for="customer-addressComplement">Complemento</label>
-                <input id="customer-addressComplement" data-customer-field="addressComplement" type="text" maxlength="120" autocomplete="off" class="formEncInput" />
-              </div>
-              <div class="field">
-                <label for="customer-neighborhood">Bairro</label>
-                <input id="customer-neighborhood" data-customer-field="neighborhood" type="text" maxlength="100" autocomplete="off" class="formEncInput" />
-              </div>
-              <div class="field">
-                <label for="customer-city">Cidade</label>
-                <input id="customer-city" data-customer-field="city" type="text" maxlength="100" autocomplete="off" class="formEncInput" />
-              </div>
-              <div class="field">
-                <label for="customer-state">UF</label>
-                <input id="customer-state" data-customer-field="state" type="text" maxlength="2" autocomplete="off" class="formEncInput" />
-              </div>
-              <div class="field">
-                <label for="customer-source">Origem do cliente</label>
-                <input id="customer-source" data-customer-field="source" type="text" maxlength="80" autocomplete="off" class="formEncInput" />
-              </div>
-              <div class="field">
-                <label for="usercodigoDoador">Código do doador</label>
-                <input id="usercodigoDoador" type="text" maxlength="50" class="formEncInput" required />
-              </div>
-              <div class="field">
-                <label for="customer-relationshipStatus">Status do relacionamento</label>
-                <select id="customer-relationshipStatus" data-customer-field="relationshipStatus" class="formEncInput">
-                  <option value="active">Ativo</option>
-                  <option value="prospect">Prospecto</option>
-                  <option value="inactive">Inativo</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="customer-contactPreference">Preferência de contato</label>
-                <select id="customer-contactPreference" data-customer-field="contactPreference" class="formEncInput">
-                  <option value="whatsapp">WhatsApp</option>
-                  <option value="phone">Telefone</option>
-                  <option value="email">E-mail</option>
-                  <option value="none">Não entrar em contato</option>
-                </select>
-              </div>
-              <div class="field customer-wide">
-                <label for="customer-notes">Observações internas</label>
-                <textarea id="customer-notes" data-customer-field="notes" maxlength="2000" rows="3" class="formEncInput"></textarea>
-              </div>
+            <div class="field">
+              <label for="customer-fullName">Nome completo</label>
+              <input
+                id="customer-fullName"
+                data-customer-field="fullName"
+                type="text"
+                maxlength="100"
+                autocomplete="name"
+                class="formEncInput"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="customer-birthDate">Data de nascimento</label>
+              <input
+                id="customer-birthDate"
+                data-customer-field="birthDate"
+                type="date"
+                maxlength="10"
+                autocomplete="off"
+                class="formEncInput"
+              />
+            </div>
+            <div class="field">
+              <label for="customer-email">E-mail</label>
+              <input
+                id="customer-email"
+                data-customer-field="email"
+                type="email"
+                maxlength="254"
+                autocomplete="off"
+                class="formEncInput"
+              />
+            </div>
+            <div class="field">
+              <label for="customer-additionalPhone">Telefone adicional (DDD e país)</label>
+              <input
+                id="customer-additionalPhone"
+                data-customer-field="additionalPhone"
+                type="tel"
+                maxlength="15"
+                autocomplete="off"
+                class="formEncInput"
+              />
+            </div>
+            <div class="field">
+              <label for="customer-cpf">CPF (somente números)</label>
+              <input
+                id="customer-cpf"
+                data-customer-field="cpf"
+                type="text"
+                maxlength="11"
+                autocomplete="off"
+                class="formEncInput"
+              />
+            </div>
+            <div class="field">
+              <label for="customer-postalCode">CEP</label>
+              <input
+                id="customer-postalCode"
+                data-customer-field="postalCode"
+                type="text"
+                maxlength="8"
+                autocomplete="off"
+                class="formEncInput"
+              />
+            </div>
+            <div class="field">
+              <label for="customer-street">Logradouro</label>
+              <input
+                id="customer-street"
+                data-customer-field="street"
+                type="text"
+                maxlength="160"
+                autocomplete="off"
+                class="formEncInput"
+              />
+            </div>
+            <div class="field">
+              <label for="customer-addressNumber">Número</label>
+              <input
+                id="customer-addressNumber"
+                data-customer-field="addressNumber"
+                type="text"
+                maxlength="20"
+                autocomplete="off"
+                class="formEncInput"
+              />
+            </div>
+            <div class="field">
+              <label for="customer-addressComplement">Complemento</label>
+              <input
+                id="customer-addressComplement"
+                data-customer-field="addressComplement"
+                type="text"
+                maxlength="120"
+                autocomplete="off"
+                class="formEncInput"
+              />
+            </div>
+            <div class="field">
+              <label for="customer-neighborhood">Bairro</label>
+              <input
+                id="customer-neighborhood"
+                data-customer-field="neighborhood"
+                type="text"
+                maxlength="100"
+                autocomplete="off"
+                class="formEncInput"
+              />
+            </div>
+            <div class="field">
+              <label for="customer-city">Cidade</label>
+              <input
+                id="customer-city"
+                data-customer-field="city"
+                type="text"
+                maxlength="100"
+                autocomplete="off"
+                class="formEncInput"
+              />
+            </div>
+            <div class="field">
+              <label for="customer-state">UF</label>
+              <input
+                id="customer-state"
+                data-customer-field="state"
+                type="text"
+                maxlength="2"
+                autocomplete="off"
+                class="formEncInput"
+              />
+            </div>
+            <div class="field">
+              <label for="customer-source">Origem do cliente</label>
+              <input
+                id="customer-source"
+                data-customer-field="source"
+                type="text"
+                maxlength="80"
+                autocomplete="off"
+                class="formEncInput"
+              />
+            </div>
+            <div class="field">
+              <label for="usercodigoDoador">Código do doador</label>
+              <input
+                id="usercodigoDoador"
+                type="text"
+                maxlength="50"
+                class="formEncInput"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="customer-relationshipStatus">Status do relacionamento</label>
+              <select
+                id="customer-relationshipStatus"
+                data-customer-field="relationshipStatus"
+                class="formEncInput"
+              >
+                <option value="active">Ativo</option>
+                <option value="prospect">Prospecto</option>
+                <option value="inactive">Inativo</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="customer-contactPreference">Preferência de contato</label>
+              <select
+                id="customer-contactPreference"
+                data-customer-field="contactPreference"
+                class="formEncInput"
+              >
+                <option value="whatsapp">WhatsApp</option>
+                <option value="phone">Telefone</option>
+                <option value="email">E-mail</option>
+                <option value="none">Não entrar em contato</option>
+              </select>
+            </div>
+            <div class="field customer-wide">
+              <label for="customer-notes">Observações internas</label>
+              <textarea
+                id="customer-notes"
+                data-customer-field="notes"
+                maxlength="2000"
+                rows="3"
+                class="formEncInput"
+              ></textarea>
+            </div>
           </div>
-          <p class="customer-form-help">Campos pessoais opcionais. Idade é calculada pela data de nascimento, sem armazenamento redundante.</p>
+          <p class="customer-form-help">
+            Campos pessoais opcionais. Idade é calculada pela data de nascimento, sem armazenamento
+            redundante.
+          </p>
           <div class="modal-buttons">
             <button class="modal-button close cancel-button">Cancelar</button>
-            <button id="singupButton" type="button" class="modal-button" style="background-color: var(--color-primary)">
+            <button
+              id="singupButton"
+              type="button"
+              class="modal-button"
+              style="background-color: var(--color-primary)"
+            >
               Salvar dados
             </button>
           </div>

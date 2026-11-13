@@ -262,7 +262,7 @@ test('adaptadores de consulta rejeitam falha do banco e motivos vazios resolvem 
 
 test('editor de contato não antecipa nome e preserva preenchimento na recusa', () => {
   const dom = new JSDOM(
-    '<div id="userInfoName5500000000001">Anterior</div><div id="signupModal"><div class="modal-body"><input id="userNome"><input id="usercodigoDoador"><button id="singupButton">Salvar dados</button></div></div>',
+    '<div id="userInfoName5500000000001">Anterior</div><div id="signupModal"><div class="modal-body"><input id="customer-fullName" data-customer-field="fullName"><input id="usercodigoDoador"><button id="singupButton">Salvar dados</button></div></div>',
     { runScripts: 'outside-only' },
   );
   const win = dom.window,
@@ -290,12 +290,12 @@ test('editor de contato não antecipa nome e preserva preenchimento na recusa', 
     },
     () => '5500000000001',
   );
-  doc.getElementById('userNome').value = 'Atualizado';
+  doc.getElementById('customer-fullName').value = 'Atualizado';
   doc.getElementById('usercodigoDoador').value = 'NEW';
   doc.getElementById('singupButton').click();
   assert.equal(doc.getElementById('userInfoName5500000000001').textContent, 'Anterior');
   calls[0].callback(null, { ok: false, message: 'Conversa transferida' });
-  assert.equal(doc.getElementById('userNome').value, 'Atualizado');
+  assert.equal(doc.getElementById('customer-fullName').value, 'Atualizado');
   assert.equal(doc.getElementById('signupModal').hidden, false);
   doc.getElementById('singupButton').click();
   calls[1].callback(null, { ok: true });

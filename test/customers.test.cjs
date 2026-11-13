@@ -37,7 +37,8 @@ test('customer profile rejects malformed or future dates, contact details and un
     { ...base, contactPreference: 'all' },
     { ...base, notes: 'a'.repeat(2001) },
     { ...base, fullName: '' },
-  ]) assert.throws(() => validate(input), { code: 'VALIDATION' });
+  ])
+    assert.throws(() => validate(input), { code: 'VALIDATION' });
 });
 
 test('customer identity is the primary phone, not an extra phone or name', () => {
