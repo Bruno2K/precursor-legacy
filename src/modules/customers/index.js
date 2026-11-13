@@ -1,2 +1,2 @@
 'use strict';
-module.exports = require('./service');
+module.exports = { ...require('./service'), ...require('./directory') };

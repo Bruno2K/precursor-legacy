@@ -121,4 +121,4 @@ async function save(db, actor, input) {
     return { mobile: data.mobile, name: data.fullName, codigoDoador: donor };
   });
 }
-module.exports = { load, save };
+module.exports = { load, save, columns, keys, profilePayload };

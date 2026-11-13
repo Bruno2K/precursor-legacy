@@ -47,6 +47,7 @@
       'dashboard.html':
         'Acompanhe a fila, a distribuição dos atendimentos e a atividade da equipe.',
       'agentes.html': 'Gerencie os acessos e a equipe de atendimento.',
+      'clientes.html': 'Cadastre, consulte e atualize os dados dos clientes.',
       'cadsta.html': 'Organize os motivos usados na conclusão de cada atendimento.',
       'mailing.html': 'Consulte as listas de contatos e acompanhe suas importações.',
       'template.html': 'Organize os modelos de mensagem utilizados pela equipe.',

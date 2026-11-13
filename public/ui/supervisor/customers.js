@@ -1,0 +1,213 @@
+(function () {
+  'use strict';
+  const get = (id) => document.getElementById(id);
+  const form = get('crm-editor');
+  if (!form) return;
+
+  const fields = [
+    ['mobile', 'Telefone principal', 'tel', 15, true],
+    ['fullName', 'Nome completo', 'text', 100, true],
+    ['birthDate', 'Data de nascimento', 'date', 10],
+    ['email', 'E-mail', 'email', 254],
+    ['additionalPhone', 'Telefone adicional', 'tel', 15],
+    ['cpf', 'CPF (somente números)', 'text', 11],
+    ['postalCode', 'CEP', 'text', 8],
+    ['street', 'Logradouro', 'text', 160],
+    ['addressNumber', 'Número', 'text', 20],
+    ['addressComplement', 'Complemento', 'text', 120],
+    ['neighborhood', 'Bairro', 'text', 100],
+    ['city', 'Cidade', 'text', 100],
+    ['state', 'UF', 'text', 2],
+    ['source', 'Origem do cliente', 'text', 80],
+    ['relationshipStatus', 'Status do relacionamento', 'select'],
+    ['contactPreference', 'Preferência de contato', 'select'],
+    ['notes', 'Observações internas', 'textarea', 2000],
+  ];
+  const choices = {
+    relationshipStatus: [
+      ['active', 'Ativo'],
+      ['prospect', 'Prospecto'],
+      ['inactive', 'Inativo'],
+    ],
+    contactPreference: [
+      ['whatsapp', 'WhatsApp'],
+      ['phone', 'Telefone'],
+      ['email', 'E-mail'],
+      ['none', 'Nenhum (informativo)'],
+    ],
+  };
+  const controls = new Map();
+  let currentMobile = '';
+  let page = 0;
+  let listRequest = 0;
+  let detailRequest = 0;
+
+  for (const [key, label, type, max, required] of fields) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'crm-form-field';
+    if (key === 'notes') wrapper.dataset.wide = 'true';
+    const title = document.createElement('label');
+    title.htmlFor = 'crm-' + key;
+    title.textContent = label;
+    const input = document.createElement(type === 'select' ? 'select' : type === 'textarea' ? 'textarea' : 'input');
+    input.id = title.htmlFor;
+    input.name = key;
+    if (!['select', 'textarea'].includes(type)) input.type = type;
+    if (max) input.maxLength = max;
+    input.required = Boolean(required);
+    if (type === 'date') input.max = new Date().toISOString().slice(0, 10);
+    if (key === 'mobile' || key === 'additionalPhone') input.pattern = '[0-9]{8,15}';
+    if (key === 'cpf') input.pattern = '[0-9]{11}';
+    if (key === 'postalCode') input.pattern = '[0-9]{8}';
+    if (key === 'state') input.pattern = '[A-Za-z]{2}';
+    if (choices[key]) {
+      for (const [value, name] of choices[key]) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = name;
+        input.append(option);
+      }
+    }
+    wrapper.append(title, input);
+    get('crm-fields').append(wrapper);
+    controls.set(key, input);
+  }
+  const age = document.createElement('p');
+  age.id = 'crm-age';
+  age.className = 'crm-help';
+  controls.get('birthDate').closest('.crm-form-field').append(age);
+  function updateAge() {
+    const value = controls.get('birthDate').value;
+    if (!value) {
+      age.textContent = 'Idade: não informada';
+      return;
+    }
+    const [year, month, day] = value.split('-').map(Number);
+    const now = new Date();
+    const years = now.getFullYear() - year -
+      (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day) ? 1 : 0);
+    age.textContent = 'Idade: ' + years + ' anos';
+  }
+  controls.get('birthDate').addEventListener('change', updateAge);
+  function status(id, message) {
+    get(id).textContent = message;
+  }
+  async function request(url, options = {}) {
+    const response = await fetch(url, {
+      credentials: 'same-origin',
+      ...options,
+      headers: options.body ? { 'Content-Type': 'application/json' } : {},
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw Error(
+        data.message || (response.status === 401 ? 'Entre novamente para continuar.' : 'Operação indisponível.'),
+      );
+    }
+    return data;
+  }
+  function fresh() {
+    detailRequest++;
+    currentMobile = '';
+    form.reset();
+    controls.get('mobile').disabled = false;
+    get('crm-editor-title').textContent = 'Novo cliente';
+    status('crm-form-status', '');
+    updateAge();
+    get('crm-results').querySelectorAll('[aria-current]').forEach((node) => node.removeAttribute('aria-current'));
+    controls.get('mobile').focus();
+  }
+  async function show(phone) {
+    const ticket = ++detailRequest;
+    status('crm-form-status', 'Carregando cadastro…');
+    try {
+      const data = await request('/api/customers/' + encodeURIComponent(phone));
+      if (ticket !== detailRequest) return;
+      currentMobile = data.mobile;
+      for (const [key, input] of controls) input.value = data[key] ?? '';
+      controls.get('mobile').disabled = true;
+      get('crm-editor-title').textContent = 'Editar cliente';
+      get('crm-results').querySelectorAll('button').forEach((button) => {
+        button.setAttribute('aria-current', String(button.dataset.mobile === currentMobile));
+      });
+      updateAge();
+      status('crm-form-status', '');
+    } catch (error) {
+      if (ticket === detailRequest) status('crm-form-status', error.message);
+    }
+  }
+  async function refresh() {
+    const ticket = ++listRequest;
+    status('crm-list-status', 'Carregando clientes…');
+    try {
+      const params = new URLSearchParams({ search: get('crm-search').value.trim(), page: String(page) });
+      const data = await request('/api/customers?' + params);
+      if (ticket !== listRequest) return;
+      const list = get('crm-results');
+      list.replaceChildren();
+      for (const customer of data.customers) {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.mobile = customer.mobile;
+        button.setAttribute('aria-current', String(customer.mobile === currentMobile));
+        const title = document.createElement('strong');
+        title.textContent = customer.fullName;
+        const detail = document.createElement('small');
+        detail.textContent = '+' + customer.mobile + (customer.email ? ' · ' + customer.email : '');
+        button.append(title, detail);
+        button.addEventListener('click', () => show(customer.mobile));
+        item.append(button);
+        list.append(item);
+      }
+      get('crm-previous').disabled = page === 0;
+      get('crm-next').disabled = !data.hasMore;
+      get('crm-page').textContent = 'Página ' + (page + 1);
+      status('crm-list-status', data.customers.length ? '' : 'Nenhum cliente encontrado.');
+    } catch (error) {
+      if (ticket === listRequest) status('crm-list-status', error.message);
+    }
+  }
+  get('crm-search-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    page = 0;
+    refresh();
+  });
+  get('crm-previous').addEventListener('click', () => {
+    if (page > 0) page--;
+    refresh();
+  });
+  get('crm-next').addEventListener('click', () => {
+    page++;
+    refresh();
+  });
+  get('crm-new').addEventListener('click', fresh);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!form.reportValidity() || form.dataset.pending === 'true') return;
+    const values = Object.fromEntries(
+      [...controls].map(([key, input]) => [key, input.value.trim()]),
+    );
+    const original = currentMobile;
+    const button = get('crm-save');
+    form.dataset.pending = 'true';
+    button.disabled = true;
+    status('crm-form-status', 'Salvando…');
+    try {
+      const result = await request(
+        original ? '/api/customers/' + encodeURIComponent(original) : '/api/customers',
+        { method: original ? 'PUT' : 'POST', body: JSON.stringify(values) },
+      );
+      status('crm-form-status', 'Cadastro salvo.');
+      await refresh();
+      await show(result.mobile);
+    } catch (error) {
+      status('crm-form-status', error.message);
+    } finally {
+      form.dataset.pending = 'false';
+      button.disabled = false;
+    }
+  });
+  fresh();
+  refresh();
+})();
