@@ -1,6 +1,7 @@
 'use strict';
 const { fail, isSupervisor } = require('../platform/security');
 const { onlineOperatorIds, operators } = require('./presence');
+const customers = require('../modules/customers');
 function historyPayload({ contacts, logs }, extra = {}) {
   return {
     contacts: contacts.length ? JSON.stringify(contacts) : [],
@@ -113,14 +114,13 @@ module.exports = function registerConversations({
     socket.emit('bi-templates', { templates: await catalog.templatesByCode() }),
   );
   socket.on('get_cliInfo', async (input) => {
-    const [row] = await reads.active(socket.user, input.mobile);
-    if (row) socket.emit('get_cliInfo', { nome: row.name, codigoDoador: row.codigoDoador });
+    socket.emit('get_cliInfo', await customers.load(database, socket.user, input.mobile));
   });
   socket.on('bi-find_register', async (input) => {
     const [row] = await reads.active(socket.user, input.mobile);
     if (row) socket.emit('bi-find_register', row);
   });
-  socket.on('upd_cliInfo', (input) => conversations.editContact(database, socket.user, input));
+  socket.on('upd_cliInfo', (input) => customers.save(database, socket.user, input));
   socket.on('bi-statusen', async (input) =>
     socket.emit(
       'bi-statusen',

@@ -347,10 +347,7 @@
     });
 
     on('get_cliInfo', async function (payload) {
-      const userName = payload.nome;
-      const usercodigoDoador = payload.codigoDoador;
-      $('#userNome').val(userName);
-      $('#usercodigoDoador').val(usercodigoDoador);
+      window.LMContactEditor?.hydrate(payload);
       $('#signupModal').fadeIn('fast');
     });
 
