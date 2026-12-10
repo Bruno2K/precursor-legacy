@@ -17,7 +17,7 @@ function createMediaService({ database, enqueue, cdn, channel }) {
     const mediaUrl = String(cdn || '') + input.hashfile;
     let request;
     try {
-      request = createMediaRequest({ mobile: phone, url: mediaUrl });
+      request = createMediaRequest({ mobile: phone, url: mediaUrl, caption });
     } catch (error) {
       if (error.code === 'VALIDATION') throw error;
       throw fail('VALIDATION', 'URL de mídia inválida.');
