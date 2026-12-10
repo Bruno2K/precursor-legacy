@@ -366,14 +366,16 @@ html[data-theme='dark'] .lm-supervisor .sup-tabs button[aria-selected='true'] {
   color: var(--retorna-green);
   border-color: var(--retorna-green);
 }
-html[data-theme='dark']
-  :is(.lm-supervisor .btn-primary, .lm-supervisor .btn-info, .lm-operator .op-send, .op-queue) {
+html[data-theme='dark'] .lm-supervisor :is(.btn-primary, .btn-info),
+html[data-theme='dark'] .lm-operator .op-send,
+html[data-theme='dark'] .op-queue {
   background: var(--retorna-action) !important;
   border-color: var(--retorna-action) !important;
   color: #fff !important;
 }
-html[data-theme='dark']
-  :is(.lm-supervisor .btn-primary, .lm-supervisor .btn-info, .lm-operator .op-send, .op-queue):hover {
+html[data-theme='dark'] .lm-supervisor :is(.btn-primary, .btn-info):hover,
+html[data-theme='dark'] .lm-operator .op-send:hover,
+html[data-theme='dark'] .op-queue:hover {
   background: var(--retorna-action-hover) !important;
   border-color: var(--retorna-action-hover) !important;
 }
