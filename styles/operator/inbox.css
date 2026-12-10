@@ -35,7 +35,7 @@
   margin: 0px 20px 16px;
   padding: 11px 13px;
   min-height: 44px;
-  background: rgb(49, 90, 156);
+  background: var(--retorna-action);
   color: white;
   font-weight: 600;
   font-size: 14px;
@@ -59,10 +59,10 @@
   gap: 9px;
   margin: 0px 20px 18px;
   padding: 9px 11px;
-  border: 1px solid rgb(220, 227, 238);
+  border: 1px solid var(--palette-light-line);
   border-radius: 7px;
   color: rgb(123, 137, 158);
-  background: rgb(250, 251, 254);
+  background: var(--palette-light-canvas);
 }
 .op-search input {
   width: 100%;
@@ -92,8 +92,8 @@
   padding: 12px 4px;
 }
 .op-inbox-tabs button[aria-selected='true'] {
-  border-bottom-color: rgb(49, 90, 156);
-  color: rgb(36, 77, 138);
+  border-bottom-color: var(--retorna-action);
+  color: var(--retorna-action);
   font-weight: 650;
 }
 .op-inbox-tabs span {
@@ -119,13 +119,13 @@
   font-size: 13px;
   margin: 0px;
   font-weight: 500;
-  color: rgb(101, 115, 137);
+  color: var(--palette-light-muted);
 }
 .op-link {
   border: 0px;
   padding: 0px;
   background: transparent;
-  color: rgb(49, 90, 156);
+  color: var(--retorna-action);
   font-size: 13px;
 }
 .calls-list-group:empty::after {
@@ -158,11 +158,11 @@
   color: rgb(53, 67, 90);
 }
 .user-list-item:hover {
-  background: rgb(247, 249, 252);
+  background: var(--palette-light-canvas);
 }
 .user-list-item.activeChat {
-  background: rgb(237, 242, 250);
-  border-left-color: rgb(49, 90, 156);
+  background: var(--retorna-mint);
+  border-left-color: var(--retorna-action);
 }
 .user-photo {
   position: relative;
@@ -181,7 +181,8 @@
   min-width: 16px;
   padding: 0px 4px;
   font-size: 10px;
-  background: rgb(49, 90, 156);
+  background: var(--retorna-coral);
+  color: var(--retorna-graphite);
   border-radius: 8px;
 }
 .message-notify:empty {
@@ -201,7 +202,7 @@
 }
 .user-list-item-message-content {
   font-size: 13px;
-  color: rgb(101, 115, 137);
+  color: var(--palette-light-muted);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

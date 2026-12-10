@@ -68,7 +68,7 @@
 .sup-list-toolbar select {
   height: 40px;
   padding: 9px 11px;
-  border: 1px solid rgb(215, 223, 232);
+  border: 1px solid var(--palette-light-line);
   border-radius: 6px;
   background: rgb(255, 255, 255);
   font-size: 13px;
@@ -97,7 +97,7 @@
   white-space: nowrap;
   background: white !important;
   color: rgb(76, 101, 133) !important;
-  border: 1px solid rgb(220, 227, 237) !important;
+  border: 1px solid var(--palette-light-line) !important;
 }
 .lm-supervisor[data-supervisor-page='atendein'] table .btn-danger {
   color: rgb(170, 90, 89) !important;

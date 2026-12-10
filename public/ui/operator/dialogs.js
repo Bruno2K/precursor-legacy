@@ -3,8 +3,8 @@
   'use strict';
   const labels = {
     userNome: 'Nome do contato',
-    usercodigoDoador: 'Código do doador',
-    endFormcodigoDoador: 'Código do doador',
+    usercodigoDoador: 'Código do cliente',
+    endFormcodigoDoador: 'Código do cliente',
     endFormProtocolo: 'Protocolo',
     endStatusSelect: 'Motivo do encerramento',
     endOptions: 'Motivo do encerramento',

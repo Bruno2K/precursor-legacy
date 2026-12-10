@@ -6,7 +6,7 @@
 }
 .lm-channel-panel {
   background: var(--lm-surface, var(--surface, #f3f4f5));
-  border: 1px solid var(--lm-border, #cbd0d7);
+  border: 1px solid var(--lm-line);
   border-radius: 14px;
   padding: 24px;
 }
@@ -35,10 +35,10 @@ html:not([data-theme='dark']) .lm-channel-panel {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #a35145;
+  background: var(--retorna-coral);
 }
 .lm-channel-dot[data-connected='true'] {
-  background: #31805d;
+  background: var(--retorna-green);
 }
 .lm-channel-qr {
   min-height: 300px;

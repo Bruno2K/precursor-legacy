@@ -41,7 +41,7 @@
 }
 .sup-import-review p,
 .sup-audit-exports p {
-  color: #56677d;
+  color: var(--palette-light-muted);
 }
 #sup-import-status[data-error='true'] {
   color: #983333;

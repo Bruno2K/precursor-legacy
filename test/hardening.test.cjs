@@ -124,7 +124,7 @@ test('mensagem e histórico exigem vínculo com atendimento', async () => {
 });
 test('todo comando registrado tem política explícita ou está deliberadamente bloqueado', () => {
   const source = fs
-    .readFileSync(require.resolve('../appMaria'), 'utf8')
+    .readFileSync(require.resolve('../app'), 'utf8')
     .replace(/^\s*\/\/.*$/gm, '');
   for (const [, event] of source.matchAll(/socket\.on\(['"]([^'"]+)/g))
     assert.ok(known.has(event) || ['bi-auth', 'sentinel_message_send'].includes(event), event);

@@ -1,11 +1,11 @@
 .lm-supervisor[data-supervisor-page^='report'] {
-  --report-focus: #315a9c;
-  --report-muted: #52667e;
+  --report-focus: var(--retorna-action);
+  --report-muted: var(--palette-light-muted);
   --report-error: #a52d32;
 }
 html[data-theme='dark'] .lm-supervisor[data-supervisor-page^='report'] {
-  --report-focus: #adc6fa;
-  --report-muted: #b2bac7;
+  --report-focus: var(--retorna-green);
+  --report-muted: var(--palette-dark-muted);
   --report-error: #ffb8b8;
 }
 .lm-supervisor[data-supervisor-page^='report']
@@ -64,10 +64,10 @@ html[data-theme='dark'] .lm-supervisor[data-supervisor-page^='report'] {
   scroll-margin-top: 90px;
 }
 .lm-supervisor[data-supervisor-page^='report'] table.table th {
-  color: #52667e !important;
+  color: var(--palette-light-muted) !important;
 }
 html[data-theme='dark'] .lm-supervisor[data-supervisor-page^='report'] table.table th {
-  color: #b2bac7 !important;
+  color: var(--palette-dark-muted) !important;
 }
 .lm-supervisor[data-supervisor-page^='report'] input[aria-invalid='true'] {
   border: 2px solid var(--report-error) !important;

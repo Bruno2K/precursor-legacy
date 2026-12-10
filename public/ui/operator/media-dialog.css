@@ -6,16 +6,16 @@
   --media-line: #dce4ee;
   --media-option: #f8fafd;
   --media-icon: #eaf0fa;
-  --media-accent: #315a9c;
+  --media-accent: var(--retorna-action);
 }
 html[data-theme='dark'] #mediaModal {
   --media-surface: var(--palette-dark-surface);
   --media-ink: var(--palette-dark-text);
-  --media-muted: #b2bac7;
+  --media-muted: var(--palette-dark-muted);
   --media-line: #3d4755;
   --media-option: var(--palette-dark-raised);
   --media-icon: #2d3d56;
-  --media-accent: #adc6fa;
+  --media-accent: var(--retorna-green);
 }
 #mediaModal .lm-media-content {
   width: min(620px, 100%) !important;
@@ -181,10 +181,7 @@ html[data-theme='dark'] #mediaModal {
   background: var(--media-option) !important;
   color: var(--media-ink) !important;
   opacity: 1;
-  font:
-    600 13px/1.5 'Segoe UI',
-    Arial,
-    sans-serif;
+  font: 600 13px/1.5 var(--retorna-font);
   text-shadow: none;
   cursor: pointer;
 }

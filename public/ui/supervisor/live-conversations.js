@@ -160,7 +160,7 @@
                 security.escapeText(value || 'Contato sem nome') +
                 '</strong><small>' +
                 security.escapeText(row.mobile) +
-                '</small><small>Código do doador: ' +
+                '</small><small>Código do cliente: ' +
                 security.escapeText(row.codigoDoador || '—') +
                 '</small></div>'
               : [value, row.mobile, row.codigoDoador].join(' '),

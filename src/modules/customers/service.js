@@ -83,7 +83,7 @@ async function save(db, actor, input) {
     throw fail('VALIDATION', 'Cadastro inválido.');
   const phone = mobile(input.mobile);
   const donor = text(input.codigoDoador ?? '', 50).trim();
-  if (!donor) throw fail('VALIDATION', 'Informe o código do doador.');
+  if (!donor) throw fail('VALIDATION', 'Informe o código do cliente.');
   return transaction(db, async (conn) => {
     const [active] = await query(
       conn,

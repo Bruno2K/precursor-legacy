@@ -24,12 +24,12 @@
 .lm-supervisor .modal-footer {
   margin-top: 0px !important;
   padding: 16px 24px !important;
-  background: rgb(250, 251, 253);
+  background: var(--palette-light-canvas);
   border-top: 1px solid rgb(232, 237, 243);
 }
 .lm-supervisor .modal input.form-control,
 .lm-supervisor .modal textarea {
-  border: 1px solid rgb(215, 223, 232);
+  border: 1px solid var(--palette-light-line);
   border-radius: 6px;
   min-height: 40px;
   background: rgb(255, 255, 255);

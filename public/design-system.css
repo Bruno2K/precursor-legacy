@@ -1,23 +1,23 @@
 /* Shared foundations, shell compatibility and common widgets. Supervisor components live in ui/supervisor/workspace.css. */
 :root {
-  --lm-ink: #25334b;
-  --lm-muted: #728096;
-  --lm-primary: #315a9c;
-  --lm-primary-dark: #26477d;
-  --lm-line: #e4e7ee;
-  --lm-surface: #fff;
-  --lm-canvas: #f5f6fa;
+  --lm-ink: var(--palette-light-text);
+  --lm-muted: var(--palette-light-muted);
+  --lm-primary: var(--retorna-action);
+  --lm-primary-dark: var(--retorna-action-hover);
+  --lm-line: var(--palette-light-line);
+  --lm-surface: var(--palette-light-surface);
+  --lm-canvas: var(--palette-light-canvas);
   --lm-radius: 12px;
-  --lm-shadow: 0 4px 20px #28354b08;
-  --color-primary: #28354b;
-  --color-secondary: #315a9c;
-  --color-hover-secondary: #26477d;
+  --lm-shadow: 0 4px 20px #0f17130d;
+  --color-primary: var(--retorna-graphite);
+  --color-secondary: var(--retorna-action);
+  --color-hover-secondary: var(--retorna-action-hover);
   --color-text-primary: #fff;
   --color-text-secondary: #fff;
 }
 html,
 body {
-  font-family: 'Segoe UI', Arial, sans-serif !important;
+  font-family: var(--retorna-font) !important;
   color: var(--lm-ink);
   background: var(--lm-canvas);
   font-size: 14px;
@@ -43,7 +43,7 @@ textarea {
   touch-action: manipulation;
 }
 :focus-visible {
-  outline: 3px solid #7794ed !important;
+  outline: 3px solid var(--retorna-focus) !important;
   outline-offset: 3px;
 }
 button:disabled {
@@ -252,9 +252,14 @@ body.lm-supervisor {
 }
 .lm-supervisor .btn-primary,
 .lm-supervisor .btn-info {
-  background: var(--lm-primary) !important;
-  border-color: var(--lm-primary) !important;
+  background: var(--retorna-action) !important;
+  border-color: var(--retorna-action) !important;
   color: white !important;
+}
+
+.lm-supervisor :is(.btn-primary, .btn-info):hover {
+  background: var(--retorna-action-hover) !important;
+  border-color: var(--retorna-action-hover) !important;
 }
 
 .lm-supervisor .btn-danger {
@@ -273,7 +278,7 @@ body.lm-supervisor {
   min-width: 0px;
 }
 .lm-supervisor .form-control {
-  border: 1px solid rgb(203, 218, 221) !important;
+  border: 1px solid var(--palette-light-control) !important;
   border-radius: 7px !important;
   box-shadow: none !important;
   min-height: 40px;
@@ -367,7 +372,7 @@ body.lm-supervisor {
   max-width: calc(100vw - 24px);
 }
 .swal2-confirm {
-  background: var(--lm-primary) !important;
+  background: var(--retorna-action) !important;
 }
 .daterangepicker {
   color: var(--lm-ink);

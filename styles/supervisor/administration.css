@@ -45,7 +45,7 @@
   flex: 0 0 28px;
   height: 28px;
   border-radius: 50%;
-  background: rgb(237, 242, 249);
+  background: var(--retorna-mint);
   color: rgb(88, 119, 163);
   font-size: 12px;
   font-weight: 600;
@@ -67,7 +67,7 @@
   width: 100% !important;
   text-align: left;
   background: rgb(255, 255, 255);
-  border: 1px solid rgb(215, 223, 232);
+  border: 1px solid var(--palette-light-line);
   border-radius: 6px;
   padding: 9px 12px;
   min-height: 40px;
@@ -103,7 +103,7 @@
 .sup-template-preview {
   border-radius: 9px;
   padding: 20px;
-  background: rgb(241, 244, 249);
+  background: var(--palette-light-canvas);
 }
 .sup-template-preview > span {
   color: rgb(123, 140, 161);
@@ -138,7 +138,7 @@
 .lm-supervisor[data-supervisor-page='template'] table .btn-success {
   background: rgb(255, 255, 255) !important;
   color: rgb(77, 104, 139) !important;
-  border: 1px solid rgb(215, 223, 232) !important;
+  border: 1px solid var(--palette-light-line) !important;
 }
 .lm-supervisor .modal .gridmodal {
   display: grid;

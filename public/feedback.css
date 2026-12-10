@@ -1,15 +1,9 @@
 /* Shared presentation for notices and existing form/confirmation dialogs. */
-:root {
-  --lm-brand-blue: #002864;
-  --lm-brand-red: #d64b45;
-  --lm-primary: #315a9c;
-  --lm-primary-dark: #26477d;
-}
 .lm-feedback-overlay {
   position: fixed;
   inset: 0;
   z-index: 20000;
-  background: #1d2b4659;
+  background: #0f171359;
   backdrop-filter: blur(3px);
   display: grid;
   place-items: center;
@@ -18,11 +12,11 @@
 .lm-feedback {
   width: min(430px, 100%);
   background: white;
-  border: 1px solid #e4e7ee;
+  border: 1px solid var(--palette-light-line);
   border-radius: 16px;
   padding: 28px;
-  box-shadow: 0 24px 80px #182a4426;
-  color: #293752;
+  box-shadow: 0 24px 80px #0f171326;
+  color: var(--lm-ink);
 }
 .lm-feedback-symbol {
   width: 42px;
@@ -30,8 +24,8 @@
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: #edf2fb;
-  color: #315a9c;
+  background: var(--ui-selected, var(--retorna-mint));
+  color: var(--ui-accent, var(--retorna-action));
   font-weight: 700;
   font-size: 21px;
 }
@@ -48,7 +42,7 @@
 .lm-feedback p {
   font-size: 14px;
   line-height: 1.8;
-  color: #728096;
+  color: var(--palette-light-muted);
   overflow-wrap: anywhere;
   white-space: pre-line;
   margin: 0;
@@ -59,7 +53,7 @@
   margin-top: 24px;
 }
 .lm-feedback button {
-  background: #315a9c;
+  background: var(--retorna-action);
   color: white;
   border: 0;
   border-radius: 8px;
@@ -78,8 +72,8 @@
   font-weight: 650;
 }
 .lm-supervisor .modal-content {
-  border: 1px solid #e4e7ee;
-  box-shadow: 0 24px 80px #182a4426 !important;
+  border: 1px solid var(--palette-light-line);
+  box-shadow: 0 24px 80px #0f171326 !important;
 }
 .lm-supervisor .modal-body {
   padding: 26px !important;
@@ -92,8 +86,8 @@
 }
 .lm-supervisor .btn-primary,
 .lm-supervisor .btn-success {
-  background: #315a9c !important;
-  border-color: #315a9c !important;
+  background: var(--retorna-action) !important;
+  border-color: var(--retorna-action) !important;
   color: white !important;
 }
 .lm-supervisor .btn-default {
@@ -104,15 +98,15 @@
 .lm-supervisor .swal2-popup {
   border-radius: 16px;
   padding: 26px;
-  color: #293752;
-  box-shadow: 0 24px 80px #182a4426;
+  color: var(--lm-ink);
+  box-shadow: 0 24px 80px #0f171326;
 }
 .lm-supervisor .swal2-title {
   font-size: 21px;
   font-weight: 650;
 }
 .lm-supervisor .swal2-confirm {
-  background: #315a9c !important;
+  background: var(--retorna-action) !important;
   border-radius: 8px;
 }
 .lm-supervisor .swal2-cancel {
@@ -130,7 +124,7 @@
   min-width: 32px;
   min-height: 32px;
   border-radius: 6px;
-  border: 1px solid #e4e7ee;
+  border: 1px solid var(--palette-light-line);
   background: white;
   color: #6e7e98;
 }
@@ -138,7 +132,7 @@
   color: #ac605c;
 }
 .lm-supervisor table td button:hover {
-  background: #eef2fa;
+  background: var(--retorna-mint);
 }
 .lm-supervisor .modal.show .modal-dialog {
   display: flex;
@@ -152,14 +146,14 @@
 
 .lm-supervisor .lm-field-label {
   font-size: 12px;
-  color: #728096;
+  color: var(--palette-light-muted);
   font-weight: 600;
   margin: 0 0 8px;
   display: block;
 }
 
 .lm-supervisor .swal2-html-container {
-  color: #52667e;
+  color: var(--palette-light-muted);
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
@@ -170,7 +164,7 @@
   min-height: 44px;
   margin: 16px auto;
   padding: 10px 12px;
-  color: #253b55;
+  color: var(--palette-light-text);
   background: #fff;
 }
 .lm-supervisor .swal2-actions {
@@ -181,7 +175,7 @@
   margin: 0;
 }
 .lm-supervisor .swal2-popup :is(button, select, input):focus-visible {
-  outline: 3px solid #315a9c;
+  outline: 3px solid var(--retorna-action);
   outline-offset: 3px;
   box-shadow: none;
 }
@@ -191,10 +185,10 @@ html[data-theme='dark'] .lm-supervisor .swal2-select {
   border-color: #556172;
 }
 html[data-theme='dark'] .lm-supervisor .swal2-html-container {
-  color: #b2bac7;
+  color: var(--palette-dark-muted);
 }
 html[data-theme='dark'] .lm-supervisor .swal2-popup :is(button, select, input):focus-visible {
-  outline-color: #adc6fa;
+  outline-color: var(--retorna-green);
 }
 html[data-theme='dark'] .lm-supervisor .swal2-validation-message {
   color: #ffb8b8;
@@ -225,10 +219,10 @@ html[data-theme='dark'] .lm-supervisor .swal2-validation-message {
   font-size: 13px;
   font-weight: 600;
   text-align: left;
-  color: #52667e;
+  color: var(--palette-light-muted);
 }
 html[data-theme='dark'] .lm-supervisor .swal2-input-label {
-  color: #b2bac7;
+  color: var(--palette-dark-muted);
 }
 .lm-supervisor .swal2-html-container {
   font-size: 14px;

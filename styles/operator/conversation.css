@@ -5,7 +5,7 @@
   min-height: 0px;
 }
 .chat-section {
-  background: rgb(243, 245, 248);
+  background: var(--lm-canvas);
 }
 .chat-group {
   height: 100%;
@@ -53,17 +53,17 @@
   gap: 7px;
   min-width: 36px;
   height: 36px;
-  border: 1px solid rgb(220, 227, 238);
+  border: 1px solid var(--palette-light-line);
   padding: 0px 10px;
   background: white;
   border-radius: 6px;
-  color: rgb(101, 115, 137);
+  color: var(--palette-light-muted);
   font-size: 13px;
   flex: 0 0 auto;
 }
 .op-icon:hover {
-  background: rgb(242, 245, 250);
-  color: rgb(49, 90, 156);
+  background: var(--lm-canvas);
+  color: var(--retorna-action);
 }
 .op-command {
   min-width: auto;
@@ -75,10 +75,10 @@
   gap: 7px;
   min-height: 36px;
   padding: 8px 12px;
-  border: 1px solid rgb(220, 227, 238);
+  border: 1px solid var(--palette-light-line);
   border-radius: 6px;
   background: white;
-  color: rgb(67, 82, 106);
+  color: var(--palette-light-muted);
   text-decoration: none;
   font-size: 13px;
   font-weight: 500;
@@ -88,8 +88,8 @@
   border-color: rgb(234, 217, 215);
 }
 .op-primary {
-  background: rgb(49, 90, 156);
-  border-color: rgb(49, 90, 156);
+  background: var(--retorna-action);
+  border-color: var(--retorna-action);
   color: white;
 }
 [data-details-toggle] {
@@ -150,7 +150,7 @@
 .op-welcome p {
   font-size: 14px;
   line-height: 1.8;
-  color: rgb(101, 115, 137);
+  color: var(--palette-light-muted);
   margin: 0px;
 }
 .chat-body-input {
@@ -164,8 +164,8 @@
   align-items: center;
   gap: 10px;
   padding: 7px;
-  border: 1px solid rgb(220, 227, 238);
-  background: rgb(250, 251, 254);
+  border: 1px solid var(--palette-light-line);
+  background: var(--palette-light-canvas);
   border-radius: 10px;
   min-height: 56px;
 }
@@ -191,7 +191,7 @@
   width: auto;
   padding: 0px 15px;
   height: 40px;
-  background: rgb(49, 90, 156);
+  background: var(--retorna-action);
   color: white;
   font-weight: 600;
 }

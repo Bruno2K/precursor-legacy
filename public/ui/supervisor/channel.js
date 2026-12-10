@@ -5,7 +5,7 @@
     connecting: 'Conectando…',
     reconnecting: 'Reconectando…',
     qr: 'Aguardando leitura do QR code',
-    connected: 'Conectado',
+    connected: '✓ Conectado',
     managed_by_broker: 'Conexão gerenciada pela Ótima',
   };
   const status = document.getElementById('channel-status');

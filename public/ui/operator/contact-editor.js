@@ -49,7 +49,7 @@
       if (!data.fullName || data.fullName.length > 100)
         issues.push(['customer-fullName', 'Informe o nome com até 100 caracteres.']);
       if (!codigoDoador || codigoDoador.length > 50)
-        issues.push(['usercodigoDoador', 'Informe o código do doador com até 50 caracteres.']);
+        issues.push(['usercodigoDoador', 'Informe o código do cliente com até 50 caracteres.']);
       if (data.email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(data.email))
         issues.push(['customer-email', 'E-mail inválido.']);
       if (data.additionalPhone && !/^\\d{8,15}$/.test(data.additionalPhone))

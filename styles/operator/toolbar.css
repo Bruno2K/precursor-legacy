@@ -64,8 +64,8 @@
   display: none !important;
 }
 html[data-theme='dark'] :is(.op-welcome p, .op-no-matches, .op-history-timezone) {
-  color: #b2bac7;
+  color: var(--palette-dark-muted);
 }
 html[data-theme='dark'] .calls-list-group:empty::after {
-  color: #b2bac7;
+  color: var(--palette-dark-muted);
 }

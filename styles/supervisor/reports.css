@@ -13,7 +13,7 @@
 .sup-field label {
   font-size: 12px;
   font-weight: 600;
-  color: rgb(82, 102, 126);
+  color: var(--palette-light-muted);
   margin: 0px;
 }
 .lm-supervisor .sup-field input,
@@ -37,7 +37,7 @@
   gap: 10px;
   padding: 16px 24px;
   border-top: 1px solid rgb(232, 237, 243);
-  background: rgb(250, 251, 253);
+  background: var(--palette-light-canvas);
 }
 #sup-filter-error {
   color: rgb(176, 67, 67);
@@ -54,7 +54,7 @@
   min-height: 34px;
 }
 .sup-count {
-  background: rgb(237, 242, 249);
+  background: var(--retorna-mint);
   padding: 2px 8px;
   border-radius: 5px;
   color: rgb(69, 103, 150);
@@ -63,7 +63,7 @@
 }
 .sup-report-status {
   padding: 28px 24px;
-  color: rgb(86, 103, 125);
+  color: var(--palette-light-muted);
   text-align: center;
   border-top: 1px solid rgb(237, 240, 245);
 }
@@ -104,7 +104,7 @@
   padding: 12px 0px;
 }
 .lm-supervisor .dt-input {
-  border: 1px solid rgb(215, 223, 232);
+  border: 1px solid var(--palette-light-line);
   border-radius: 5px;
   padding: 7px 9px;
   background: rgb(255, 255, 255);

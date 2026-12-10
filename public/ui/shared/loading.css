@@ -2,46 +2,27 @@ html.lm-booting body {
   visibility: hidden;
 }
 html.lm-booting::before {
-  content: 'Preparando seu espaço…';
+  content: 'Carregando…';
   position: fixed;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-top: 70px;
+  display: grid;
+  place-items: center;
+  padding-top: 92px;
   box-sizing: border-box;
   z-index: 2147483646;
-  background: #f4f6fa;
-  color: #52667e;
-  font:
-    500 13px/1.5 'Segoe UI',
-    Arial,
-    sans-serif;
-}
-html[data-theme='dark'].lm-booting::before {
-  background: #101419;
-  color: #c1cad7;
+  background: var(--retorna-graphite);
+  color: var(--palette-dark-muted);
+  font-family: var(--retorna-font);
+  font-size: 13px;
 }
 html.lm-booting::after {
   content: '';
   position: fixed;
-  left: calc(50% - 15px);
-  top: calc(50% - 25px);
-  width: 30px;
-  height: 30px;
-  border: 3px solid #8094b333;
-  border-top-color: #5980ba;
-  border-radius: 50%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 152px;
+  height: 34px;
+  background: url('/brand/retorna-on-dark-animated.svg') center / contain no-repeat;
   z-index: 2147483647;
-  animation: lm-loading-spin 0.8s linear infinite;
-}
-@keyframes lm-loading-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  html.lm-booting::after {
-    animation: none;
-  }
 }

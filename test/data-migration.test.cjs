@@ -13,7 +13,7 @@ const {
   createSource,
   validateContext,
 } = require('../src/modules/data-migration');
-const context = { organizationId: 'lar-de-maria', sourceId: 'restored-2018', timeZone: '+00:00' };
+const context = { organizationId: 'clinica-exemplo', sourceId: 'restored-2018', timeZone: '+00:00' };
 function source(rows = {}, extra = {}) {
   const calls = [];
   return {

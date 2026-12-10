@@ -40,7 +40,7 @@ test('servidor real: login HTTP, cookie, permissões Socket.IO e revogação no 
     rollback: (cb) => cb(),
     release() {},
   });
-  const { server, io } = require('../appMaria').createRuntime({ database: db });
+  const { server, io } = require('../app').createRuntime({ database: db });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = 'http://127.0.0.1:' + server.address().port;
   const previousOrigins = process.env.ALLOWED_ORIGINS;

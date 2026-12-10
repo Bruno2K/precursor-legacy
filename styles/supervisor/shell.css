@@ -62,14 +62,14 @@
 }
 .lm-supervisor .btn-primary,
 .lm-supervisor .btn-warning {
-  background: rgb(49, 90, 156) !important;
+  background: var(--retorna-action) !important;
   color: rgb(255, 255, 255) !important;
-  border: 1px solid rgb(49, 90, 156) !important;
+  border: 1px solid var(--retorna-action) !important;
 }
 .lm-supervisor .sup-secondary {
   background: rgb(255, 255, 255) !important;
   color: rgb(64, 84, 108) !important;
-  border: 1px solid rgb(215, 223, 232) !important;
+  border: 1px solid var(--palette-light-line) !important;
 }
 .lm-supervisor .btn:hover {
   filter: brightness(0.97);
@@ -83,7 +83,7 @@
   margin: 0px;
 }
 .lm-supervisor .page-header-form .input-group {
-  border: 1px solid rgb(215, 223, 232);
+  border: 1px solid var(--palette-light-line);
   border-radius: 6px;
   overflow: hidden;
   background: rgb(255, 255, 255);
@@ -102,7 +102,7 @@
 .sup-card,
 .lm-supervisor .px-content .panel {
   background: rgb(255, 255, 255);
-  border: 1px solid rgb(223, 229, 237) !important;
+  border: 1px solid var(--palette-light-line) !important;
   border-radius: 10px;
   box-shadow: 0 2px 5px #20334703;
   margin-bottom: 22px;
@@ -146,7 +146,7 @@
   line-height: 1.6;
 }
 .sup-text-link {
-  color: rgb(49, 90, 156);
+  color: var(--retorna-action);
   font-size: 12px;
   font-weight: 600;
   padding-top: 3px;
