@@ -137,18 +137,17 @@ async function sendText(db, user, payload) {
     ]);
     if (!row) throw fail('CONFLICT', 'Atendimento não está mais ativo');
     if (!isSupervisor(user) && row.fkto !== user.id) throw fail('FORBIDDEN');
-    const body = {
-      broker_code: process.env.OTIMA_BROKER_CODE,
-      customer_code: process.env.OTIMA_CUSTOMER_CODE,
-      url_callback_mo: process.env.PROVIDER_MESSAGE_CALLBACK,
-      url_callback_status: process.env.PROVIDER_STATUS_CALLBACK,
-      messages: [{ document: message, extra_fields: {}, text: message, whatsapp: number }],
-    };
+    require('../../../integrations/messaging-requests').assertConversationChannel(row);
+    const request = require('../../../integrations/messaging-requests').createTextRequest({
+      text: message,
+      mobile: number,
+    });
+    if (!request) throw fail('VALIDATION', 'Canal de envio não configurado.');
     const key = crypto
       .createHash('sha256')
       .update(user.id + ':' + payload.clientMessageId)
       .digest('hex');
-    const response = await enqueue(conn, { url: process.env.OTIMA_TEXT_URL, body }, key);
+    const response = await enqueue(conn, request, key);
     const id = JSON.parse(response.body)[0].message_id;
     await query(
       conn,
@@ -163,7 +162,7 @@ async function sendText(db, user, payload) {
         row.name,
         message,
         id,
-        process.env.CCS_MOBILE || '',
+        require('../../../integrations/channel-state').currentNumber(),
       ],
     );
     return { id, state: 'pending' };

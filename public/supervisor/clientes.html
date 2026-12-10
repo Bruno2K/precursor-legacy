@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <link rel="stylesheet" href="/ui/shared/palette.css" />
+    <link rel="stylesheet" href="/ui/shared/loading.css" />
+    <script src="/ui/shared/loading.js"></script>
+    <script src="/ui/shared/theme.js"></script>
+    <script src="/ui/shared/sidebar.js"></script>
+    <script src="/ui/shared/header.js"></script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clientes · Emprelo</title>
+    <link rel="stylesheet" href="/design-system.css" />
+    <link rel="stylesheet" href="/ui/supervisor/workspace.css" />
+    <link rel="stylesheet" href="/ui/shared/sidebar.css" />
+    <link rel="stylesheet" href="/ui/shared/theme.css" />
+    <link rel="stylesheet" href="/ui/shared/header.css" />
+    <link rel="stylesheet" href="/ui/shared/comfort.css" />
+    <link rel="stylesheet" href="/ui/supervisor/customers.css" />
+  </head>
+  <body class="lm-supervisor" data-supervisor-page="clientes">
+    <aside id="sidebar" data-lm-sidebar=""></aside>
+    <header class="op-topbar lm-topbar" data-lm-header="supervisor"></header>
+    <script src="/ui/shared/header-mount.js"></script>
+    <main class="px-content">
+      <div class="page-header">
+        <h1>Clientes</h1>
+      </div>
+      <div class="crm-layout">
+        <section class="crm-panel" aria-labelledby="crm-list-title">
+          <h2 id="crm-list-title">Clientes cadastrados</h2>
+          <form id="crm-search-form">
+            <label for="crm-search">Buscar por nome ou telefone</label>
+            <div class="crm-search-row">
+              <input id="crm-search" type="search" maxlength="100" autocomplete="off" />
+              <button type="submit">Buscar</button>
+            </div>
+          </form>
+          <p id="crm-list-status" role="status">Carregando clientes…</p>
+          <ul id="crm-results" aria-label="Resultados da busca"></ul>
+          <div class="crm-pagination">
+            <button id="crm-previous" type="button" disabled>Anterior</button>
+            <span id="crm-page">Página 1</span>
+            <button id="crm-next" type="button" disabled>Próxima</button>
+          </div>
+        </section>
+        <section class="crm-panel" aria-labelledby="crm-editor-title">
+          <div class="crm-panel-heading">
+            <h2 id="crm-editor-title">Novo cliente</h2>
+            <button id="crm-new" type="button">Novo cadastro</button>
+          </div>
+          <form id="crm-editor">
+            <div id="crm-fields" class="crm-form-grid"></div>
+            <p class="crm-help">
+              Dados pessoais são opcionais, exceto nome e telefone principal. Idade é calculada pela
+              data de nascimento. Preferências de contato são informativas e não bloqueiam envios
+              automaticamente.
+            </p>
+            <button id="crm-save" type="submit">Salvar cliente</button>
+          </form>
+          <p id="crm-form-status" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </main>
+    <script src="/vendor/jquery.min.js"></script>
+    <script src="/application-shell.js"></script>
+    <script src="/ui/supervisor/customers.js"></script>
+  </body>
+</html>

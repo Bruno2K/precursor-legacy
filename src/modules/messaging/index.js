@@ -6,6 +6,7 @@ module.exports = {
   access: require('./conversations/access'),
   ...require('./conversations/read-model'),
   ...require('./conversations/media'),
+  ...require('./conversations/media-access'),
   ...require('./catalog'),
   ...require('./campaigns'),
   availability: require('./availability'),

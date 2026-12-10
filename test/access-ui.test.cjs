@@ -182,12 +182,12 @@ test('aparência pré-login não consulta a identidade anterior e compartilha ap
   assert.equal(p.win.localStorage.getItem('lm:appearance:old-user'), 'light');
   p.dom.window.close();
 });
-test('as duas áreas preservam autofill, campos rotulados e identidade do Lar de Maria', () => {
+test('as duas áreas preservam autofill, campos rotulados e identidade do Emprelo', () => {
   for (const area of ['atendente', 'supervisor']) {
     const p = page(area);
     const ids = [...p.doc.querySelectorAll('[id]')].map((e) => e.id);
     assert.equal(new Set(ids).size, ids.length);
-    assert.equal(p.doc.querySelector('img').getAttribute('src'), '/brand/lar-de-maria.png');
+    assert.equal(p.doc.querySelector('img').getAttribute('src'), '/brand/emprelo-dark.webp');
     assert.equal(
       p.doc.querySelector('.entry-areas [aria-current=page]').getAttribute('href'),
       '/' + area + '/',

@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Lar de Maria â€” nÃºcleo HTTP",
+    "title": "Emprelo â€” nÃºcleo HTTP",
     "version": "1.1.0",
     "description": "Contratos HTTP principais. Eventos Socket.IO e exportaÃ§Ãµes legadas sÃ£o documentados em docs/API.md; esta especificaÃ§Ã£o nÃ£o declara cobertura completa."
   },

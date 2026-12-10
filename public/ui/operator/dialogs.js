@@ -10,6 +10,7 @@
     endOptions: 'Motivo do encerramento',
     atendentesOnline: 'Atendente de destino',
     userSelectTemplate: 'Modelo de mensagem',
+    userInitialMessage: 'Primeira mensagem',
     userInputMobile: 'Telefone com país e DDD',
   };
   let current;

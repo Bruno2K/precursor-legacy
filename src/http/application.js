@@ -15,10 +15,12 @@ module.exports = function mountApplication({
   exportDirectory,
   publicDirectory,
   requestBodyLimit,
+  channelManagement,
   exportReqs,
   ubcApi,
 }) {
   app.use(securityHeaders());
+  if (channelManagement) require('./messaging-channel').mount(app, channelManagement);
   require('./vendor-resources').mount(app);
   require('./auth').mountAuth(app, {
     auth,
@@ -64,6 +66,7 @@ module.exports = function mountApplication({
 
   // Routes
   require('./availability').mount(app, { auth, db: database });
+  require('./customers').mount(app, { auth, db: database });
   app.use('/exports/', exportReqs);
   app.use('/api/', ubcApi);
 
@@ -72,7 +75,7 @@ module.exports = function mountApplication({
   });
 
   app.get('/whatsapp', async function (_req, res) {
-    const whatsapp = String(process.env.CCS_MOBILE || '').replace('@c.us', '');
+    const whatsapp = channel.infraMobile;
     res.redirect(`https://wa.me/${whatsapp}`);
   });
 
@@ -82,6 +85,7 @@ module.exports = function mountApplication({
     } catch (_) {
       return res.sendStatus(401);
     }
+    if (channelManagement?.provider === 'baileys') return res.sendStatus(409);
     try {
       const infraMobileString = await getInfraMobile();
       process.env.CCS_MOBILE = infraMobileString;

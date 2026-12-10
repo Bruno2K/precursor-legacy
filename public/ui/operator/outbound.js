@@ -5,6 +5,11 @@
     const root = get('userInputModal');
     const button = get('callInputMobile');
     if (!root || !button) return;
+    const baileys = window.LMRuntime?.messagingProvider === 'baileys';
+    const sendsEnabled = window.LMRuntime?.providerSendsEnabled === true;
+    const templateControl = get('userSelectTemplate');
+    const messageControl = get('userInitialMessage');
+    const title = root.querySelector('.modal-header-label');
     const notice = document.createElement('p');
     notice.className = 'op-outbound-status';
     notice.setAttribute('role', 'status');
@@ -19,21 +24,39 @@
       notice.textContent = text;
       notice.dataset.error = String(error);
     }
+    if (baileys) {
+      if (title) title.textContent = 'Iniciar conversa pelo Baileys';
+      templateControl.hidden = true;
+      root.querySelector('label[for="userSelectTemplate"]')?.setAttribute('hidden', '');
+      messageControl.hidden = false;
+      root.querySelector('label[for="userInitialMessage"]')?.removeAttribute('hidden');
+      button.textContent = 'Enviar mensagem e iniciar';
+      get('callMailingButton')?.setAttribute('hidden', '');
+      if (!sendsEnabled) {
+        button.disabled = true;
+        status(
+          'Os envios estão desativados neste piloto. Para testar o receptivo, envie uma mensagem de outro telefone para a conta conectada.',
+        );
+      }
+    }
     button.addEventListener('click', () => {
       if (root.dataset.pending === 'true') return;
       const mobile = get('userInputMobile').value.replace(/\D/g, '');
-      const template = get('userSelectTemplate').value;
+      const template = templateControl.value;
+      const message = messageControl?.value.trim() || '';
       const issues = [];
       if (!/^\d{12,13}$/.test(mobile))
         issues.push(['userInputMobile', 'Informe o telefone completo, incluindo país e DDD.']);
-      if (!template)
+      if (baileys && !message)
+        issues.push(['userInitialMessage', 'Escreva a primeira mensagem do atendimento.']);
+      if (!baileys && !template)
         issues.push(['userSelectTemplate', 'Selecione o modelo que será enviado ao contato.']);
       if (!window.LMForms.validate(root, issues)) return;
       if (!socket.connected) {
         status('Sem conexão. Aguarde a reconexão para iniciar.', true);
         return;
       }
-      const controls = [...root.querySelectorAll('input,select,button')].map((node) => [
+      const controls = [...root.querySelectorAll('input,textarea,select,button')].map((node) => [
         node,
         node.disabled,
       ]);
@@ -46,30 +69,41 @@
       status('Aguardando confirmação do servidor…');
       socket
         .timeout(30000)
-        .emit('bi-callinput', { mobile, originalMobile: mobile, template }, (error, result) => {
-          root.dataset.pending = 'false';
-          controls.forEach(([node, disabled]) => {
-            node.disabled = disabled;
-          });
-          button.textContent = label;
-          if (error || !result?.ok || result.status !== '200') {
+        .emit(
+          'bi-callinput',
+          baileys
+            ? { mobile, originalMobile: mobile, message }
+            : { mobile, originalMobile: mobile, template },
+          (error, result) => {
+            root.dataset.pending = 'false';
+            controls.forEach(([node, disabled]) => {
+              node.disabled = disabled;
+            });
+            button.textContent = label;
+            if (error || !result?.ok || result.status !== '200') {
+              status(
+                error
+                  ? 'Resultado não confirmado. Confira a carteira antes de repetir.'
+                  : result?.message ||
+                      messages[result?.status] ||
+                      'Não foi possível iniciar. Seu preenchimento foi mantido.',
+                true,
+              );
+              button.focus();
+              return;
+            }
+            get('userInputMobile').value = '';
+            templateControl.value = '';
+            if (messageControl) messageControl.value = '';
             status(
-              error
-                ? 'Resultado não confirmado. Confira a carteira antes de repetir.'
-                : result?.message ||
-                    messages[result?.status] ||
-                    'Não foi possível iniciar. Seu preenchimento foi mantido.',
-              true,
+              baileys
+                ? 'Conversa iniciada. A mensagem foi registrada para envio.'
+                : 'Contato iniciado. O modelo foi registrado para envio.',
             );
-            button.focus();
-            return;
-          }
-          get('userInputMobile').value = '';
-          get('userSelectTemplate').value = '';
-          status('Contato iniciado. O modelo foi registrado para envio.');
-          socket.emit('bi-atendein', {});
-          window.jQuery(root).fadeOut('fast');
-        });
+            socket.emit('bi-atendein', {});
+            window.jQuery(root).fadeOut('fast');
+          },
+        );
     });
   }
   window.LMOutbound = { attach };

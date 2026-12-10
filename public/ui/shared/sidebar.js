@@ -26,9 +26,11 @@
         'Administração',
         [
           ['agentes', 'Equipe e acessos', 'team'],
+          ['clientes', 'Clientes', 'team'],
           ['mailing', 'Listas de contatos', 'list'],
           ['template', 'Modelos de mensagem', 'chat'],
           ['cadsta', 'Encerramentos', 'check'],
+          ['canal', 'Conexão WhatsApp', 'settings'],
         ],
       ],
     ],
@@ -175,6 +177,11 @@
         title.textContent = label;
         section.append(title);
         for (const [page, text, name] of items) {
+          if (
+            window.LMRuntime?.messagingProvider === 'baileys' &&
+            ['mailing', 'template'].includes(page)
+          )
+            continue;
           const link = document.createElement('a');
           link.className = 'lm-sidebar-item';
           const area = ['chat', 'consulta'].includes(page) ? 'atendente' : 'supervisor';

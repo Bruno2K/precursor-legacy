@@ -7,7 +7,7 @@
     host.classList.add('op-topbar', 'lm-topbar');
     const operator = role === 'operator';
     host.innerHTML =
-      '<button type="button" class="op-icon op-mobile-nav" data-nav-toggle aria-label="Abrir navegação" aria-expanded="false"><i data-icon="menu"></i></button><a class="op-header-brand"><img src="/brand/lar-de-maria.png" alt="Lar de Maria"></a><h1></h1>' +
+      '<button type="button" class="op-icon op-mobile-nav" data-nav-toggle aria-label="Abrir navegação" aria-expanded="false"><i data-icon="menu"></i></button><a class="op-header-brand" aria-label="Emprelo"><img class="lm-brand-light" src="/brand/emprelo-light.webp" alt="Emprelo"><img class="lm-brand-dark" src="/brand/emprelo-dark.webp" alt="" aria-hidden="true"></a><h1></h1>' +
       '<div id="op-account-host"><button type="button" class="op-account lm-account-trigger" aria-label="Abrir menu da conta" aria-expanded="false" aria-controls="lm-account-panel"><span class="lm-account-avatar"><img alt=""><span data-account-dot data-state="syncing" aria-hidden="true"></span></span><span class="lm-account-identity"><small></small><strong></strong></span><svg class="lm-account-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><section id="lm-account-panel" class="lm-account-panel" aria-label="Sua conta" hidden><p class="lm-account-panel-title">Sua conexão</p><div data-account-connection></div><button type="button" id="buttonLogout" class="op-icon" aria-label="Sair da conta"><i data-icon="log-out" aria-hidden="true"></i><span>Sair da conta</span></button></section></div>';
     host.querySelector('.op-header-brand').href = operator
       ? '/atendente/chat.html'

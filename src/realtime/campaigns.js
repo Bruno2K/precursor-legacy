@@ -31,9 +31,18 @@ module.exports = function registerCampaigns({ socket, channel, modules }) {
     socket.emit('bi-mailativo', rows.length ? JSON.stringify(rows) : '');
   });
   async function start(event, input, mailing) {
+    const provider = require('../integrations/messaging-requests').provider();
+    if (provider === 'baileys' && mailing)
+      throw Object.assign(new Error('Campanhas por lista pertencem ao fluxo da Ótima.'), {
+        code: 'VALIDATION',
+      });
     const result = await campaigns.start(socket.user, input, {
       mailing,
       channel,
+      provider,
+      account: require('../integrations/channel-state').currentAccount(),
+      sendsEnabled: process.env.ENABLE_PROVIDER_SENDS === 'true',
+      sendText: sender.text,
       sendTemplate: sender.template,
       protocol: modules.protocol,
     });

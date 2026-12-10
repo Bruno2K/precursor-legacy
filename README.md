@@ -1,4 +1,4 @@
-# Lar de Maria — central de relacionamento
+# Emprelo — central de relacionamento
 
 Modernização da operação de captação e relacionamento por WhatsApp. A candidata atual roda localmente em Docker e mantém compatibilidade com os dados e contratos do legado. A arquitetura é um monólito modular: um deploy, transações locais e módulos com APIs explícitas.
 
@@ -82,3 +82,7 @@ A instalação atual tem um banco/organização por deploy. A evolução para v�
 - [Teste e operação Docker](DOCKER.md)
 
 O histórico de trabalho e as evidências privadas anteriores foram preservados fora da pasta do projeto. O repositório mantém a documentação vigente. Regras para Git, arquivos locais e empacotamento: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Canal WhatsApp opcional
+
+A integração Baileys para homologação, conexão por QR e instruções da VM estão em [docs/WHATSAPP-BAILEYS.md](docs/WHATSAPP-BAILEYS.md). Ótima permanece como provedor padrão.

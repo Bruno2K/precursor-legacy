@@ -11,6 +11,11 @@
   }) {
     const commands = new WeakMap();
     function upload(file, type) {
+      if (window.LMRuntime?.messagingProvider === 'baileys' && ['audio', 'ptt'].includes(type)) {
+        const mime = String(file?.type || '').split(';')[0];
+        if (!['audio/mpeg', 'audio/mp4', 'audio/ogg'].includes(mime)) type = 'document';
+        else if (type === 'ptt' && mime !== 'audio/ogg') type = 'audio';
+      }
       if (localMode)
         return Promise.reject(
           Object.assign(Error('Upload externo desativado neste ambiente.'), {
@@ -46,7 +51,10 @@
         (await new Promise((resolve, reject) => {
           const request = new XMLHttpRequest(),
             body = new FormData();
-          request.open('POST', uploadUrl, true);
+          const internal = window.LMRuntime?.messagingProvider === 'baileys';
+          request.open('POST', internal ? '/api/channel-media' : uploadUrl, true);
+          if (internal)
+            request.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
           request.timeout = 30000;
           request.onreadystatechange = () => {
             if (request.readyState !== 4) return;
@@ -67,7 +75,7 @@
           request.onerror = () => reject(Error('Falha de conexão durante o upload.'));
           request.ontimeout = () => reject(Error('Tempo de upload excedido.'));
           body.append('inserirdoc', file);
-          request.send(body);
+          request.send(internal ? file : body);
         }));
       entry.hashfile = hashfile;
       const payload = { clientMessageId, mobile, type, hashfile, descfile: file.name };
@@ -88,7 +96,9 @@
           resolve(result);
         }),
       );
-      const result = { ...payload, id: receipt.id, state: receipt.state, url: fileUrl + hashfile };
+      const prefix =
+        window.LMRuntime?.messagingProvider === 'baileys' ? '/api/channel-media/' : fileUrl;
+      const result = { ...payload, id: receipt.id, state: receipt.state, url: prefix + hashfile };
       // A rendering problem must not turn a committed message into a failed send.
       try {
         await onConfirmed(result);

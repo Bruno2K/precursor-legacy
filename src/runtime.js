@@ -28,10 +28,17 @@ function createRuntime({
   const server = require('node:http').createServer(app);
   const io = new (require('socket.io').Server)(server, { maxHttpBufferSize: config.socketLimit });
   const auth = createAuth(database);
-  if (!path.isAbsolute(exportDirectory)) throw Error('O diretório de exportação deve ser absoluto');
-  const cdn = process.env.CCS_CDN_FILE;
+  const provider = require('./integrations/messaging-requests').provider();
+  const channelState = require('./integrations/channel-state');
+  const channelDirectory = path.resolve(
+    process.env.BAILEYS_DATA_DIR || path.join(exportDirectory, 'whatsapp'),
+  );
+  const mediaStore = require('./integrations/baileys/media-store').createMediaStore(
+    path.join(channelDirectory, 'media'),
+  );
+  if (provider === 'baileys') channelState.setBaileysNumber('');
   const channel = {
-    mobileUid: process.env.CCS_MOBILE,
+    mobileUid: provider === 'baileys' ? '' : process.env.CCS_MOBILE,
     get infraMobile() {
       return String(this.mobileUid || '').replace('@c.us', '');
     },
@@ -39,7 +46,26 @@ function createRuntime({
       this.mobileUid = value;
     },
   };
-  const modules = require('./composition').createModules({ database, channel, cdn });
+  const account = () => channelState.currentAccount();
+  const baileys =
+    provider === 'baileys'
+      ? require('./integrations/baileys/client').createClient({
+          directory: channelDirectory,
+          media: mediaStore,
+          onMessage: (message) =>
+            messaging.receiveBatch(database, [message], 'message', account(), {
+              trustedMedia: true,
+            }),
+          onReceipt: (receipt) => messaging.receiveBatch(database, [receipt], 'ack', account()),
+          onAccount: (number) => {
+            channelState.setBaileysNumber(number);
+            channel.set(number);
+          },
+        })
+      : null;
+  if (!path.isAbsolute(exportDirectory)) throw Error('O diretório de exportação deve ser absoluto');
+  const cdn = process.env.CCS_CDN_FILE;
+  const modules = require('./composition').createModules({ database, channel, cdn, mediaStore });
   require('./realtime/authenticate')(io, auth);
   require('./http/application')({
     app,
@@ -52,6 +78,7 @@ function createRuntime({
     exportDirectory,
     publicDirectory: path.resolve(__dirname, '../public'),
     requestBodyLimit: config.bodyLimit,
+    channelManagement: { auth, database, client: baileys, media: mediaStore, provider },
     exportReqs: require('./http/exports').createExportRouter({
       auth,
       exports: require('./modules/reporting').createLegacyExports(database),
@@ -69,8 +96,14 @@ function createRuntime({
   const worker = require('./workers/message-worker').createMessageWorker({
     applyInbox: () => messaging.applyInbox(database),
     processIncoming,
-    deliverOutbox: () =>
-      messaging.deliverOutbox(database, require('./platform/http-client').request),
+    deliverOutbox: () => {
+      if (baileys && baileys.status().state !== 'connected') return;
+      return messaging.deliverOutbox(
+        database,
+        baileys ? baileys.request : require('./platform/http-client').request,
+        { provider, receiptAccount: account() },
+      );
+    },
     onError: (err, stage) => {
       if (err.code !== 'CONFLICT')
         console.error(JSON.stringify({ event: 'worker_failed', stage, code: err.code || 'ERROR' }));
@@ -104,9 +137,10 @@ function createRuntime({
     await query(database, 'SELECT 1 FROM app_inbox LIMIT 1');
     await fs.mkdir(exportDirectory, { recursive: true, mode: 0o700 });
     await fs.access(exportDirectory, constants.W_OK);
-    if (process.env.CCS_INFRA_MOBILE_LINK) process.env.CCS_MOBILE = await getInfraMobile();
+    if (provider === 'otima' && process.env.CCS_INFRA_MOBILE_LINK)
+      process.env.CCS_MOBILE = await getInfraMobile();
     if (closing) throw new Error('Startup cancelled');
-    channel.set(process.env.CCS_MOBILE);
+    if (provider === 'otima') channel.set(process.env.CCS_MOBILE);
     await new Promise((resolve, reject) => {
       const failed = (error) => {
         server.removeListener('error', failed);
@@ -118,9 +152,12 @@ function createRuntime({
         resolve();
       });
     });
-    if (!closing) worker.start();
+    if (!closing) {
+      if (baileys && process.env.LOCAL_TEST_MODE !== 'true') await baileys.resume();
+      worker.start();
+    }
     global.console.info(
-      'Lar de Maria: serviço iniciado. Envios ' +
+      'Emprelo: serviço iniciado. Envios ' +
         (process.env.ENABLE_PROVIDER_SENDS === 'true' ? 'habilitados' : 'desabilitados'),
     );
   }
@@ -131,7 +168,11 @@ function createRuntime({
       if (starting) await starting.catch(() => {});
       try {
         await worker.stop();
-        await new Promise((resolve) => io.close(resolve));
+        try {
+          if (baileys) await baileys.stop();
+        } finally {
+          await new Promise((resolve) => io.close(resolve));
+        }
       } finally {
         await closeDatabase();
       }

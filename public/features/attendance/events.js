@@ -50,7 +50,8 @@
     function synchronizeConnection() {
       socket.emit('bi-atendein', { fkid: agentFkid });
       socket.emit('bi-questions', { fkid: agentFkid });
-      socket.emit('bi-templates', { fkid: agentFkid });
+      if (window.LMRuntime?.messagingProvider !== 'baileys')
+        socket.emit('bi-templates', { fkid: agentFkid });
       socket.emit('sentinel_clients_queue', { fkid: agentFkid });
       selectTheme(sessionStorage.getItem('tema'), false);
       $('#user-profile-pic').prop(
@@ -346,10 +347,7 @@
     });
 
     on('get_cliInfo', async function (payload) {
-      const userName = payload.nome;
-      const usercodigoDoador = payload.codigoDoador;
-      $('#userNome').val(userName);
-      $('#usercodigoDoador').val(usercodigoDoador);
+      window.LMContactEditor?.hydrate(payload);
       $('#signupModal').fadeIn('fast');
     });
 

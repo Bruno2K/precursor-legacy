@@ -1,0 +1,15 @@
+# Piloto local Baileys: mantém o banco existente e libera saída somente para a aplicação.
+services:
+  app:
+    environment:
+      MESSAGING_PROVIDER: baileys
+      BAILEYS_DATA_DIR: /app/whatsapp-data
+      ENABLE_PROVIDER_SENDS: 'false'
+      LOCAL_TEST_MODE: 'false'
+      CCS_MOBILE: null
+      BAILEYS_ALLOWED_NUMBERS: null
+    volumes:
+      - whatsapp:/app/whatsapp-data
+    networks: [access, isolated]
+volumes:
+  whatsapp:

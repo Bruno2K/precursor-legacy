@@ -2,7 +2,7 @@
 const crypto = require('crypto');
 const { query, transaction, withLock } = require('../../../platform/database');
 const { fail, equal, mobile } = require('../../../platform/security');
-function normalizeBatch(body, kind, account) {
+function normalizeBatch(body, kind, account, { trustedMedia = false } = {}) {
   if (!Array.isArray(body) || !body.length || body.length > 100)
     throw fail('VALIDATION', 'Lote inválido');
   return body.map((item) => {
@@ -39,7 +39,12 @@ function normalizeBatch(body, kind, account) {
     if (type === 'chat' && (typeof content !== 'string' || Buffer.byteLength(content) > 60000))
       throw fail('VALIDATION');
     if (type !== 'chat' && (!content || typeof content !== 'object')) throw fail('VALIDATION');
-    if (type !== 'chat' && content.file && !/^https:\/\//i.test(content.file))
+    if (
+      type !== 'chat' &&
+      content.file &&
+      !/^https:\/\//i.test(content.file) &&
+      !(trustedMedia && /^\/api\/channel-media\/[a-f0-9-]{36}\.[a-z0-9]+$/.test(content.file))
+    )
       throw fail('VALIDATION', 'Mídia deve usar HTTPS');
     if (JSON.stringify(item).length > 1000000) throw fail('VALIDATION', 'Mensagem muito grande');
     return {
@@ -70,8 +75,8 @@ function webhookAuth(req, res, next) {
   if (!signed && !authenticated) return res.status(401).json({ error: 'WEBHOOK_UNAUTHORIZED' });
   next();
 }
-async function receiveBatch(db, body, kind, account) {
-  const items = normalizeBatch(body, kind, account);
+async function receiveBatch(db, body, kind, account, options) {
+  const items = normalizeBatch(body, kind, account, options);
   await transaction(db, async (conn) => {
     for (const item of items) {
       const eventKey = crypto
@@ -165,13 +170,20 @@ async function applyInbox(db) {
 }
 async function processIncoming(db, notify) {
   const availability = require('../availability').createAvailability({ enqueue });
+  const baileys = process.env.MESSAGING_PROVIDER === 'baileys';
+  const channelState = require('../../../integrations/channel-state');
+  const identity = channelState.currentAccount();
+  if (baileys && !identity) return;
   return withLock(
     db,
     'lm:sentinel',
     async () => {
       const rows = await query(
         db,
-        "SELECT id FROM tab_waboxappin WHERE status=0 AND message_dir='i' AND contact_type='User' ORDER BY dtin,id LIMIT 100",
+        "SELECT id FROM tab_waboxappin WHERE status=0 AND message_dir='i' AND contact_type='User'" +
+          (baileys ? ' AND uid=?' : " AND (uid IS NULL OR uid NOT LIKE 'baileys:%')") +
+          ' ORDER BY dtin,id LIMIT 100',
+        baileys ? [identity] : [],
       );
       const config = rows.length
         ? await availability.read(db).catch((error) => {
@@ -203,6 +215,16 @@ async function processIncoming(db, notify) {
             'SELECT * FROM tab_atendein WHERE mobile=? FOR UPDATE',
             [number],
           );
+          if (
+            active &&
+            (baileys
+              ? active.origem !== identity
+              : String(active.origem || '').startsWith('baileys:'))
+          )
+            throw fail(
+              'CONFLICT',
+              'Encerre o atendimento do outro canal antes de trocar o provedor.',
+            );
           let sessionid = active && active.sessionid,
             created = false;
           if (!active) {
@@ -211,16 +233,26 @@ async function processIncoming(db, notify) {
               'SELECT * FROM tab_filain WHERE mobile=? FOR UPDATE',
               [number],
             );
+            if (
+              queued &&
+              (baileys
+                ? queued.origem !== identity
+                : String(queued.origem || '').startsWith('baileys:'))
+            )
+              throw fail('CONFLICT', 'Resolva a fila do outro canal antes de trocar o provedor.');
             if (!queued) {
               sessionid = crypto.randomUUID();
               await query(
                 conn,
-                'INSERT INTO tab_filain (mobile,name,sessionBotCcs,protocolo) VALUES (?,?,?,?)',
+                baileys
+                  ? 'INSERT INTO tab_filain (mobile,name,sessionBotCcs,protocolo,origem) VALUES (?,?,?,?,?)'
+                  : 'INSERT INTO tab_filain (mobile,name,sessionBotCcs,protocolo) VALUES (?,?,?,?)',
                 [
                   number,
                   String(msg.contact_name || '').slice(0, 100),
                   sessionid,
                   crypto.randomUUID(),
+                  ...(baileys ? [identity] : []),
                 ],
               );
               created = true;
@@ -253,7 +285,7 @@ async function processIncoming(db, notify) {
               msg.body_url || '',
               msg.body_caption || '',
               msg.serialized || '',
-              process.env.CCS_MOBILE || '',
+              channelState.currentNumber(),
             ],
           );
           const absence = await availability.respond(conn, config, {
@@ -284,9 +316,11 @@ async function processIncoming(db, notify) {
   );
 }
 async function enqueue(db, options, clientId) {
-  const endpoint = ['OTIMA_TEMPLATE_URL', 'OTIMA_TEXT_URL', 'OTIMA_MEDIA_URL'].find(
-    (key) => process.env[key] && process.env[key] === options.url,
-  );
+  const endpoint = ['BAILEYS_TEXT', 'BAILEYS_MEDIA'].includes(options.endpoint)
+    ? options.endpoint
+    : ['OTIMA_TEMPLATE_URL', 'OTIMA_TEXT_URL', 'OTIMA_MEDIA_URL'].find(
+        (key) => process.env[key] && process.env[key] === options.url,
+      );
   if (!endpoint) throw fail('VALIDATION', 'Provedor não configurado');
   const id = crypto.randomUUID();
   const key = clientId ? String(clientId) : id;
@@ -306,20 +340,34 @@ async function enqueue(db, options, clientId) {
   if (row.payload_hash !== hash) throw fail('CONFLICT', 'Identificador de mensagem já utilizado');
   return { status: 200, queued: true, body: JSON.stringify([{ message_id: row.id }]) };
 }
-async function deliverOutbox(db, send) {
+async function deliverOutbox(
+  db,
+  send,
+  {
+    provider = process.env.MESSAGING_PROVIDER || 'otima',
+    receiptAccount = process.env.PROVIDER_ACCOUNT || 'larmaria',
+  } = {},
+) {
   if (process.env.ENABLE_PROVIDER_SENDS !== 'true') return;
   return withLock(
     db,
     'lm:outbox',
     async () => {
       // A crashed request may have reached the provider. Never blindly resend it.
+      const fence =
+        provider === 'baileys'
+          ? " AND endpoint IN ('BAILEYS_TEXT','BAILEYS_MEDIA')"
+          : " AND endpoint IN ('OTIMA_TEMPLATE_URL','OTIMA_TEXT_URL','OTIMA_MEDIA_URL')";
       await query(
         db,
-        "UPDATE app_outbox SET state='uncertain',error_code='INTERRUPTED' WHERE state='sending'",
+        "UPDATE app_outbox SET state='uncertain',error_code='INTERRUPTED' WHERE state='sending'" +
+          fence,
       );
       const jobs = await query(
         db,
-        "SELECT * FROM app_outbox WHERE state='pending' ORDER BY created_at,id LIMIT 25",
+        "SELECT * FROM app_outbox WHERE state='pending'" +
+          fence +
+          ' ORDER BY created_at,id LIMIT 25',
       );
       for (const job of jobs) {
         await query(
@@ -329,6 +377,7 @@ async function deliverOutbox(db, send) {
         );
         try {
           const response = await send({
+            endpoint: job.endpoint,
             url: process.env[job.endpoint],
             method: 'POST',
             headers: { Authorization: process.env.OTIMA_TOKEN, 'Content-Type': 'application/json' },
@@ -379,7 +428,7 @@ async function deliverOutbox(db, send) {
       await query(
         db,
         'UPDATE tab_logs l JOIN app_receipts r ON r.provider_id=l.serialized COLLATE utf8mb4_bin AND r.account=? SET l.ack=GREATEST(l.ack,r.ack)',
-        [process.env.PROVIDER_ACCOUNT || 'larmaria'],
+        [receiptAccount],
       );
     },
     0,

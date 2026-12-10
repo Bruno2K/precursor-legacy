@@ -7,6 +7,7 @@ function createWebhookRouter({ database, delivery }) {
     ['/v1/updateACK', 'ack'],
   ])
     router.post(path, delivery.webhookAuth, async (req, res) => {
+      if (process.env.MESSAGING_PROVIDER === 'baileys') return res.sendStatus(503);
       try {
         await delivery.receiveBatch(
           database,

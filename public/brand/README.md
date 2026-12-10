@@ -1,11 +1,7 @@
-# Referência de identidade
+# Identidade visual: Emprelo
 
-Fonte oficial consultada: https://lardemaria.org.br/ e https://lardemaria.org.br/wp-content/themes/lardemaria/css/style.css
+A marca exibida pela aplicação é Emprelo. Os arquivos `emprelo-light.webp` e `emprelo-dark.webp` são variantes de logotipo transparentes, respectivamente para superfícies claras e escuras.
 
-O telefone 0800 190 4880 no site corresponde ao da plataforma. A referência é a Instituição Beneficente Lar de Maria, de Santo André.
+O cabeçalho compartilhado alterna as variantes por `html[data-theme]`; as telas de login possuem um painel visual escuro e usam a variante clara de texto (`emprelo-dark.webp`).
 
-`lar-de-maria.png` é uma cópia sem alterações do logotipo público do site: https://lardemaria.org.br/wp-content/themes/lardemaria/images/Logo_menu.png
-
-O tema oficial utiliza azul `#002864` e azuis vivos como `#0c5dfa`. O sistema mantém o logotipo com suas cores originais; usa azul funcional adaptado `#315a9c`, superfícies neutras e estados sem depender apenas de cor. O vermelho aparece na marca e em ações/avisos apropriados. Essa adaptação de interface não é uma declaração de conformidade com um manual institucional; não foi localizado um manual de identidade nesta consulta.
-
-A preferência busca reduzir grandes áreas saturadas, não promete redução de fadiga sem avaliação de uso pelos atendentes.
+Os ativos e a documentação de identidade da antiga instituição foram preservados somente no histórico Git. Identificadores legados de organização e dados reais não devem ser renomeados sem migração explícita.
