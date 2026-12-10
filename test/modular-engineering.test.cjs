@@ -135,7 +135,7 @@ test('media send intent and history share one connection and fail atomically', a
     }),
     /HISTORY_FAILED/,
   );
-  assert.equal(caption, '');
+  assert.equal(caption, 'Legenda');
   assert.equal(database.rollbacks(), 1);
   assert.equal(database.commits(), 0);
 });

@@ -127,7 +127,7 @@ function send(socket, event, payload) {
       mobile: phone,
       type: 'document',
       hashfile: tag + '.PDF',
-      descfile: 'Legenda fictícia',
+      descfile: 'Legenda fictícia — doação\nSegunda linha',
       clientMessageId: crypto.randomUUID(),
     };
     assert.equal((await send(second.socket, 'send_media', media)).code, 'FORBIDDEN');
@@ -142,7 +142,7 @@ function send(socket, event, payload) {
       created.id,
     ]);
     assert.equal(outbox.state, 'pending');
-    assert.equal(JSON.parse(outbox.payload).messages[0].file.caption, '');
+    assert.equal(JSON.parse(outbox.payload).messages[0].file.caption, media.descfile);
     const [storedMedia] = await query(
       database,
       'SELECT msgcaption FROM tab_logs WHERE sessionid=?',
