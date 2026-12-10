@@ -30,7 +30,7 @@ function createMediaService({ database, enqueue, cdn, channel, mediaStore }) {
         url: mediaUrl,
         file: input.hashfile,
         type: input.type,
-        caption: internal ? caption : undefined,
+        caption,
       });
     } catch (error) {
       if (error.code === 'VALIDATION') throw error;

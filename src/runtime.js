@@ -104,9 +104,9 @@ function createRuntime({
         { provider, receiptAccount: account() },
       );
     },
-    onError: (err) => {
+    onError: (err, stage) => {
       if (err.code !== 'CONFLICT')
-        console.error(JSON.stringify({ event: 'worker_failed', code: err.code || 'ERROR' }));
+        console.error(JSON.stringify({ event: 'worker_failed', stage, code: err.code || 'ERROR' }));
     },
   });
   const runWorkers = worker.run;
