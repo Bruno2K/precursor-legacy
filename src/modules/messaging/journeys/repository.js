@@ -1,12 +1,25 @@
 'use strict';
 const { createHash } = require('node:crypto');
 const { query } = require('../../../platform/database');
+const { fail } = require('../../../platform/errors');
 
 const digest = (parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 const channelScope = (account) => digest(['inbox-channel', account]);
 const nowMs = "TIMESTAMPDIFF(MICROSECOND,'1970-01-01',UTC_TIMESTAMP(3)) DIV 1000";
 const eligible = "u.perfil=3 AND u.status=1 AND u.userLock=1 AND u.bloqueado<>'sim'";
 const sectorMatch = 's.scope=j.scope AND s.name=j.sector';
+
+async function assertIntakeChannel(conn, queueId, account) {
+  if (typeof queueId !== 'string' || queueId.length !== 36) return;
+  const [row] = await query(conn, 'SELECT scope FROM app_journey_sessions WHERE queue_id=?', [
+    queueId,
+  ]);
+  if (row && row.scope !== channelScope(account))
+    throw fail(
+      'CONFLICT',
+      'A entrada pertence a outro canal. Revise a conversa no canal de origem.',
+    );
+}
 
 async function channel(conn, scope) {
   const [row] = await query(conn, 'SELECT * FROM app_journey_channels WHERE scope=?', [scope]);
@@ -54,6 +67,7 @@ function recordAudit(conn, actorId, action, resource) {
 
 module.exports = {
   digest,
+  assertIntakeChannel,
   channelScope,
   nowMs,
   eligible,

@@ -1,7 +1,7 @@
 'use strict';
 const { createFromIntake } = require('../../attendance-requests');
 const { requestReason } = require('../journeys/engine');
-const { eligible, sectorMatch, metric } = require('../journeys/repository');
+const { eligible, sectorMatch, metric, assertIntakeChannel } = require('../journeys/repository');
 const { claimIntake, observeMessage } = require('../response-observation');
 const crypto = require('crypto');
 const { transaction, query } = require('../../../platform/database');
@@ -186,6 +186,11 @@ async function sendText(db, user, payload) {
     if (!row) throw fail('CONFLICT', 'Atendimento não está mais ativo');
     if (!isSupervisor(user) && row.fkto !== user.id) throw fail('FORBIDDEN');
     require('../../../integrations/messaging-requests').assertConversationChannel(row);
+    await assertIntakeChannel(
+      conn,
+      row.sessionBotCcs,
+      require('../../../integrations/channel-state').currentAccount(),
+    );
     const request = require('../../../integrations/messaging-requests').createTextRequest({
       text: message,
       mobile: number,

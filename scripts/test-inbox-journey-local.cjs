@@ -46,7 +46,7 @@ async function eventually(operation, label, timeout = 12000) {
   } while (Date.now() < deadline);
   throw Error('Prazo excedido: ' + label);
 }
-async function launch(port, simulated = true) {
+async function launch(port, simulated = true, account = process.env.PROVIDER_ACCOUNT) {
   const child = spawn(process.execPath, ['src/start.js'], {
     env: {
       ...process.env,
@@ -54,6 +54,7 @@ async function launch(port, simulated = true) {
       HOST: '127.0.0.1',
       ALLOWED_ORIGINS: ports.map(address).join(','),
       LOCAL_TEST_MODE: String(simulated),
+      PROVIDER_ACCOUNT: account,
     },
     stdio: ['ignore', 'ignore', 'inherit'],
   });
@@ -533,6 +534,35 @@ async function main() {
   );
   assert.deepEqual(providerIntents, []);
 
+  await stop(parallel);
+  parallel = await launch(ports[1], true, 'fixture-other-account');
+  const secondary = address(ports[1]);
+  const secondaryOverview = (await request(api, { cookie: managerCookie, target: secondary })).body;
+  assert.equal(secondaryOverview.publishedVersion, null);
+  const foreign = event(1, 'foreign-account', '2');
+  const independent = event(14, 'foreign-unrelated', 'olá');
+  await inbound([foreign, independent], secondary);
+  await eventually(
+    async () =>
+      (await query(dbcc, 'SELECT 1 FROM tab_logs WHERE serialized=?', [independent.message_id]))
+        .length,
+    'canal independente não bloqueado',
+  );
+  assert.deepEqual(
+    await query(dbcc, 'SELECT 1 FROM tab_logs WHERE serialized=?', [foreign.message_id]),
+    [],
+  );
+  assert.equal(
+    (
+      await query(dbcc, 'SELECT status FROM tab_waboxappin WHERE serialized=?', [
+        foreign.message_id,
+      ])
+    )[0].status,
+    0,
+  );
+  console.log(
+    'OK: a conta secundária não leu a publicação nem anexou evento à conversa da conta original',
+  );
   await stop(first);
   await stop(parallel);
   first = await launch(ports[0], false);

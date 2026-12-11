@@ -1,4 +1,5 @@
 'use strict';
+const { assertIntakeChannel, channelScope } = require('../journeys/repository');
 const { observeIntake, observeMessage } = require('../response-observation');
 const crypto = require('crypto');
 const { query, transaction, withLock } = require('../../../platform/database');
@@ -189,14 +190,34 @@ async function processIncoming(db, notify, { journey } = {}) {
         if (journey && (await journey.expire(db))) await notify({ queueChanged: true });
         return;
       }
+      const legacyProvider = " (uid IS NULL OR uid NOT LIKE 'baileys:%')";
+      const providerFilter = baileys
+        ? ' AND uid=?'
+        : journey
+          ? ' AND (BINARY uid=BINARY ? OR (' +
+            legacyProvider +
+            ' AND NOT EXISTS (SELECT 1 FROM app_inbox i WHERE i.id=tab_waboxappin.id)))'
+          : ' AND' + legacyProvider;
+      // A phone is unique in the legacy queue. Hold a different account's event until the old
+      // conversation leaves that queue, while allowing unrelated contacts to continue.
+      const journeyFilter = journey
+        ? ` AND NOT EXISTS (
+        SELECT 1 FROM tab_atendein a JOIN app_journey_sessions j ON j.queue_id=a.sessionBotCcs
+        WHERE a.mobile=tab_waboxappin.contact_uid AND j.scope<>?
+      ) AND NOT EXISTS (
+        SELECT 1 FROM tab_filain q JOIN app_journey_sessions j ON j.queue_id=q.sessionBotCcs
+        WHERE q.mobile=tab_waboxappin.contact_uid AND j.scope<>?
+      ) ORDER BY dtin,(SELECT arrival_seq FROM app_inbox i WHERE i.id=tab_waboxappin.id),id LIMIT 100`
+        : ' ORDER BY dtin,id LIMIT 100';
       const rows = await query(
         db,
         "SELECT id FROM tab_waboxappin WHERE status=0 AND message_dir='i' AND contact_type='User'" +
-          (baileys ? ' AND uid=?' : " AND (uid IS NULL OR uid NOT LIKE 'baileys:%')") +
-          (journey
-            ? ' ORDER BY dtin,(SELECT arrival_seq FROM app_inbox WHERE app_inbox.id=tab_waboxappin.id),id LIMIT 100'
-            : ' ORDER BY dtin,id LIMIT 100'),
-        baileys ? [identity] : [],
+          providerFilter +
+          journeyFilter,
+        [
+          ...(baileys || journey ? [identity] : []),
+          ...(journey ? [channelScope(identity), channelScope(identity)] : []),
+        ],
       );
       const config = rows.length
         ? await availability.read(db).catch((error) => {
@@ -238,6 +259,7 @@ async function processIncoming(db, notify, { journey } = {}) {
               'CONFLICT',
               'Encerre o atendimento do outro canal antes de trocar o provedor.',
             );
+          if (journey && active) await assertIntakeChannel(conn, active.sessionBotCcs, identity);
           let sessionid = active && active.sessionid,
             created = false;
           if (!active) {
@@ -272,6 +294,7 @@ async function processIncoming(db, notify, { journey } = {}) {
               created = true;
             } else {
               sessionid = queued.sessionBotCcs;
+              if (journey) await assertIntakeChannel(conn, sessionid, identity);
               if (!sessionid || sessionid === '1') {
                 sessionid = crypto.randomUUID();
                 await query(conn, 'UPDATE tab_filain SET sessionBotCcs=? WHERE mobile=?', [
