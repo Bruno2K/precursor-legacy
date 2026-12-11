@@ -280,6 +280,159 @@
     return body;
   }
 
+  const bookingStates = {
+    scheduled: 'Agendada',
+    cancelled: 'Cancelada',
+    completed: 'Realizada',
+    no_show: 'Falta',
+  };
+  const bookingActions = {
+    rescheduled: 'Remarcada',
+    cancelled: 'Cancelada',
+    completed: 'Realizada',
+    no_show: 'Falta',
+    attendance_corrected: 'Presença corrigida',
+  };
+  const bookingReasons = {
+    patient_request: 'Solicitação do paciente',
+    clinic_request: 'Solicitação da clínica',
+    scheduling_error: 'Erro de agendamento',
+    attendance_record_error: 'Erro no lançamento de presença',
+  };
+
+  function chooseOption(labels, placeholder) {
+    const control = element('select', '', { required: true });
+    control.append(element('option', placeholder, { value: '' }));
+    for (const [value, label] of Object.entries(labels))
+      control.append(element('option', label, { value }));
+    return control;
+  }
+
+  function manageBooking(booking, data, label) {
+    const row = element('li');
+    const controls = details(
+      bookingStates[booking.status] + ' · ' + label(booking) + ' · ' + booking.id.slice(0, 8),
+      booking.id,
+      row,
+    );
+    const route = url + '/bookings/' + booking.id;
+    const submit = (action, fields) =>
+      api(route + '/' + action, { revision: booking.revision, ...fields });
+    const eventContent = element('div');
+    if (booking.actions.reschedule) {
+      const targetDay = element('input', '', { type: 'date', required: true, value: data.date });
+      const slot = chooseOption({}, 'Consulte as opções');
+      const results = element('div');
+      targetDay.addEventListener('change', () => results.replaceChildren());
+      controls.append(
+        form(
+          [field('Nova data no mesmo profissional', targetDay)],
+          'Consultar remarcação',
+          async () => {
+            results.replaceChildren();
+            const offers = await api(
+              route + '/rescheduling-offers?' + new URLSearchParams({ date: targetDay.value }),
+            );
+            if (offers.revision !== booking.revision)
+              throw Error('A reserva mudou. Atualize antes de remarcar.');
+            if (!offers.offers.length) {
+              results.append(element('p', 'Nenhuma nova oferta para a duração desta reserva.'));
+              return;
+            }
+            slot.replaceChildren(
+              element('option', 'Selecione a nova oferta', { value: '' }),
+              ...offers.offers.map((entry) =>
+                element('option', label(entry), { value: entry.startMs }),
+              ),
+            );
+            results.append(
+              form([field('Novo horário ofertado', slot)], 'Confirmar remarcação', async () => {
+                await submit('reschedule', { startMs: Number(slot.value) });
+                date.value = targetDay.value;
+                await loadDay('Reserva remarcada.');
+              }),
+            );
+          },
+        ),
+        results,
+      );
+    }
+    if (booking.actions.cancel) {
+      const reason = chooseOption(
+        {
+          patient_request: bookingReasons.patient_request,
+          clinic_request: bookingReasons.clinic_request,
+          scheduling_error: bookingReasons.scheduling_error,
+        },
+        'Selecione o motivo',
+      );
+      controls.append(
+        form([field('Motivo administrativo', reason)], 'Cancelar reserva', async () => {
+          await submit('cancel', { reason: reason.value });
+          await loadDay('Reserva cancelada.');
+        }),
+      );
+    }
+    if (booking.actions.recordAttendance) {
+      const outcome = chooseOption(
+        { completed: bookingStates.completed, no_show: bookingStates.no_show },
+        'Selecione a presença',
+      );
+      controls.append(
+        form([field('Presença após o horário', outcome)], 'Lançar presença', async () => {
+          await submit('attendance', { status: outcome.value });
+          await loadDay('Presença registrada.');
+        }),
+      );
+    }
+    if (booking.actions.correctAttendance) {
+      const correction = booking.status === 'completed' ? 'no_show' : 'completed';
+      const reason = chooseOption(
+        { attendance_record_error: bookingReasons.attendance_record_error },
+        'Selecione o motivo',
+      );
+      controls.append(
+        form(
+          [field('Motivo da correção para ' + bookingStates[correction], reason)],
+          'Corrigir presença',
+          async () => {
+            await submit('attendance', { status: correction, reason: reason.value });
+            await loadDay('Presença corrigida.');
+          },
+        ),
+      );
+    }
+    controls.append(
+      button('Consultar histórico', () =>
+        write(async () => {
+          const snapshot = await api(route);
+          eventContent.replaceChildren(
+            group('Revisões', snapshot.events, 'Sem alterações registradas.', (event) => {
+              const range =
+                event.action === 'rescheduled'
+                  ? ' · ' +
+                    label({ startMs: event.previousStartMs, endMs: event.previousEndMs }) +
+                    ' → ' +
+                    label(event)
+                  : '';
+              return element(
+                'li',
+                'Revisão ' +
+                  event.revision +
+                  ' · ' +
+                  bookingActions[event.action] +
+                  range +
+                  (event.reason ? ' · ' + bookingReasons[event.reason] : ''),
+              );
+            }),
+          );
+        }),
+      ),
+      eventContent,
+    );
+    return row;
+  }
+
   function revision() {
     return daily.professional.revision;
   }
@@ -335,6 +488,12 @@
         'agenda-offers',
       ),
       bookingForm(data, label),
+      group(
+        'Gerenciar reservas',
+        data.manageableBookings,
+        'Nenhuma reserva disponível para sua equipe nesta data.',
+        (booking) => manageBooking(booking, data, label),
+      ),
     );
     if (data.warnings.length)
       day.prepend(

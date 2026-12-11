@@ -87,6 +87,12 @@ test(
     assert.deepEqual(upgraded.slice(0, -1), journal);
     assert.equal(upgraded.at(-1).checksum, migrations.at(-1).checksum);
     assert.deepEqual(await migrationRunner.migrate(ddl, migrations), []);
+    const through010 = migrationRunner
+      .loadMigrations(path.join(databasePath, 'migrations'))
+      .filter(({ filename }) => filename <= '010_reservation_lifecycle.sql');
+    assert.deepEqual(await migrationRunner.migrate(ddl, through010), [
+      '010_reservation_lifecycle.sql',
+    ]);
 
     async function account(perfil) {
       const id = randomUUID(),

@@ -22,8 +22,7 @@ function canonicalId(value) {
   return id(typeof value === 'string' ? value.trim().toLowerCase() : value);
 }
 
-function validate(input) {
-  const { startMs, durationMinutes, confirmedPatient } = input ?? {};
+function validateBookingStart(startMs) {
   if (
     !Number.isSafeInteger(startMs) ||
     startMs < Date.UTC(1999, 0, 1) ||
@@ -31,6 +30,11 @@ function validate(input) {
     startMs % clock.minuteMs !== 0
   )
     throw fail('VALIDATION', 'Selecione um início válido da agenda.');
+}
+
+function validate(input) {
+  const { startMs, durationMinutes, confirmedPatient } = input ?? {};
+  validateBookingStart(startMs);
   if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 1440)
     throw fail('VALIDATION', 'Confirme a duração ofertada.');
   const common = {
@@ -95,8 +99,12 @@ function hashFor(input, identity) {
 async function priorBooking(conn, operationId, lock = false) {
   const [row] = await query(
     conn,
-    `SELECT id,operation_hash,created_by,service_id,professional_id,session_id,start_ms,end_ms,duration_minutes
-     FROM app_agenda_bookings WHERE operation_id=?${lock ? ' FOR UPDATE' : ''}`,
+    `SELECT b.id,b.operation_hash,b.created_by,b.service_id,b.professional_id,b.session_id,b.duration_minutes,
+            COALESCE(e.previous_start_ms,b.start_ms) AS start_ms,
+            COALESCE(e.previous_end_ms,b.end_ms) AS end_ms
+     FROM app_agenda_bookings b
+     LEFT JOIN app_agenda_booking_events e ON e.booking_id=b.id AND e.revision=2
+     WHERE b.operation_id=?${lock ? ' FOR UPDATE' : ''}`,
     [operationId],
   );
   return row;
@@ -116,15 +124,33 @@ function replay(row, hash, actor) {
     endMs: Number(row.end_ms),
     durationMinutes: row.duration_minutes,
     status: 'scheduled',
+    revision: 1,
   };
 }
 
-async function requireUnoccupied(conn, professionalId, interval) {
+async function requireUnoccupied(conn, professionalId, interval, excludeId = null) {
   const { startMs, endMs } = interval;
   if ((await activeBlocks(conn, professionalId, startMs, endMs)).length)
     throw fail('CONFLICT', 'O período foi bloqueado. Selecione outro horário.');
-  if ((await activeBookings(conn, professionalId, startMs, endMs)).length)
+  if ((await activeBookings(conn, professionalId, startMs, endMs, excludeId)).length)
     throw fail('CONFLICT', 'O período já foi reservado. Selecione outro horário.');
+}
+
+async function bookingWindows(conn, professionalId, date, zone) {
+  const hours = await weeklyHours(conn, professionalId);
+  return clock.windowsFor(date, hours, zone);
+}
+
+async function requireOfferedInterval(conn, professionalId, startMs, durationMinutes) {
+  if (startMs < Date.now()) throw fail('CONFLICT', 'O horário passou. Selecione outra oferta.');
+  const zone = await requireTimeZone(conn);
+  const date = clock.date(clock.dateAt(startMs, zone).toString());
+  const { windows } = await bookingWindows(conn, professionalId, date, zone);
+  const interval = offersFor(windows, [], durationMinutes).find(
+    (offer) => offer.startMs === startMs,
+  );
+  if (!interval) throw fail('CONFLICT', 'O horário não cabe no expediente vigente.');
+  return interval;
 }
 
 async function createBooking(db, actor, body) {
@@ -150,26 +176,22 @@ async function createBooking(db, actor, body) {
           throw fail('CONFLICT', 'Escolha uma solicitação aberta de primeira consulta ou retorno.');
         const [reserved] = await query(
           conn,
-          'SELECT id FROM app_agenda_bookings WHERE request_id=? FOR UPDATE',
+          'SELECT id FROM app_agenda_bookings WHERE request_id=? AND active_request_slot=1 FOR UPDATE',
           [identity.request.id],
         );
         if (reserved) throw fail('CONFLICT', 'Esta solicitação já tem uma reserva.');
       }
-      if (input.startMs < Date.now())
-        throw fail('CONFLICT', 'O horário passou. Selecione outra oferta.');
       const service = (await readServices(conn, input.professionalId)).find(
         ({ id }) => id === input.serviceId,
       );
       if (!service || input.durationMinutes !== service.durationMinutes)
         throw fail('CONFLICT', 'Serviço ou duração alterados. Consulte a oferta atualizada.');
-      const zone = await requireTimeZone(conn);
-      const date = clock.date(clock.dateAt(input.startMs, zone).toString());
-      const hours = await weeklyHours(conn, input.professionalId);
-      const { windows } = clock.windowsFor(date, hours, zone);
-      const interval = offersFor(windows, [], service.durationMinutes).find(
-        ({ startMs }) => startMs === input.startMs,
+      const interval = await requireOfferedInterval(
+        conn,
+        input.professionalId,
+        input.startMs,
+        service.durationMinutes,
       );
-      if (!interval) throw fail('CONFLICT', 'O horário não cabe no expediente vigente.');
       await requireUnoccupied(conn, input.professionalId, interval);
 
       const booking = randomUUID();
@@ -210,10 +232,17 @@ async function createBooking(db, actor, body) {
         serviceId: input.serviceId,
         ...interval,
         status: 'scheduled',
+        revision: 1,
       };
     },
     { readCommitted: true },
   );
 }
 
-module.exports = { createBooking };
+module.exports = {
+  createBooking,
+  validateBookingStart,
+  bookingWindows,
+  requireOfferedInterval,
+  requireUnoccupied,
+};

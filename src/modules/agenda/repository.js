@@ -88,13 +88,14 @@ async function activeBlocks(conn, professionalId, startMs, endMs) {
   }));
 }
 
-async function activeBookings(conn, professionalId, startMs, endMs) {
+async function activeBookings(conn, professionalId, startMs, endMs, excludeId = null) {
   const rows = await query(
     conn,
     `SELECT id,start_ms,end_ms FROM app_agenda_bookings
-     WHERE professional_id=? AND end_ms>? AND start_ms<?
+     WHERE professional_id=? AND status<>'cancelled' AND end_ms>? AND start_ms<?
+       ${excludeId ? 'AND id<>?' : ''}
      ORDER BY start_ms,id FOR UPDATE`,
-    [professionalId, startMs, endMs],
+    excludeId ? [professionalId, startMs, endMs, excludeId] : [professionalId, startMs, endMs],
   );
   return rows.map((row) => ({
     id: row.id,

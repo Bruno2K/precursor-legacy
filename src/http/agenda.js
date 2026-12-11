@@ -32,6 +32,30 @@ function mount(app, { auth, db }) {
     csrf,
     handle((actor, req) => agenda.createBooking(db, actor, req.body)),
   );
+  const booking = path + '/bookings/:bookingId';
+  app.get(
+    booking,
+    handle((actor, req) => agenda.readBooking(db, actor, req.params.bookingId)),
+  );
+  app.get(
+    booking + '/rescheduling-offers',
+    handle((actor, req) => agenda.reschedulingOffers(db, actor, req.params.bookingId, req.query)),
+  );
+  app.post(
+    booking + '/reschedule',
+    csrf,
+    handle((actor, req) => agenda.reschedule(db, actor, req.params.bookingId, req.body)),
+  );
+  app.post(
+    booking + '/cancel',
+    csrf,
+    handle((actor, req) => agenda.cancel(db, actor, req.params.bookingId, req.body)),
+  );
+  app.post(
+    booking + '/attendance',
+    csrf,
+    handle((actor, req) => agenda.recordAttendance(db, actor, req.params.bookingId, req.body)),
+  );
   app.get(
     path,
     handle((actor) => agenda.catalog(db, actor)),

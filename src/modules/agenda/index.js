@@ -25,6 +25,7 @@ const {
   activeBookings,
 } = require('./repository');
 const { createBooking } = require('./bookings');
+const lifecycle = require('./booking-lifecycle');
 
 function name(value) {
   const displayName = text(value, 100).trim();
@@ -275,6 +276,9 @@ async function day(db, actor, professionalId, input) {
         endMs,
         outsideHours: outsideHours({ startMs, endMs }),
       })),
+      manageableBookings: hasDay
+        ? await lifecycle.manageableBookings(conn, actor, professionalId, bounds)
+        : [],
       services,
       serviceId: service?.id ?? null,
       offers: service
@@ -297,6 +301,11 @@ module.exports = {
   replaceHours,
   createBlock,
   createBooking,
+  readBooking: lifecycle.readBooking,
+  reschedulingOffers: lifecycle.reschedulingOffers,
+  reschedule: lifecycle.reschedule,
+  cancel: lifecycle.cancel,
+  recordAttendance: lifecycle.recordAttendance,
   releaseBlock,
   day,
   lockProfessional,

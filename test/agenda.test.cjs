@@ -152,6 +152,10 @@ test(
     assert.equal(history.at(-1).checksum, through008.at(-1).checksum);
     assert.deepEqual(await runner.migrate(ddl, through008), []);
     assert.deepEqual(await runner.migrate(ddl, through009), ['009_native_reservations.sql']);
+    const through010 = runner
+      .loadMigrations(path.join(databaseDir, 'migrations'))
+      .filter(({ filename }) => filename <= '010_reservation_lifecycle.sql');
+    assert.deepEqual(await runner.migrate(ddl, through010), ['010_reservation_lifecycle.sql']);
 
     async function account(role) {
       const id = randomUUID();
