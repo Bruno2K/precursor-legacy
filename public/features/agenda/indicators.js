@@ -181,6 +181,12 @@
           ').',
       ),
     );
+    const activeFilters = ['ownerId', 'professionalId', 'serviceId']
+      .filter((key) => selection.has(key))
+      .map((key) => form.elements[key].selectedOptions[0]?.textContent)
+      .filter(Boolean);
+    if (activeFilters.length)
+      periodDisplay.append(el('p', 'Filtros aplicados: ' + activeFilters.join(' · ')));
     periodDisplay.hidden = false;
     const timing = (value) =>
       value === null ? 'sem observação' : number.format(value) + ' min úteis';
