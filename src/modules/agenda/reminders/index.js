@@ -1,11 +1,12 @@
 'use strict';
 const { Temporal } = require('@js-temporal/polyfill');
 const { query, transaction, withLock } = require('../../../platform/database');
-const { fail } = require('../../../platform/security');
+const { fail, mobile } = require('../../../platform/security');
 const { id, settings, lockProfessional } = require('../repository');
 const { minuteMs } = require('../clock');
 const { enqueueAgendaReminder, reminderEndpoint } = require('../../messaging').delivery;
 const policy = require('./policy');
+const responses = require('./responses');
 const { readPolicy, lockDestination, destinationState, template } = policy;
 
 const transactional = { readCommitted: true };
@@ -131,10 +132,10 @@ async function dispatchDecision(conn, job, now) {
   const [contact] = await query(conn, 'SELECT mobile FROM app_patient_contacts WHERE id=?', [
     scope.destination.contactId,
   ]);
-  return { mobile: contact.mobile };
+  return { mobile: contact.mobile, linkId: scope.destination.linkId };
 }
 
-async function simulateDispatch(conn, job, transport, decision, timeoutMs) {
+async function simulateDispatch(conn, job, transport, decision, timeoutMs, clinic, now) {
   if (transport.templateApproved !== true)
     return finish(conn, job.id, 'suppressed', 'TEMPLATE_NOT_APPROVED');
   if (transport.channelWindowOpen !== true)
@@ -166,8 +167,18 @@ async function simulateDispatch(conn, job, transport, decision, timeoutMs) {
     outcome?.state === 'accepted' &&
     typeof outcome.providerId === 'string' &&
     /^[A-Za-z0-9._:-]{1,512}$/.test(outcome.providerId)
-  )
+  ) {
+    if (clinic)
+      await responses.recordTarget(
+        conn,
+        job.id,
+        clinic,
+        outcome.providerId,
+        decision.linkId,
+        now(),
+      );
     return finish(conn, job.id, 'accepted', null, outcome.providerId);
+  }
   if (outcome?.state === 'rejected') return finish(conn, job.id, 'failed', 'TRANSPORT_REJECTED');
   return finish(conn, job.id, 'uncertain', 'TRANSPORT_OUTCOME_UNKNOWN');
 }
@@ -183,6 +194,7 @@ async function runSimulator(db, { transport, now = Date.now, timeoutMs = 5000 } 
     timeoutMs > 5000
   )
     throw fail('FORBIDDEN', 'Use um simulador local com envios externos desativados.');
+  const clinic = transport.clinicMobile == null ? null : mobile(transport.clinicMobile);
   return withLock(
     db,
     'lm:agenda-reminder-outbox',
@@ -226,7 +238,7 @@ async function runSimulator(db, { transport, now = Date.now, timeoutMs = 5000 } 
             if (decision.code) return finish(conn, job.id, 'suppressed', decision.code);
             // The booking, link/permission and pause remain locked through this bounded simulator call.
             // A deadlock or failed commit after invocation must leave a durable, non-retryable claim.
-            return simulateDispatch(conn, job, transport, decision, timeoutMs);
+            return simulateDispatch(conn, job, transport, decision, timeoutMs, clinic, now);
           },
           { ...transactional, retryDeadlocks: false },
         );
@@ -236,4 +248,8 @@ async function runSimulator(db, { transport, now = Date.now, timeoutMs = 5000 } 
   );
 }
 
-module.exports = { prepare, runSimulator, policy };
+function createResponseSimulator(db, { now } = {}) {
+  return responses.createResponseSimulator(db, { now, lockScope });
+}
+
+module.exports = { prepare, runSimulator, createResponseSimulator, policy };

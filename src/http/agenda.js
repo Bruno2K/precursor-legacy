@@ -52,6 +52,11 @@ function mount(app, { auth, db }) {
     handle((actor, req) => agenda.cancel(db, actor, req.params.bookingId, req.body)),
   );
   app.post(
+    booking + '/confirm',
+    csrf,
+    handle((actor, req) => agenda.confirmManually(db, actor, req.params.bookingId, req.body)),
+  );
+  app.post(
     booking + '/attendance',
     csrf,
     handle((actor, req) => agenda.recordAttendance(db, actor, req.params.bookingId, req.body)),

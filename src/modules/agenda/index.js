@@ -321,6 +321,7 @@ module.exports = {
   reschedule: lifecycle.reschedule,
   cancel: lifecycle.cancel,
   recordAttendance: lifecycle.recordAttendance,
+  confirmManually: lifecycle.confirmManually,
   releaseBlock,
   day,
   lockProfessional,
