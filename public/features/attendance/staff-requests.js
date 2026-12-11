@@ -160,6 +160,9 @@
   async function run(state, control, action) {
     if (state !== view || state.busy) return;
     state.busy = true;
+    const selection = state.contextChoice;
+    const returnToSelection = selection && document.activeElement === selection;
+    if (selection) selection.disabled = true;
     if (control) control.disabled = true;
     try {
       await action();
@@ -169,6 +172,13 @@
     } finally {
       state.busy = false;
       if (control) control.disabled = false;
+      if (selection) selection.disabled = false;
+      if (
+        returnToSelection &&
+        state === view &&
+        (document.activeElement === document.body || document.activeElement === dialog)
+      )
+        selection.focus();
     }
   }
 
@@ -492,7 +502,7 @@
       state.contextOptionIds.add(info.contextId);
       const option = node('option', patientLabel(info), { value: info.contextId });
       option.dataset.optionLabel = option.textContent;
-      option.dataset.optionRef = info.contextId;
+      option.dataset.optionRef = info.patientId;
       state.contextChoice.append(option);
     }
     disambiguate(state.contextChoice.querySelectorAll('[data-option-label]'));
@@ -610,7 +620,7 @@
     if (state.fromReview)
       controls.append(button('Voltar às pendências', () => openReview(), state));
     const body = node('div');
-    content.append(body, controls);
+    content.append(controls);
     run(state, null, async () => {
       const list = await api(state, state.requests);
       state.supervision = !!state.fromReview || list.closed;
@@ -652,7 +662,12 @@
         'Nenhuma solicitação registrada.',
       );
       if (!list.closed) setupIntake(state, body, !list.requests.length);
-      if (state.requestId) await examine(state, state.requestId, detail, !!settings.notice);
+      try {
+        if (state.requestId) await examine(state, state.requestId, detail);
+      } finally {
+        if (state === view) content.prepend(body);
+      }
+      if (settings.notice && state.requestId) detail.firstElementChild.focus();
       status.textContent = settings.notice || '';
     });
   }
