@@ -74,10 +74,11 @@ async function applyCorrelation(conn, value, now, lockScope) {
   const trusted = { booking, revision: Number(target.booking_revision) };
   if (Number(booking.revision) !== trusted.revision || booking.status !== 'scheduled')
     return { ...trusted, code: 'STALE_BOOKING' };
+  const currentTime = now();
   if (
     value.occurredMs < Number(target.accepted_ms) ||
-    value.occurredMs > now ||
-    now >= Number(booking.start_ms)
+    value.occurredMs > currentTime ||
+    currentTime >= Number(booking.start_ms)
   )
     return { ...trusted, code: 'RESPONSE_OUT_OF_ORDER' };
 
@@ -118,18 +119,18 @@ function createResponseSimulator(db, { now = Date.now, lockScope }) {
     return transaction(
       db,
       async (conn) => {
-        const read = async () =>
-          (
-            await query(
-              conn,
-              'SELECT id,disposition,code FROM app_agenda_reminder_responses WHERE event_key=?',
-              [key],
-            )
-          )[0];
+        const read = async () => {
+          const [row] = await query(
+            conn,
+            'SELECT id,disposition,code FROM app_agenda_reminder_responses WHERE event_key=?',
+            [key],
+          );
+          return row && { id: row.id, disposition: row.disposition, code: row.code };
+        };
         const seen = await read();
         if (seen) return seen;
 
-        const { booking, revision, code } = await applyCorrelation(conn, value, now(), lockScope);
+        const { booking, revision, code } = await applyCorrelation(conn, value, now, lockScope);
         const id = randomUUID();
         const disposition = code ? 'review_required' : 'action_required';
         await query(
@@ -153,4 +154,4 @@ function createResponseSimulator(db, { now = Date.now, lockScope }) {
   };
 }
 
-module.exports = { createResponseSimulator, recordTarget, confirm, channel };
+module.exports = { createResponseSimulator, recordTarget, confirm };

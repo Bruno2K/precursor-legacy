@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { randomUUID } = require('node:crypto');
+const { randomBytes, randomUUID } = require('node:crypto');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { setTimeout: pause } = require('node:timers/promises');
@@ -9,6 +9,7 @@ const path = require('node:path');
 const { readFile } = require('node:fs/promises');
 const mysql = require('mysql');
 const { query } = require('../src/platform/database');
+const { tokenHash } = require('../src/platform/security');
 const runner = require('../database/migration-runner');
 const { assertCompatible } = require('../database/preflight');
 const agenda = require('../src/modules/agenda');
@@ -39,7 +40,7 @@ test('Dispatcher de lembretes exige o simulador com envios externos desabilitado
 });
 
 test(
-  'PREC-301/302 em MariaDB: autorização por vínculo, revalidação e recuperação sem reenvio',
+  'PREC-301–303 em MariaDB: autorização, despacho recuperável e respostas por revisão',
   { skip: !port && 'Use uma base MariaDB vazia, local e descartável.', timeout: 30_000 },
   async (t) => {
     const db = mysql.createPool(fixtureConfig);
@@ -59,6 +60,7 @@ test(
     assert.deepEqual(await runner.migrate(ddl, migrations), [
       '011_agenda_reminder_policy.sql',
       '012_agenda_reminder_jobs.sql',
+      '013_agenda_reminder_responses.sql',
     ]);
     assert.deepEqual((await runner.history(ddl)).slice(0, initialLedger.length), initialLedger);
     assert.deepEqual(await runner.migrate(ddl, migrations), []);
@@ -92,7 +94,7 @@ test(
       operator.id,
       'Recepção fictícia',
     ]);
-    async function identity() {
+    async function identity({ contactId = contact, session = sessionId } = {}) {
       const patient = randomUUID();
       const link = randomUUID();
       const contextId = randomUUID();
@@ -105,15 +107,15 @@ test(
         db,
         `INSERT INTO app_patient_contact_links (id,patient_id,contact_id,relationship,scope,verified_by)
         VALUES (?,?,?,'representative','administrative_scheduling',?)`,
-        [link, patient, contact, supervisor.id],
+        [link, patient, contactId, supervisor.id],
       );
       await query(
         db,
         `INSERT INTO app_conversation_patient_contexts
         (id,session_id,patient_id,contact_link_id,created_patient,resolved_by) VALUES (?,?,?,?,1,?)`,
-        [contextId, sessionId, patient, link, supervisor.id],
+        [contextId, session, patient, link, supervisor.id],
       );
-      return { sessionId, contextId, patient, reviewed: true, origin: 'in_person' };
+      return { sessionId: session, contextId, patient, reviewed: true, origin: 'in_person' };
     }
     const a = await identity();
     const b = await identity();
@@ -361,5 +363,194 @@ test(
     assert.deepEqual(await state(alsoOpposed), ['suppressed', 'OPPOSED', null]);
     assert.equal(calls.length, 1);
     await assert.rejects(allow(a), { code: 'CONFLICT' });
+
+    const sender = '12025550101';
+    const clinic = '12025550102';
+    const responseContact = randomUUID();
+    const responseSession = randomUUID();
+    await query(db, 'INSERT INTO app_patient_contacts (id,mobile) VALUES (?,?)', [
+      responseContact,
+      sender,
+    ]);
+    await query(db, 'INSERT INTO tab_atendein (sessionid,mobile,fkto,fkname) VALUES (?,?,?,?)', [
+      responseSession,
+      sender,
+      operator.id,
+      'Recepção fictícia',
+    ]);
+    const person = await identity({ contactId: responseContact, session: responseSession });
+    await allow(person);
+    const appointment = await schedule(person);
+    const receive = agenda.reminders.createResponseSimulator(db, { now: () => due + 5000 });
+    const reply = {
+      eventId: 'synthetic-1',
+      clinicMobile: clinic,
+      channel: 'simulated',
+      senderMobile: sender,
+      reference: 'fake:' + appointment.id,
+      occurredMs: due + 100,
+      simulatedAuthenticity: true,
+      intent: 'confirm',
+    };
+    const early = await receive({ ...reply, eventId: 'early' });
+    assert.equal(early.code, 'REFERENCE_NOT_FOUND');
+    await run({ clinicMobile: clinic });
+    assert.deepEqual(await receive({ ...reply, eventId: 'early' }), early);
+    for (const [name, change, code] of [
+      ['before-acceptance', { occurredMs: due - 1 }, 'RESPONSE_OUT_OF_ORDER'],
+      ['future', { occurredMs: due + 5001 }, 'RESPONSE_OUT_OF_ORDER'],
+      ['clinic', { clinicMobile: phone }, 'REFERENCE_NOT_FOUND'],
+      ['channel', { channel: 'other' }, 'CHANNEL_MISMATCH'],
+      ['sender', { senderMobile: phone }, 'SENDER_MISMATCH'],
+      ['ref-required', { reference: null }, 'REFERENCE_REQUIRED'],
+    ]) {
+      const response = await receive({ ...reply, ...change, eventId: name });
+      assert.deepEqual([response.disposition, response.code], ['review_required', code]);
+    }
+    assert.equal(
+      (await receive({ ...reply, simulatedAuthenticity: false })).code,
+      'AUTHENTICITY_REQUIRED',
+    );
+    assert.equal(
+      (await agenda.readBooking(db, operator, appointment.booking)).confirmationStatus,
+      'pending',
+    );
+    for (const intent of ['cancel', 'reschedule']) {
+      const task = await receive({ ...reply, eventId: 'synthetic-' + intent, intent });
+      assert.equal(task.disposition, 'action_required');
+      assert.equal(
+        (await agenda.readBooking(db, operator, appointment.booking)).status,
+        'scheduled',
+      );
+    }
+    await query(db, 'INSERT INTO app_receipts (account,provider_id,ack) VALUES (?,?,3)', [
+      'simulated',
+      reply.reference,
+    ]);
+    assert.equal(
+      (await agenda.readBooking(db, operator, appointment.booking)).confirmationStatus,
+      'pending',
+    );
+
+    const deliveries = await Promise.all([receive(reply), receive(reply)]);
+    assert.deepEqual(deliveries[0], deliveries[1]);
+    assert.equal(deliveries[0].disposition, 'confirmed');
+    assert.equal(
+      (await receive({ ...reply, eventId: 'synthetic-reconfirm' })).disposition,
+      'already_confirmed',
+    );
+    assert.equal(
+      (await agenda.readBooking(db, operator, appointment.booking)).confirmationStatus,
+      'confirmed',
+    );
+    assert.equal((await state(appointment))[0], 'accepted');
+    assert.equal(
+      (
+        await agenda.reschedule(db, operator, appointment.booking, {
+          revision: 1,
+          startMs: start + 120 * 60_000,
+        })
+      ).revision,
+      2,
+    );
+    assert.equal((await receive({ ...reply, eventId: 'synthetic-stale' })).code, 'STALE_BOOKING');
+    assert.equal(
+      (await agenda.readBooking(db, operator, appointment.booking)).confirmationStatus,
+      'pending',
+    );
+
+    const secondBooking = await schedule(person);
+    await run({ clinicMobile: clinic });
+    const conflictingPatient = await identity({
+      contactId: responseContact,
+      session: responseSession,
+    });
+    const sharedResponse = { ...reply, reference: 'fake:' + secondBooking.id };
+    assert.equal((await receive({ ...sharedResponse, eventId: 'shared' })).code, 'SHARED_CONTACT');
+    await query(
+      db,
+      'UPDATE app_conversation_patient_contexts SET retired_at=CURRENT_TIMESTAMP WHERE id=?',
+      [person.contextId],
+    );
+    assert.equal(
+      (await receive({ ...sharedResponse, eventId: 'link-changed' })).code,
+      'LINK_CHANGED',
+    );
+    await allow(conflictingPatient);
+    const thirdBooking = await schedule(conflictingPatient);
+    await run({
+      clinicMobile: clinic,
+      send: () => ({ state: 'accepted', providerId: sharedResponse.reference }),
+    });
+    assert.equal(
+      (await receive({ ...sharedResponse, eventId: 'two-appointments' })).code,
+      'AMBIGUOUS_REFERENCE',
+    );
+    assert.equal(
+      (await agenda.readBooking(db, operator, thirdBooking.booking)).confirmationStatus,
+      'pending',
+    );
+
+    async function session(actor) {
+      const token = randomBytes(32).toString('hex');
+      await query(
+        db,
+        "INSERT INTO tab_usuarios (id,nome,usuario,senha,perfil) VALUES (?,'Equipe fictícia',?,'fixture',3)",
+        [actor.id, actor.id.slice(0, 16)],
+      );
+      await query(
+        db,
+        'INSERT INTO app_sessions (token_hash,user_id,expires_at) VALUES (?,?,DATE_ADD(UTC_TIMESTAMP(), INTERVAL 1 HOUR))',
+        [tokenHash(token), actor.id],
+      );
+      return 'lm_session=' + token;
+    }
+    const authorized = await session(operator);
+    const unauthorized = await session({ id: randomUUID() });
+    const runtime = require('../app').createRuntime({ database: db });
+    t.after(() => runtime.stop());
+    await new Promise((resolve) => runtime.server.listen(0, '127.0.0.1', resolve));
+    const origin = 'http://127.0.0.1:' + runtime.server.address().port;
+    const origins = process.env.ALLOWED_ORIGINS;
+    process.env.ALLOWED_ORIGINS = origin;
+    t.after(() => {
+      if (origins === undefined) delete process.env.ALLOWED_ORIGINS;
+      else process.env.ALLOWED_ORIGINS = origins;
+    });
+    function manual(cookie, options = {}) {
+      return fetch(origin + '/api/agenda/bookings/' + thirdBooking.booking + '/confirm', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: options.origin ?? origin,
+          ...(cookie ? { Cookie: cookie } : {}),
+        },
+        body: JSON.stringify({ revision: options.revision ?? 1, reviewed: true }),
+      });
+    }
+    assert.equal((await manual()).status, 401);
+    assert.equal((await manual(unauthorized)).status, 403);
+    assert.equal((await manual(authorized, { origin: 'http://127.0.0.1:1' })).status, 403);
+    assert.equal((await manual(authorized, { revision: 2 })).status, 409);
+    assert.equal((await manual(authorized)).status, 200);
+    assert.equal((await manual(authorized)).status, 200);
+    const confirmed = await agenda.readBooking(db, operator, thirdBooking.booking);
+    assert.equal(confirmed.confirmationStatus, 'confirmed');
+    assert.equal(confirmed.status, 'scheduled');
+    const counts = await query(
+      db,
+      'SELECT COUNT(*) AS total FROM app_agenda_booking_confirmations WHERE booking_id IN (?,?)',
+      [appointment.booking, thirdBooking.booking],
+    );
+    assert.equal(counts[0].total, 2);
+    const audits = await query(
+      db,
+      "SELECT actor_id FROM app_audit WHERE resource_id=? AND action='agenda.booking_confirmed_manually'",
+      [thirdBooking.booking],
+    );
+    assert.deepEqual(
+      audits.map((row) => row.actor_id),
+      [operator.id],
+    );
   },
 );

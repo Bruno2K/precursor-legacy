@@ -94,6 +94,11 @@ test(
       '010_reservation_lifecycle.sql',
     ]);
 
+    await migrationRunner.migrate(
+      ddl,
+      migrationRunner.loadMigrations(path.join(databasePath, 'migrations')),
+    );
+
     async function account(perfil) {
       const id = randomUUID(),
         token = randomBytes(32).toString('hex');

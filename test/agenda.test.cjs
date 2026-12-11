@@ -157,6 +157,8 @@ test(
       .filter(({ filename }) => filename <= '010_reservation_lifecycle.sql');
     assert.deepEqual(await runner.migrate(ddl, through010), ['010_reservation_lifecycle.sql']);
 
+    await runner.migrate(ddl, runner.loadMigrations(path.join(databaseDir, 'migrations')));
+
     async function account(role) {
       const id = randomUUID();
       const token = randomBytes(32).toString('hex');
