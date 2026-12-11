@@ -1,0 +1,447 @@
+(function () {
+  'use strict';
+  const byId = (id) => document.getElementById('agenda-' + id);
+  const status = byId('status'),
+    setup = byId('setup'),
+    calendar = byId('calendar');
+  const professional = byId('professional'),
+    service = byId('service'),
+    date = byId('date');
+  const filters = byId('filters'),
+    day = byId('day'),
+    configuration = byId('configuration');
+  const weekdays = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+  const url = '/api/agenda';
+  let catalog,
+    daily,
+    loadedProfessional,
+    loading = 0,
+    saving = false;
+  const settingsPath = () => `${url}/professionals/${encodeURIComponent(loadedProfessional)}`;
+
+  function element(tag, label, properties = {}) {
+    const item = document.createElement(tag);
+    if (label) item.textContent = label;
+    return Object.assign(item, properties);
+  }
+
+  function field(label, control) {
+    const item = element('label', label);
+    item.append(control);
+    return item;
+  }
+
+  function button(text, handler) {
+    const item = element('button', text, {
+      type: handler ? 'button' : 'submit',
+      className: 'op-button',
+    });
+    if (handler) item.addEventListener('click', handler);
+    return item;
+  }
+
+  function form(fields, actionLabel, commit) {
+    const item = element('form', '', { className: 'lm-agenda-fields' });
+    item.append(...fields, button(actionLabel));
+    item.addEventListener('submit', (event) => {
+      event.preventDefault();
+      write(commit);
+    });
+    return item;
+  }
+
+  function details(label, key, parent) {
+    const item = element('details');
+    item.dataset.section = key;
+    item.append(element('summary', label));
+    parent.append(item);
+    return item;
+  }
+
+  async function api(path, payload, method = 'POST') {
+    const response = await fetch(path, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      ...(payload === undefined
+        ? {}
+        : {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          }),
+    });
+    if (response.status === 401) {
+      location.assign('/atendente/');
+      throw Error('Entre novamente para consultar a agenda.');
+    }
+    const body = await response.json();
+    if (!response.ok) throw Error(body.message || 'A agenda está indisponível.');
+    return body;
+  }
+
+  function setBusy(value) {
+    const containers = [setup, calendar, configuration];
+    containers.forEach((container) => {
+      for (const control of container.querySelectorAll('button,input,select'))
+        control.disabled = value;
+    });
+  }
+
+  async function write(commit) {
+    if (saving) return;
+    saving = true;
+    setBusy(true);
+    try {
+      await commit();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      saving = false;
+      setBusy(false);
+    }
+  }
+
+  function options(select, items, selected, empty) {
+    select.replaceChildren(
+      ...items.map(({ id, displayName }) => element('option', displayName, { value: id })),
+    );
+    if (!items.length) select.append(element('option', empty, { value: '' }));
+    if (items.some((item) => item.id === selected)) select.value = selected;
+  }
+
+  function renderSetup() {
+    setup.replaceChildren();
+    setup.hidden = !catalog.canConfigure;
+    if (setup.hidden) return;
+    const pane = details('Configurar agenda da clínica', 'setup', setup);
+    pane.open = !catalog.professionals.length;
+    if (!catalog.professionals.length) {
+      const zone = element('input', '', {
+        required: true,
+        maxLength: 64,
+        value: catalog.timeZone || '',
+        placeholder: 'America/Sao_Paulo',
+        autocomplete: 'off',
+      });
+      pane.append(
+        form([field('Fuso da clínica', zone)], 'Salvar fuso', async () => {
+          await api(url + '/time-zone', { timeZone: zone.value.trim() }, 'PUT');
+          await loadCatalog('Fuso da clínica salvo.');
+        }),
+      );
+    } else {
+      pane.append(element('p', 'Fuso da clínica: ' + catalog.timeZone));
+    }
+    if (!catalog.timeZone) return;
+    const name = element('input', '', { required: true, maxLength: 100 });
+    pane.append(
+      form([field('Nome do profissional', name)], 'Cadastrar profissional', async () => {
+        const result = await api(url + '/professionals', { displayName: name.value });
+        await loadCatalog('Profissional cadastrado.', result.id);
+      }),
+    );
+  }
+
+  async function loadCatalog(notice = '', selected) {
+    catalog = await api(url);
+    const prior = selected ?? professional.value;
+    options(professional, catalog.professionals, prior, 'Nenhum profissional');
+    date.value ||= catalog.date;
+    calendar.hidden = !catalog.professionals.length;
+    renderSetup();
+    if (!calendar.hidden) {
+      if (prior !== professional.value) service.value = '';
+      await loadDay(notice);
+    } else
+      status.textContent =
+        notice ||
+        (catalog.timeZone
+          ? 'Nenhum profissional cadastrado.'
+          : 'Agenda aguardando configuração do fuso.');
+  }
+
+  function formatRange(zone) {
+    const format = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: zone,
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZoneName: 'shortOffset',
+    });
+    return ({ startMs, endMs }) => format.format(startMs) + ' – ' + format.format(endMs);
+  }
+
+  function group(title, entries, empty, makeItem, className = '') {
+    const section = element('section');
+    section.append(element('h3', title));
+    if (!entries.length) section.append(element('p', empty));
+    else {
+      const list = element('ul', '', { className });
+      for (const entry of entries) list.append(makeItem(entry));
+      section.append(list);
+    }
+    return section;
+  }
+
+  function revision() {
+    return daily.professional.revision;
+  }
+
+  function renderDay(data) {
+    const label = formatRange(data.timeZone);
+    options(
+      service,
+      data.services.map((item) => ({
+        ...item,
+        displayName: item.displayName + ' · ' + item.durationMinutes + ' min',
+      })),
+      data.serviceId,
+      'Nenhum serviço',
+    );
+    day.replaceChildren(
+      element(
+        'p',
+        data.date.split('-').reverse().join('/') + ' · Fuso da clínica: ' + data.timeZone,
+      ),
+      group('Expediente', data.windows, 'Sem expediente nesta data.', (item) =>
+        element('li', label(item)),
+      ),
+      group('Bloqueios', data.blocks, 'Sem bloqueios nesta data.', (block) => {
+        const item = element(
+          'li',
+          label(block) + (block.outsideHours ? ' · fora do expediente' : ''),
+        );
+        if (catalog.canConfigure)
+          item.append(
+            ' ',
+            button('Liberar bloqueio', () =>
+              write(async () => {
+                await api(settingsPath() + '/blocks/' + block.id + '/release', {
+                  revision: revision(),
+                });
+                await loadDay('Bloqueio liberado.');
+              }),
+            ),
+          );
+        return item;
+      }),
+      group(
+        'Horários disponíveis',
+        data.offers,
+        data.serviceId
+          ? 'Sem horário disponível para o serviço.'
+          : 'Cadastre um serviço para consultar horários.',
+        (item) => element('li', label(item)),
+        'agenda-offers',
+      ),
+    );
+    if (data.warnings.length)
+      day.prepend(
+        element(
+          'p',
+          data.warnings.includes('DATA_INEXISTENTE_NO_FUSO')
+            ? 'Esta data não existe no fuso configurado.'
+            : 'Parte do expediente foi omitida porque o horário muda no fuso da clínica.',
+        ),
+      );
+  }
+
+  function hoursLabel(value) {
+    return [Math.floor(value / 60), value % 60]
+      .map((part) => String(part).padStart(2, '0'))
+      .join(':');
+  }
+
+  function minute(value) {
+    if (value === '24:00') return 1440;
+    const match = /^([01][0-9]|2[0-3]):([0-5][0-9])$/.exec(value);
+    if (!match)
+      throw Error('Informe horas no formato HH:mm. Use 24:00 somente para encerrar o dia.');
+    return Number(match[1]) * 60 + Number(match[2]);
+  }
+
+  function renderHours(pane, periods) {
+    const rows = element('div');
+    function row(period) {
+      const rowItem = element('div', '', {
+        className: 'lm-agenda-fields',
+        role: 'group',
+        ariaLabel: 'Faixa semanal',
+      });
+      const weekday = element('select', '', { name: 'weekday' });
+      weekday.append(
+        ...weekdays.map((label, index) => element('option', label, { value: index + 1 })),
+      );
+      weekday.value = period.weekday;
+      const from = element('input', '', {
+        required: true,
+        name: 'from',
+        value: hoursLabel(period.startMinute),
+        maxLength: 5,
+        size: 6,
+      });
+      const to = element('input', '', {
+        required: true,
+        name: 'to',
+        value: hoursLabel(period.endMinute),
+        maxLength: 5,
+        size: 6,
+      });
+      rowItem.append(
+        field('Dia', weekday),
+        field('Início (HH:mm)', from),
+        field('Fim (HH:mm)', to),
+        button('Retirar faixa', () => rowItem.remove()),
+      );
+      rows.append(rowItem);
+    }
+    for (const period of periods) row(period);
+    const add = button('Adicionar faixa', () =>
+      row({ weekday: 1, startMinute: 540, endMinute: 1020 }),
+    );
+    const editor = form([rows, add], 'Salvar expediente', async () => {
+      const hours = Array.from(rows.children, (item) => ({
+        weekday: Number(item.querySelector('[name="weekday"]').value),
+        startMinute: minute(item.querySelector('[name="from"]').value),
+        endMinute: minute(item.querySelector('[name="to"]').value),
+      }));
+      const result = await api(settingsPath() + '/hours', { revision: revision(), hours }, 'PUT');
+      await loadDay('Expediente atualizado.', result.conflicts);
+    });
+    pane.append(editor);
+  }
+
+  function serviceForm(pane, selected) {
+    const name = element('input', '', {
+      required: true,
+      maxLength: 100,
+      value: selected?.displayName ?? '',
+    });
+    const duration = element('input', '', {
+      type: 'number',
+      required: true,
+      min: 1,
+      max: 1440,
+      value: selected?.durationMinutes ?? '',
+    });
+    pane.append(
+      form(
+        [field('Serviço', name), field('Duração em minutos', duration)],
+        selected ? 'Salvar serviço' : 'Cadastrar serviço',
+        async () => {
+          await api(
+            settingsPath() + '/services' + (selected ? '/' + selected.id : ''),
+            {
+              displayName: name.value,
+              durationMinutes: Number(duration.value),
+              revision: revision(),
+            },
+            selected ? 'PUT' : 'POST',
+          );
+          await loadDay('Serviço salvo.');
+        },
+      ),
+    );
+  }
+
+  function renderConfiguration(data, expanded) {
+    configuration.hidden = false;
+    configuration.replaceChildren(element('h3', 'Configuração do profissional'));
+    const profile = details('Nome do profissional', 'profile', configuration);
+    const name = element('input', '', {
+      required: true,
+      maxLength: 100,
+      value: data.professional.displayName,
+    });
+    profile.append(
+      form([field('Nome do profissional', name)], 'Salvar profissional', async () => {
+        await api(settingsPath(), { displayName: name.value, revision: revision() }, 'PUT');
+        await loadCatalog('Profissional atualizado.');
+      }),
+    );
+    const services = details('Serviços e duração', 'services', configuration);
+    for (const item of data.services) serviceForm(services, item);
+    serviceForm(services, null);
+    renderHours(details('Expediente semanal', 'hours', configuration), data.hours);
+    const blocks = details('Criar bloqueio', 'blocks', configuration);
+    const start = element('input', '', {
+      type: 'datetime-local',
+      required: true,
+      value: daily.date + 'T09:00',
+    });
+    const end = element('input', '', {
+      type: 'datetime-local',
+      required: true,
+      value: daily.date + 'T09:30',
+    });
+    blocks.append(
+      form(
+        [field('Início no fuso da clínica', start), field('Fim no fuso da clínica', end)],
+        'Bloquear período',
+        async () => {
+          await api(settingsPath() + '/blocks', {
+            revision: revision(),
+            startLocal: start.value,
+            endLocal: end.value,
+          });
+          await loadDay('Período bloqueado.');
+        },
+      ),
+    );
+    for (const item of configuration.querySelectorAll('details'))
+      item.open = expanded.has(item.dataset.section);
+  }
+
+  async function loadDay(notice = '', conflicts = []) {
+    const turn = ++loading;
+    const selected = professional.value;
+    const expanded = new Set(
+      Array.from(configuration.querySelectorAll('details[open]'), (item) => item.dataset.section),
+    );
+    configuration.hidden = true;
+    const path = `${url}/professionals/${encodeURIComponent(selected)}`;
+    const input = new URLSearchParams({ date: date.value });
+    if (service.value && loadedProfessional === selected) input.set('serviceId', service.value);
+    const data = await api(path + '/day?' + input);
+    if (turn !== loading) return;
+    daily = data;
+    loadedProfessional = selected;
+    renderDay(data);
+    if (conflicts.length) {
+      const format = formatRange(data.timeZone);
+      day.prepend(
+        group('Bloqueios afetados pela mudança de expediente', conflicts, '', (item) =>
+          element('li', format(item) + ' · bloqueio mantido'),
+        ),
+      );
+    }
+    if (catalog.canConfigure) {
+      const config = await api(path + '/configuration');
+      if (turn !== loading) return;
+      if (config.professional.revision === data.professional.revision)
+        renderConfiguration(config, expanded);
+      else notice = 'A agenda mudou durante a consulta. Atualize para editar a revisão vigente.';
+    }
+    status.textContent = notice;
+  }
+
+  function refresh() {
+    write(loadDay);
+  }
+
+  filters.addEventListener('submit', (event) => {
+    event.preventDefault();
+    refresh();
+  });
+  professional.addEventListener('change', refresh);
+  service.addEventListener('change', refresh);
+  date.addEventListener('change', () => {
+    if (date.checkValidity()) refresh();
+  });
+  window.LMHeader.mount(document.querySelector('.op-topbar'), { title: 'Agenda' });
+  window.LMSidebar.mount(document.getElementById('sidebar'), 'operator');
+  document.getElementById('buttonLogout').addEventListener('click', () => window.LMLogout());
+  write(loadCatalog);
+})();

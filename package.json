@@ -32,6 +32,7 @@
   "author": "Edson da Silva",
   "license": "ISC",
   "dependencies": {
+    "@js-temporal/polyfill": "0.5.1",
     "@popperjs/core": "2.11.8",
     "@whiskeysockets/baileys": "7.0.0-rc14",
     "bootstrap": "5.3.8",
