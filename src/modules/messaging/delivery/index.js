@@ -322,11 +322,14 @@ async function enqueue(db, options, clientId) {
         (key) => process.env[key] && process.env[key] === options.url,
       );
   if (!endpoint) throw fail('VALIDATION', 'Provedor não configurado');
+  return enqueuePayload(db, endpoint, options.body, clientId);
+}
+async function enqueuePayload(db, endpoint, payload, clientId) {
   const id = crypto.randomUUID();
   const key = clientId ? String(clientId) : id;
   if (key.length > 100) throw fail('VALIDATION');
   // No token/Authorization header is persisted.
-  const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body;
+  const body = typeof payload === 'string' ? JSON.parse(payload) : payload;
   const hash = crypto
     .createHash('sha256')
     .update(JSON.stringify([endpoint, body]))
@@ -339,6 +342,15 @@ async function enqueue(db, options, clientId) {
   const [row] = await query(db, 'SELECT id,payload_hash FROM app_outbox WHERE client_key=?', [key]);
   if (row.payload_hash !== hash) throw fail('CONFLICT', 'Identificador de mensagem já utilizado');
   return { status: 200, queued: true, body: JSON.stringify([{ message_id: row.id }]) };
+}
+const reminderEndpoint = 'AGENDA_REMINDER';
+function enqueueAgendaReminder(db, bookingId, revision) {
+  return enqueuePayload(
+    db,
+    reminderEndpoint,
+    { bookingId, revision },
+    'agenda:' + bookingId + ':' + revision + ':reminder',
+  );
 }
 async function deliverOutbox(
   db,
@@ -423,7 +435,8 @@ async function deliverOutbox(
       // Reconcile logs inserted after provider acceptance and receipts that arrived first.
       await query(
         db,
-        "UPDATE tab_logs l JOIN app_outbox o ON l.serialized=o.id SET l.serialized=o.provider_id WHERE o.state='accepted' AND o.provider_id IS NOT NULL",
+        "UPDATE tab_logs l JOIN app_outbox o ON l.serialized=o.id SET l.serialized=o.provider_id WHERE o.state='accepted' AND o.provider_id IS NOT NULL AND o.endpoint<>?",
+        [reminderEndpoint],
       );
       await query(
         db,
@@ -441,5 +454,7 @@ module.exports = {
   applyInbox,
   processIncoming,
   enqueue,
+  enqueueAgendaReminder,
+  reminderEndpoint,
   deliverOutbox,
 };

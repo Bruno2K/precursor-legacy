@@ -85,6 +85,8 @@ test(
     assert.equal(migrated.at(-1).checksum, migrations.at(-1).checksum);
     assert.deepEqual(await runner.migrate(ddl, migrations), []);
 
+    await runner.migrate(ddl, runner.loadMigrations(path.join(location, 'migrations')));
+
     async function account(perfil) {
       const id = randomUUID(),
         token = randomBytes(32).toString('hex');

@@ -20,6 +20,7 @@ const {
 } = require('./bookings');
 const { offersFor } = require('./availability');
 const clock = require('./clock');
+const { confirm } = require('./reminders/responses');
 
 const administrativeReasons = ['patient_request', 'clinic_request', 'scheduling_error'];
 const attendance = ['completed', 'no_show'];
@@ -73,15 +74,16 @@ async function bookingScope(conn, actor, booking, verifyContext) {
     if (!conversation) throw fail('FORBIDDEN');
   }
   if (verifyContext && !(await lockVerifiedContext(conn, conversation, booking.context_id)))
-    throw fail('CONFLICT', 'Confirme o vínculo vigente do paciente antes de remarcar.');
+    throw fail('CONFLICT', 'Confirme o vínculo vigente do paciente.');
 }
 
 async function manageableBookings(conn, actor, professionalId, { startMs, endMs }) {
   const supervisor = isSupervisor(actor);
   const rows = await query(
     conn,
-    `SELECT b.id,b.professional_id,b.service_id,b.revision,b.status,b.start_ms,b.end_ms,b.duration_minutes
+    `SELECT b.id,b.professional_id,b.service_id,b.revision,b.status,b.start_ms,b.end_ms,b.duration_minutes,c.booking_id IS NOT NULL AS confirmed
      FROM app_agenda_bookings b
+     LEFT JOIN app_agenda_booking_confirmations c ON c.booking_id=b.id AND c.booking_revision=b.revision
      LEFT JOIN tab_atendein a ON a.sessionid=b.session_id
      LEFT JOIN tab_encerrain h ON h.sessionid=b.session_id
      WHERE b.professional_id=? AND b.end_ms>? AND b.start_ms<? AND
@@ -91,7 +93,10 @@ async function manageableBookings(conn, actor, professionalId, { startMs, endMs 
      ORDER BY b.start_ms,b.id`,
     [professionalId, startMs, endMs, actor.id, supervisor, actor.id, supervisor, supervisor],
   );
-  return rows.map((row) => projection(row, actor));
+  return rows.map((row) => ({
+    ...projection(row, actor),
+    confirmationStatus: row.confirmed ? 'confirmed' : 'pending',
+  }));
 }
 
 async function withScopedBooking(db, actor, bookingId, verifyContext, action) {
@@ -120,7 +125,16 @@ async function readBooking(db, actor, bookingId) {
        FROM app_agenda_booking_events WHERE booking_id=? ORDER BY revision`,
       [current.id],
     );
-    return { ...projection(current, actor), events };
+    const [confirmed] = await query(
+      conn,
+      'SELECT 1 FROM app_agenda_booking_confirmations WHERE booking_id=? AND booking_revision=?',
+      [current.id, current.revision],
+    );
+    return {
+      ...projection(current, actor),
+      confirmationStatus: confirmed ? 'confirmed' : 'pending',
+      events,
+    };
   });
 }
 
@@ -275,7 +289,23 @@ async function recordAttendance(db, actor, bookingId, input) {
   });
 }
 
+async function confirmManually(db, actor, bookingId, input) {
+  requireRevision(input?.revision);
+  if (input.reviewed !== true)
+    throw fail('VALIDATION', 'Confirme a revisão de identidade e autoridade.');
+  return withScopedBooking(db, actor, bookingId, true, async (conn, row) => {
+    checkCurrent(row, input.revision);
+    if (row.status !== 'scheduled' || Number(row.start_ms) <= Date.now())
+      throw fail('CONFLICT', 'A reserva não está disponível para confirmação.');
+    if (await confirm(conn, row, { actorId: actor.id }))
+      await audit(conn, actor, 'agenda.booking_confirmed_manually', row.id);
+    return { id: row.id, revision: row.revision, confirmationStatus: 'confirmed' };
+  });
+}
+
 module.exports = {
+  withScopedBooking,
+  confirmManually,
   manageableBookings,
   readBooking,
   reschedulingOffers,

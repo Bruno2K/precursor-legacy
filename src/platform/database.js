@@ -9,7 +9,12 @@ function connection(pool) {
     pool.getConnection((err, conn) => (err ? reject(err) : resolve(conn))),
   );
 }
-async function transaction(pool, fn, { readCommitted = false } = {}, attempt = 0) {
+async function transaction(
+  pool,
+  fn,
+  { readCommitted = false, retryDeadlocks = true } = {},
+  attempt = 0,
+) {
   const conn = await connection(pool);
   let released = false;
   try {
@@ -22,11 +27,11 @@ async function transaction(pool, fn, { readCommitted = false } = {}, attempt = 0
     return result;
   } catch (err) {
     await new Promise((resolve) => conn.rollback(resolve));
-    if (err.code === 'ER_LOCK_DEADLOCK' && attempt < 2) {
+    if (retryDeadlocks && err.code === 'ER_LOCK_DEADLOCK' && attempt < 2) {
       conn.release();
       released = true;
       await new Promise((resolve) => setTimeout(resolve, 25 + Math.floor(Math.random() * 50)));
-      return transaction(pool, fn, { readCommitted }, attempt + 1);
+      return transaction(pool, fn, { readCommitted, retryDeadlocks }, attempt + 1);
     }
     throw err;
   } finally {
