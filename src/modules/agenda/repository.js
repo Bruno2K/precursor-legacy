@@ -24,6 +24,33 @@ function audit(conn, actor, action, resource) {
   ]);
 }
 
+function capacityConflict(professionalId, kind, message) {
+  return Object.assign(fail('CONFLICT', message), {
+    agendaCapacity: { professionalId, kind },
+  });
+}
+
+async function trackCapacityConflict(db, actor, work) {
+  try {
+    return await work;
+  } catch (error) {
+    const capacity = error.agendaCapacity;
+    if (capacity) {
+      try {
+        await audit(
+          db,
+          actor,
+          'agenda.capacity_conflict_' + capacity.kind,
+          capacity.professionalId,
+        );
+      } catch (_) {
+        console.error(JSON.stringify({ event: 'agenda.capacity_conflict_audit_failed' }));
+      }
+    }
+    throw error;
+  }
+}
+
 async function settings(conn, lock = false) {
   const [row] = await query(
     conn,
@@ -108,6 +135,8 @@ module.exports = {
   authorize,
   id,
   audit,
+  capacityConflict,
+  trackCapacityConflict,
   settings,
   requireTimeZone,
   professionalView,

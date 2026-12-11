@@ -15,6 +15,8 @@ const {
   authorize,
   id,
   audit,
+  capacityConflict,
+  trackCapacityConflict,
   settings,
   requireTimeZone,
   professionalView,
@@ -195,27 +197,39 @@ async function replaceHours(db, actor, professionalId, input) {
 
 async function createBlock(db, actor, professionalId, input) {
   authorize(actor, true);
-  return transaction(db, async (conn) => {
-    const professional = await lockProfessional(conn, professionalId);
-    expectedRevision(professional, input?.revision);
-    const zone = await requireTimeZone(conn);
-    const startMs = clock.blockInstant(input.startLocal, zone);
-    const endMs = clock.blockInstant(input.endLocal, zone);
-    if (endMs <= startMs || endMs - startMs > 366 * clock.dayMs)
-      throw fail('VALIDATION', 'O bloqueio deve ter fim posterior e duração de até 366 dias.');
-    if ((await activeBlocks(conn, professionalId, startMs, endMs)).length)
-      throw fail('CONFLICT', 'O período coincide com um bloqueio vigente.');
-    if ((await activeBookings(conn, professionalId, startMs, endMs)).length)
-      throw fail('CONFLICT', 'O período coincide com uma reserva existente.');
-    const block = randomUUID();
-    await query(
-      conn,
-      'INSERT INTO app_agenda_blocks (id,professional_id,start_ms,end_ms) VALUES (?,?,?,?)',
-      [block, professionalId, startMs, endMs],
-    );
-    const revision = await revise(conn, actor, professional, 'agenda.block_created', block);
-    return { id: block, startMs, endMs, revision };
-  });
+  return trackCapacityConflict(
+    db,
+    actor,
+    transaction(db, async (conn) => {
+      const professional = await lockProfessional(conn, professionalId);
+      expectedRevision(professional, input?.revision);
+      const zone = await requireTimeZone(conn);
+      const startMs = clock.blockInstant(input.startLocal, zone);
+      const endMs = clock.blockInstant(input.endLocal, zone);
+      if (endMs <= startMs || endMs - startMs > 366 * clock.dayMs)
+        throw fail('VALIDATION', 'O bloqueio deve ter fim posterior e duração de até 366 dias.');
+      if ((await activeBlocks(conn, professionalId, startMs, endMs)).length)
+        throw capacityConflict(
+          professionalId,
+          'blocked',
+          'O período coincide com um bloqueio vigente.',
+        );
+      if ((await activeBookings(conn, professionalId, startMs, endMs)).length)
+        throw capacityConflict(
+          professionalId,
+          'reserved',
+          'O período coincide com uma reserva existente.',
+        );
+      const block = randomUUID();
+      await query(
+        conn,
+        'INSERT INTO app_agenda_blocks (id,professional_id,start_ms,end_ms) VALUES (?,?,?,?)',
+        [block, professionalId, startMs, endMs],
+      );
+      const revision = await revise(conn, actor, professional, 'agenda.block_created', block);
+      return { id: block, startMs, endMs, revision };
+    }),
+  );
 }
 
 async function releaseBlock(db, actor, professionalId, blockId, input) {

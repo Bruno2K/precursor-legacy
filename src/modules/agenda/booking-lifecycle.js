@@ -6,6 +6,7 @@ const {
   authorize,
   id,
   audit,
+  trackCapacityConflict,
   lockProfessional,
   requireTimeZone,
   activeBlocks,
@@ -205,20 +206,24 @@ async function writeEvent(conn, actor, row, { action, status, interval, reason }
 async function reschedule(db, actor, bookingId, input) {
   requireRevision(input?.revision);
   validateBookingStart(input?.startMs);
-  return withScopedBooking(db, actor, bookingId, true, async (conn, row) => {
-    checkCurrent(row, input.revision);
-    checkRescheduling(row);
-    if (Number(row.start_ms) === input.startMs)
-      throw fail('VALIDATION', 'Escolha um novo horário.');
-    const interval = await requireOfferedInterval(
-      conn,
-      row.professional_id,
-      input.startMs,
-      row.duration_minutes,
-    );
-    await requireUnoccupied(conn, row.professional_id, interval, row.id);
-    return writeEvent(conn, actor, row, { action: 'rescheduled', status: 'scheduled', interval });
-  });
+  return trackCapacityConflict(
+    db,
+    actor,
+    withScopedBooking(db, actor, bookingId, true, async (conn, row) => {
+      checkCurrent(row, input.revision);
+      checkRescheduling(row);
+      if (Number(row.start_ms) === input.startMs)
+        throw fail('VALIDATION', 'Escolha um novo horário.');
+      const interval = await requireOfferedInterval(
+        conn,
+        row.professional_id,
+        input.startMs,
+        row.duration_minutes,
+      );
+      await requireUnoccupied(conn, row.professional_id, interval, row.id);
+      return writeEvent(conn, actor, row, { action: 'rescheduled', status: 'scheduled', interval });
+    }),
+  );
 }
 
 async function cancel(db, actor, bookingId, input) {

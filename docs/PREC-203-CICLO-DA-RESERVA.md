@@ -20,6 +20,6 @@ As ações HTTP usam a sessão autenticada e origem autorizada.
 | `POST /api/agenda/bookings/:bookingId/cancel` | `revision` e `reason` administrativo. |
 | `POST /api/agenda/bookings/:bookingId/attendance` | `revision`, `status` igual a `completed` ou `no_show` e, para corrigir, `reason: attendance_record_error`. |
 
-A migração 010 inicia as reservas existentes como agendadas na revisão 1. Nas alterações, a transação aplica a trava de capacidade do mesmo profissional, grava a atualização, o evento e a auditoria juntos, e retorna 409 se a revisão ou a oferta mudou. A criação idempotente continua devolvendo os dados da criação original. Para o estado atual, consulte a reserva. A agenda geral mantém apenas a projeção do intervalo ocupado. A trilha registra ator, entidade, ação, revisão, instantes, estado e motivo estruturado.
+A migração 010 inicia as reservas existentes como agendadas na revisão 1. Nas alterações, a transação aplica a trava de capacidade do mesmo profissional, grava a atualização, o evento e a auditoria juntos, e retorna 409 se a revisão ou a oferta mudou. A repetição da chave original recupera o mesmo ID com a revisão, o estado e o intervalo vigentes. A consulta devolve o histórico das alterações autorizadas. A agenda geral mantém apenas a projeção do intervalo ocupado. A trilha registra ator, entidade, ação, revisão, instantes, estado e motivo estruturado.
 
 Valide 010 em MariaDB isolado antes de liberar a versão que usa a tabela de eventos. A homologação do corte e a instrumentação do fluxo completo ficam no PREC-204.

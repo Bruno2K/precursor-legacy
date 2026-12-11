@@ -177,6 +177,7 @@
       timeZone: zone,
       day: '2-digit',
       month: '2-digit',
+      year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
       hourCycle: 'h23',
@@ -271,10 +272,8 @@
           operationId: attempt.operationId,
         });
         attempt = null;
-        const receipt = byId('booking-receipt');
-        receipt.textContent = 'Reserva confirmada · ' + booking.id + ' · ' + label(booking);
-        receipt.hidden = false;
-        await loadDay('Reserva registrada.');
+        showBookingReceipt(booking, label);
+        await loadDay('Reserva consultada.');
       }),
     );
     return body;
@@ -300,6 +299,21 @@
     attendance_record_error: 'Erro no lançamento de presença',
   };
 
+  function showBookingReceipt(booking, label) {
+    const receipt = byId('booking-receipt');
+    receipt.dataset.bookingId = booking.id;
+    receipt.textContent =
+      'Reserva ' +
+      bookingStates[booking.status].toLowerCase() +
+      ' · ' +
+      booking.id +
+      ' · Revisão ' +
+      booking.revision +
+      ' · ' +
+      label(booking);
+    receipt.hidden = false;
+  }
+
   function chooseOption(labels, placeholder) {
     const control = element('select', '', { required: true });
     control.append(element('option', placeholder, { value: '' }));
@@ -316,9 +330,38 @@
       row,
     );
     const route = url + '/bookings/' + booking.id;
-    const submit = (action, fields) =>
-      api(route + '/' + action, { revision: booking.revision, ...fields });
+    const submit = async (action, fields) => {
+      const current = await api(route + '/' + action, { revision: booking.revision, ...fields });
+      if (byId('booking-receipt').dataset.bookingId === current.id)
+        showBookingReceipt(current, label);
+      return current;
+    };
     const eventContent = element('div');
+    if (booking.status === 'scheduled') {
+      const preview = element('p', '', { role: 'status' });
+      controls.append(
+        button('Ver prévia administrativa', () =>
+          write(async () => {
+            preview.textContent = '';
+            const current = await api(route);
+            if (current.status !== 'scheduled') {
+              preview.textContent =
+                'Reserva ' + bookingStates[current.status].toLowerCase() + '. Atualize a agenda.';
+              return;
+            }
+            preview.textContent =
+              'Prévia administrativa · Agendamento ' +
+              label(current) +
+              ' (' +
+              data.timeZone +
+              ') · Revisão ' +
+              current.revision +
+              '.';
+          }),
+        ),
+        preview,
+      );
+    }
     if (booking.actions.reschedule) {
       const targetDay = element('input', '', { type: 'date', required: true, value: data.date });
       const slot = chooseOption({}, 'Consulte as opções');

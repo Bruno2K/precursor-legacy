@@ -188,6 +188,12 @@ test(
     assert.equal(moved.body.revision, 2);
     assert.equal(moved.body.startMs, time('09:15'));
     assert.equal(moved.body.endMs, time('10:00'));
+    assert.deepEqual(await agenda.createBooking(db, operator, createInput), {
+      ...original,
+      revision: 2,
+      startMs: time('09:15'),
+      endMs: time('10:00'),
+    });
     assert.equal((await get(operator)).events[0].previousStartMs, time('09:00'));
     assert.equal((await get(operator)).events[0].previousEndMs, time('09:45'));
     assert.equal((await apply(operator, 'reschedule', from('12:00', 1))).status, 409);
@@ -240,7 +246,13 @@ test(
       ).status,
       409,
     );
-    assert.deepEqual(await agenda.createBooking(db, operator, createInput), original);
+    assert.deepEqual(await agenda.createBooking(db, operator, createInput), {
+      ...original,
+      status: 'cancelled',
+      revision: 4,
+      startMs: winner.startMs,
+      endMs: winner.endMs,
+    });
     const view = await get(
       operator,
       '/professionals/' + professional.id + '/day?date=' + date.toString(),

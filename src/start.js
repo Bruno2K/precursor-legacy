@@ -1,6 +1,7 @@
 'use strict';
 require('dotenv').config();
 const { loadConfig } = require('./config');
+const { assertCompatible } = require('../database/preflight');
 const config = loadConfig();
 const databases = require('../database/dbcc');
 const runtime = require('./runtime').createRuntime({
@@ -28,4 +29,13 @@ process.on('SIGTERM', () => shutdown());
 process.on('SIGINT', () => shutdown());
 process.on('uncaughtException', () => fatal('fatal_error'));
 process.on('unhandledRejection', () => fatal('fatal_rejection'));
-runtime.start().catch(() => fatal('startup_failed'));
+async function start() {
+  try {
+    await assertCompatible(databases.dbcc);
+  } catch (_) {
+    fatal('schema_preflight_failed');
+    return;
+  }
+  await runtime.start();
+}
+start().catch(() => fatal('startup_failed'));
