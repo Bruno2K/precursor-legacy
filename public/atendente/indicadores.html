@@ -33,7 +33,21 @@
         <nav aria-label="Agenda">
           <a href="/atendente/agenda.html">Abrir agenda e serviços</a>
         </nav>
+        <div id="indicator-period" hidden></div>
         <form id="indicator-filters" class="op-filter-panel lm-agenda-fields" hidden>
+          <div
+            class="lm-agenda-nav lm-indicator-presets"
+            role="group"
+            aria-label="Períodos recentes"
+          >
+            <button type="button" class="op-button" data-indicator-days="7">Últimos 7 dias</button>
+            <button type="button" class="op-button" data-indicator-days="14">
+              Últimos 14 dias
+            </button>
+            <button type="button" class="op-button" data-indicator-days="30">
+              Últimos 30 dias
+            </button>
+          </div>
           <label>De <input type="date" name="from" required /></label>
           <label>Até (inclusive) <input type="date" name="through" required /></label>
           <label
@@ -51,8 +65,13 @@
           <button type="submit" class="op-button">Consultar indicadores</button>
         </form>
         <p id="indicator-status" role="status" aria-live="polite"></p>
-        <div id="indicator-results"></div>
-        <section id="indicator-pending" class="op-results-panel" hidden></section>
+        <div id="indicator-results" class="lm-indicator-grid"></div>
+        <section
+          id="indicator-pending"
+          class="op-results-panel"
+          aria-labelledby="indicator-pending-title"
+          hidden
+        ></section>
       </main>
     </div>
   </body>

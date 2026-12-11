@@ -5,6 +5,14 @@
   const status = document.getElementById('indicator-status');
   const results = document.getElementById('indicator-results');
   const pending = document.getElementById('indicator-pending');
+  const periodDisplay = document.getElementById('indicator-period');
+  const bases = {
+    response: ['respostas humanas', 'entradas observadas na fila'],
+    conversion: ['pedidos com reserva em até 7 dias', 'pedidos elegíveis com 7 dias completos'],
+    confirmation: ['consultas confirmadas antes do início', 'consultas elegíveis já iniciadas'],
+    attendance: ['faltas', 'consultas finalizadas com presença ou falta registrada'],
+    recovery: ['vagas recuperadas', 'vagas liberadas com oferta à lista'],
+  };
   const titles = {
     response: 'Primeira resposta humana',
     conversion: 'Conversão em consulta',
@@ -23,7 +31,7 @@
   };
   const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
   const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
-  let data, selection, dateTime, manager, busy;
+  let data, selection, dateTime, manager, busy, pendingOpener;
 
   function el(tag, label, attrs = {}) {
     const node = document.createElement(tag);
@@ -41,17 +49,19 @@
     if (busy) return;
     busy = true;
     status.textContent = '';
-    form.inert = true;
-    results.inert = true;
-    pending.inert = true;
+    const focus = document.activeElement;
+    const controls = [...form.querySelectorAll('button'), ...results.querySelectorAll('button')];
+    for (const control of controls) control.disabled = true;
+    results.setAttribute('aria-busy', 'true');
     try {
       await action();
     } catch (error) {
       status.textContent = error.message;
     } finally {
-      results.inert = false;
-      pending.inert = false;
-      form.inert = false;
+      results.removeAttribute('aria-busy');
+      for (const control of controls) control.disabled = false;
+      if (document.activeElement === document.body && controls.includes(focus) && focus.isConnected)
+        focus.focus();
       busy = false;
     }
   }
@@ -90,19 +100,46 @@
     const ratio = metric.denominator
       ? percent.format(metric.numerator / metric.denominator)
       : 'Sem base no período';
+    const [numerator, denominator] = bases[kind];
     const title = el('h3', titles[kind]);
-    const card = el('section', '', { className: 'op-results-panel' });
-    card.append(title, el('p', ratio + ' · ' + metric.numerator + ' de ' + metric.denominator));
-    for (const line of context) card.append(el('p', line));
+    const card = el('section', '', { className: 'op-results-panel lm-indicator-card' });
+    card.dataset.indicator = kind;
+    card.append(title, el('p', ratio, { className: 'lm-indicator-value' }));
+    card.append(
+      el(
+        'p',
+        number.format(metric.numerator) +
+          ' ' +
+          numerator +
+          ' de ' +
+          number.format(metric.denominator) +
+          ' ' +
+          denominator +
+          '.',
+      ),
+    );
+    const keyLines = kind === 'response' ? 2 : 1;
+    for (const line of context.slice(0, keyLines)) card.append(el('p', line));
+    const details = el('details');
+    details.append(el('summary', 'Como ler este indicador'));
+    for (const line of context.slice(keyLines)) details.append(el('p', line));
     if (metric.withoutCoverage)
-      card.append(el('p', metric.withoutCoverage + ' registros anteriores à cobertura da fonte.'));
-    card.append(button('Ver pendências · ' + titles[kind], () => showPending(kind)));
+      details.append(
+        el('p', metric.withoutCoverage + ' registros anteriores à cobertura da fonte.'),
+      );
+    if (kind === 'attendance' || kind === 'recovery')
+      details.append(el('p', 'A taxa usa somente a base identificada acima.'));
+    const opener = button('Ver pendências · ' + titles[kind], () => showPending(kind));
+    opener.setAttribute('aria-controls', pending.id);
+    opener.setAttribute('aria-expanded', 'false');
+    card.append(opener, details);
     results.append(card);
   }
 
   function render() {
-    pending.hidden = true;
-    results.replaceChildren();
+    closePending();
+    periodDisplay.hidden = true;
+    results.replaceChildren(pending);
     if (!data.period) {
       form.hidden = true;
       status.textContent = 'Configure o fuso na Agenda para consultar indicadores.';
@@ -128,7 +165,12 @@
     );
     refreshServices(selection.get('serviceId'));
     form.hidden = false;
-    results.append(
+    const displayDay = (date) => date.split('-').reverse().join('/');
+    periodDisplay.replaceChildren(
+      el(
+        'p',
+        'Período consultado: ' + displayDay(period.from) + ' a ' + displayDay(period.through),
+      ),
       el(
         'p',
         scope +
@@ -136,9 +178,16 @@
           dateTime.format(period.cutoffMs) +
           ' (' +
           period.timeZone +
-          '). O painel recalcula a cada consulta.',
+          ').',
       ),
     );
+    const activeFilters = ['ownerId', 'professionalId', 'serviceId']
+      .filter((key) => selection.has(key))
+      .map((key) => form.elements[key].selectedOptions[0]?.textContent)
+      .filter(Boolean);
+    if (activeFilters.length)
+      periodDisplay.append(el('p', 'Filtros aplicados: ' + activeFilters.join(' · ')));
+    periodDisplay.hidden = false;
     const timing = (value) =>
       value === null ? 'sem observação' : number.format(value) + ' min úteis';
     summary('response', response, [
@@ -165,10 +214,10 @@
       'Primeira consulta e retorno avulso com reserva oficial em até sete dias.',
     ]);
     if (selection.has('professionalId') || selection.has('serviceId'))
-      results.append(
+      periodDisplay.append(
         el(
           'p',
-          'O filtro de profissional e serviço vale para reservas e vagas. A entrada na fila e a solicitação ainda podem estar sem serviço.',
+          'Profissional e serviço recortam reservas e vagas. Entradas e solicitações podem estar sem serviço.',
         ),
       );
     summary('confirmation', confirmation, [
@@ -190,6 +239,7 @@
     const limits = el(
       'p',
       'Triagem administrativa por versão e trabalho manual dependem de coleta do piloto.',
+      { className: 'lm-indicator-wide' },
     );
     results.append(limits);
   }
@@ -198,28 +248,67 @@
     const params = new URLSearchParams();
     for (const [key, value] of new FormData(form)) if (value) params.set(key, value);
     status.textContent = 'Consultando indicadores…';
-    pending.hidden = true;
+    closePending();
     data = await get(endpoint, params);
     selection = params;
     status.textContent = '';
     render();
   }
 
+  function closePending(restoreFocus = false) {
+    pending.hidden = true;
+    pendingOpener?.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) pendingOpener?.focus();
+    pendingOpener = null;
+  }
+
+  function placePending() {
+    if (pending.hidden) return;
+    const cards = [...results.querySelectorAll('.lm-indicator-card')];
+    // Use the actual responsive column count so the panel never interrupts a row of cards.
+    const columns =
+      getComputedStyle(results)
+        .gridTemplateColumns.split(' ')
+        .filter((track) => parseFloat(track) > 0).length || 1;
+    const index = cards.indexOf(pendingOpener.closest('.lm-indicator-card'));
+    const rowEnd = Math.min(cards.length - 1, Math.floor(index / columns) * columns + columns - 1);
+    if (pending.previousElementSibling === cards[rowEnd]) return;
+    const focus = pending.contains(document.activeElement) ? document.activeElement : null;
+    cards[rowEnd].after(pending);
+    focus?.focus({ preventScroll: true });
+  }
+
+  new ResizeObserver(placePending).observe(results);
+
   async function showPending(kind, offset = 0) {
     const params = new URLSearchParams(selection);
+    status.textContent = 'Consultando pendências atuais…';
     params.set('offset', offset);
     const page = await get(endpoint + '/' + kind, params);
-    const title = el('h3', 'Pendências atuais · ' + titles[kind], { tabIndex: -1 });
-    pending.replaceChildren(title);
+    closePending();
+    const title = el('h3', 'Pendências atuais · ' + titles[kind], {
+      id: 'indicator-pending-title',
+      tabIndex: -1,
+    });
+    pendingOpener = results.querySelector('[data-indicator="' + kind + '"] button');
+    pendingOpener.setAttribute('aria-expanded', 'true');
+    const close = el('button', 'Fechar pendências', { type: 'button', className: 'op-button' });
+    close.addEventListener('click', () => closePending(true));
+    const header = el('div', '', { className: 'lm-indicator-pending-header' });
+    header.append(title, close);
+    pending.replaceChildren(header);
     if (!page.pending.length) pending.append(el('p', 'Nenhuma pendência acionável neste recorte.'));
     else {
       const list = el('ul');
       for (const row of page.pending) {
-        const item = el(
-          'li',
-          [dateTime.format(row.at), row.serviceName, row.professionalName, row.ownerName]
-            .filter(Boolean)
-            .join(' · ') + ' ',
+        const item = el('li');
+        item.append(
+          el(
+            'span',
+            [dateTime.format(row.at), row.serviceName, row.professionalName, row.ownerName]
+              .filter(Boolean)
+              .join(' · ') + ' ',
+          ),
         );
         item.append(
           button(actions[row.action], async () => {
@@ -235,8 +324,9 @@
     if (page.next !== null)
       pending.append(button('Próxima página', () => showPending(kind, page.next)));
     pending.hidden = false;
-    // Focus after the request runner restores interaction.
-    requestAnimationFrame(() => title.focus());
+    placePending();
+    status.textContent = '';
+    title.focus();
   }
 
   function openRow(row, trigger) {
@@ -264,6 +354,22 @@
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     run(refresh);
+  });
+  for (const control of form.querySelectorAll('[data-indicator-days]'))
+    control.addEventListener('click', () => {
+      if (busy || !data?.period) return;
+      const today = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: data.period.timeZone,
+        dateStyle: 'short',
+      }).format(new Date());
+      const start = new Date(today + 'T12:00:00Z');
+      start.setUTCDate(start.getUTCDate() - Number(control.dataset.indicatorDays) + 1);
+      form.elements.from.value = start.toISOString().slice(0, 10);
+      form.elements.through.value = today;
+      run(refresh);
+    });
+  form.addEventListener('input', () => {
+    if (data) status.textContent = 'Filtros alterados. Consulte para atualizar os resultados.';
   });
   form.elements.professionalId.addEventListener('change', () =>
     refreshServices(form.elements.serviceId.value),

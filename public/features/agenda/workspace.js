@@ -11,6 +11,7 @@
     day = byId('day'),
     configuration = byId('configuration');
   const pilot = byId('pilot');
+  const taskLinks = byId('task-links');
   const weekdays = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
   const url = '/api/agenda';
   const fragment = new URLSearchParams(location.hash.slice(1));
@@ -26,7 +27,7 @@
       }
     : null;
   let linkChecked = !linked;
-  let requestIntent;
+  let requestIntent, patientName;
   let attempt, receiptBooking;
   let catalog,
     daily,
@@ -108,6 +109,7 @@
     if (saving) return;
     saving = true;
     const focused = document.activeElement;
+    const priorBooking = focused?.closest('#agenda-managed-day details')?.dataset.section;
     feedback.textContent = '';
     setBusy(true);
     try {
@@ -118,7 +120,13 @@
     } finally {
       saving = false;
       setBusy(false);
-      if (document.activeElement === document.body && focused?.isConnected) focused.focus();
+      if (document.activeElement === document.body) {
+        if (focused?.isConnected) focused.focus();
+        else if (priorBooking)
+          day
+            .querySelector('details[data-section="' + CSS.escape(priorBooking) + '"] summary')
+            ?.focus();
+      }
     }
   }
 
@@ -212,8 +220,11 @@
   async function checkLinkedScope() {
     linkChecked = false;
     requestIntent = null;
+    patientName = null;
     const patient = byId('linked-patient');
-    patient.hidden = true;
+    patient.textContent =
+      'Vínculo indisponível para reserva. Volte ao atendimento e confira o paciente.';
+    patient.hidden = false;
     if (!scope.sessionId || !scope.contextId) return;
     const path = '/api/conversations/' + encodeURIComponent(scope.sessionId);
     try {
@@ -230,6 +241,7 @@
         requestIntent = request.intent;
       }
       linkChecked = true;
+      patientName = context.displayName;
       patient.textContent =
         'Reserva para ' + context.displayName + ' · vínculo da conversa conferido';
       patient.hidden = false;
@@ -239,10 +251,17 @@
   }
 
   function availabilityFor(data, label) {
-    const availability = element('section');
-    const heading = element('h3', 'Horários disponíveis');
+    const availability = element('section', '', {
+      id: 'agenda-availability',
+      className: 'lm-agenda-availability',
+    });
+    const heading = element('h3', 'Horários disponíveis', { tabIndex: -1 });
     const selectedService = data.services.find(({ id }) => id === data.serviceId);
     const guidance = element('div');
+    const serviceNotes = (target) => {
+      if (guidance.childElementCount)
+        details('Orientações do serviço', 'service-notes', target).append(guidance);
+    };
     if (selectedService?.adminInstruction)
       guidance.append(
         element('p', 'Instrução administrativa · ' + selectedService.adminInstruction),
@@ -275,8 +294,8 @@
       availability.append(
         heading,
         element('p', 'Escolha um serviço com o tipo de consulta da solicitação.'),
-        guidance,
       );
+      serviceNotes(availability);
       return availability;
     }
     if (!data.offers.length) {
@@ -289,19 +308,22 @@
             : 'Não há serviço disponível para este profissional.',
         ),
       );
-      availability.append(guidance);
+      serviceNotes(availability);
       return availability;
     }
 
     const choices = element('div');
     const review = element('section', '', { hidden: true });
-    availability.append(choices, guidance, review);
+    availability.append(choices, review);
     choices.append(
       heading,
       element(
         'p',
         linkChecked
-          ? 'Escolha um horário para revisar e gravar a reserva.'
+          ? data.offers.length +
+              ' opções de início para ' +
+              selectedService.displayName +
+              '. Escolha um horário para revisar a reserva.'
           : 'Abra um vínculo vigente na conversa para reservar neste contexto.',
       ),
     );
@@ -333,9 +355,25 @@
       }
       target.append(list);
     }
-    slotList(data.offers.slice(0, 6), choices);
-    if (data.offers.length > 6)
-      slotList(data.offers.slice(6), details('Mais horários', 'more-offers', choices));
+    const periods = new Map([
+      ['Manhã', []],
+      ['Tarde', []],
+      ['Noite', []],
+    ]);
+    const hour = new Intl.DateTimeFormat('pt-BR', { ...timeOptions, minute: undefined });
+    for (const offer of data.offers) {
+      const startHour = Number(hour.format(offer.startMs));
+      periods.get(startHour < 12 ? 'Manhã' : startHour < 18 ? 'Tarde' : 'Noite').push(offer);
+    }
+    let first = true;
+    for (const [period, offers] of periods) {
+      if (!offers.length) continue;
+      const pane = details(period + ' · ' + offers.length + ' opções', period, choices);
+      pane.open = first;
+      slotList(offers, pane);
+      first = false;
+    }
+    serviceNotes(choices);
 
     function reviewOffer(offer, selected) {
       byId('booking-receipt').hidden = true;
@@ -351,6 +389,43 @@
             field('ID administrativo do paciente', patient),
             field('Conferi a identidade do paciente', confirmed),
           ];
+      const bookingForm = form(
+        fields,
+        'Confirmar reserva',
+        async () => {
+          const input = {
+            ...(linked
+              ? scope
+              : {
+                  patientId: patient.value.trim().toLowerCase(),
+                  confirmedPatient: confirmed.checked,
+                }),
+            professionalId: data.professional.id,
+            serviceId: data.serviceId,
+            durationMinutes: offer.durationMinutes,
+            startMs: offer.startMs,
+          };
+          const decision = JSON.stringify(input);
+          if (attempt?.decision !== decision)
+            attempt = { decision, operationId: crypto.randomUUID() };
+          const booking = await api(url + '/bookings', {
+            ...input,
+            operationId: attempt.operationId,
+          });
+          attempt = null;
+          receiptBooking = {
+            ...booking,
+            label,
+            serviceName: selectedService?.displayName,
+            professionalName: data.professional.displayName,
+            patientName,
+          };
+          showBookingReceipt();
+          byId('receipt-title').focus();
+          await loadDay();
+        },
+        feedback,
+      );
       review.replaceChildren(
         heading,
         element(
@@ -358,37 +433,27 @@
           [label(offer), data.professional.displayName, selectedService?.displayName].join(' · '),
         ),
         feedback,
-        form(
-          fields,
-          'Confirmar reserva',
-          async () => {
-            const input = {
-              ...(linked
-                ? scope
-                : {
-                    patientId: patient.value.trim().toLowerCase(),
-                    confirmedPatient: confirmed.checked,
-                  }),
-              professionalId: data.professional.id,
-              serviceId: data.serviceId,
-              durationMinutes: offer.durationMinutes,
-              startMs: offer.startMs,
-            };
-            const decision = JSON.stringify(input);
-            if (attempt?.decision !== decision)
-              attempt = { decision, operationId: crypto.randomUUID() };
-            const booking = await api(url + '/bookings', {
-              ...input,
-              operationId: attempt.operationId,
-            });
-            attempt = null;
-            receiptBooking = { ...booking, label };
-            showBookingReceipt();
-            byId('receipt-title').focus();
-            await loadDay();
-          },
-          feedback,
-        ),
+      );
+      if (linked) review.append(element('p', 'Paciente: ' + patientName), bookingForm);
+      else {
+        const context = element('div', '', { className: 'lm-agenda-context' });
+        context.append(
+          element(
+            'p',
+            'Para reservar pelo nome, abra Solicitações na conversa e use o vínculo conferido do paciente.',
+          ),
+          element('a', 'Abrir Conversas em outra aba', {
+            href: '/atendente/chat.html',
+            target: '_blank',
+            rel: 'noopener',
+          }),
+        );
+        review.append(context);
+        details('Reserva avulsa com identificador administrativo', 'standalone', review).append(
+          bookingForm,
+        );
+      }
+      review.append(
         button('Escolher outro horário', () => {
           review.hidden = true;
           choices.hidden = false;
@@ -450,7 +515,14 @@
         : booking.status === 'scheduled'
           ? 'Reserva registrada.'
           : 'Reserva ' + bookingStates[booking.status].toLowerCase();
-    byId('receipt-summary').textContent = booking.label(booking);
+    byId('receipt-summary').textContent = [
+      booking.label(booking),
+      booking.professionalName,
+      booking.serviceName,
+      booking.patientName,
+    ]
+      .filter(Boolean)
+      .join(' · ');
     feedback.textContent = '';
     actions.replaceChildren();
     const confirmation = bookingConfirmation(
@@ -485,11 +557,34 @@
 
   function manageBooking(booking, data, label) {
     const row = element('li');
+    const time = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: data.timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZoneName: 'shortOffset',
+    });
+    const serviceName = data.services.find(({ id }) => id === booking.serviceId)?.displayName;
+    const next = booking.actions.recordAttendance
+      ? 'Lançar desfecho'
+      : booking.confirmationStatus === 'confirmed'
+        ? 'Confirmada'
+        : booking.status === 'scheduled'
+          ? 'Conferir confirmação'
+          : '';
     const controls = details(
-      bookingStates[booking.status] + ' · ' + label(booking) + ' · ' + booking.id.slice(0, 8),
+      [
+        bookingStates[booking.status],
+        time.formatRange(booking.startMs, booking.endMs),
+        serviceName,
+        next,
+      ]
+        .filter(Boolean)
+        .join(' · '),
       booking.id,
       row,
     );
+    controls.open =
+      day.querySelector('details[data-section="' + CSS.escape(booking.id) + '"]')?.open || false;
     const route = url + '/bookings/' + booking.id;
     const submit = async (action, fields) => {
       const current = await api(route + '/' + action, { revision: booking.revision, ...fields });
@@ -664,6 +759,25 @@
       'Nenhum serviço',
     );
     const availability = availabilityFor(data, label);
+    const managed = group(
+      'Gerenciar reservas',
+      data.manageableBookings,
+      'Nenhuma reserva disponível para sua equipe nesta data.',
+      (booking) => manageBooking(booking, data, label),
+    );
+    managed.id = 'agenda-managed-day';
+    managed.firstElementChild.tabIndex = -1;
+    managed.firstElementChild.textContent += ' · ' + data.manageableBookings.length;
+    const occupied = details(
+      'Horários reservados · ' + data.bookings.length,
+      'occupied',
+      element('div'),
+    );
+    occupied.append(
+      group('Ocupação do profissional', data.bookings, 'Sem reservas nesta data.', (booking) =>
+        element('li', label(booking) + (booking.outsideHours ? ' · fora do expediente' : '')),
+      ),
+    );
     const today = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full', timeZone: 'UTC' });
     byId('calendar-title').textContent = today.format(new Date(data.date + 'T12:00:00Z'));
     const zone = byId('timezone');
@@ -697,19 +811,8 @@
     const exceptions = details('Expediente e bloqueios do dia', 'day-exceptions', element('div'));
     exceptions.open = !!exceptionsWereOpen;
     exceptions.append(...schedule);
-    day.replaceChildren(
-      availability,
-      group('Horários reservados', data.bookings, 'Sem reservas nesta data.', (booking) =>
-        element('li', label(booking) + (booking.outsideHours ? ' · fora do expediente' : '')),
-      ),
-      group(
-        'Gerenciar reservas',
-        data.manageableBookings,
-        'Nenhuma reserva disponível para sua equipe nesta data.',
-        (booking) => manageBooking(booking, data, label),
-      ),
-      exceptions,
-    );
+    taskLinks.hidden = false;
+    day.replaceChildren(availability, taskLinks, managed, occupied, exceptions);
     const current = data.manageableBookings.find(({ id }) => id === receiptBooking?.id);
     if (current && !byId('booking-receipt').hidden) {
       const receiptHadFocus = byId('booking-receipt').contains(document.activeElement);
@@ -1222,6 +1325,28 @@
   function refresh() {
     write(loadDay);
   }
+
+  for (const control of document.querySelectorAll('[data-agenda-jump]'))
+    control.addEventListener('click', () => {
+      const target = byId(control.dataset.agendaJump);
+      if (!target) return;
+      if (target.tagName === 'DETAILS') target.open = true;
+      target.querySelector('summary, h3')?.focus();
+    });
+  for (const [name, offset] of [
+    ['previous', -1],
+    ['today', 0],
+    ['next', 1],
+  ])
+    byId(name).addEventListener('click', () => {
+      const current = date.value || catalog.date;
+      const newDate = new Date((offset ? current : catalog.date) + 'T12:00:00Z');
+      newDate.setUTCDate(newDate.getUTCDate() + offset);
+      const candidate = newDate.toISOString().slice(0, 10);
+      if (candidate < date.min || candidate > date.max) return;
+      date.value = candidate;
+      refresh();
+    });
 
   const returnLink = byId('return');
   if (linked) {

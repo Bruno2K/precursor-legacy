@@ -48,7 +48,11 @@
   let model,
     dirty = false,
     busy = false,
-    manager = false;
+    manager = false,
+    activePane = 'edit-pane',
+    decision,
+    editVersion = 0;
+  const openSteps = new Set();
 
   function el(tag, value) {
     const node = document.createElement(tag);
@@ -56,8 +60,9 @@
     return node;
   }
   function notice(message, error = false) {
-    get('notice').textContent = message;
+    get('notice').textContent = message ? (error ? '⚠ ' : '✓ ') + message : '';
     get('notice').dataset.error = error;
+    if (error) get('notice').focus();
   }
   async function api(route, input) {
     const response = await fetch(
@@ -79,14 +84,19 @@
       event?.preventDefault();
       if (busy) return;
       busy = true;
-      document.querySelector('main').setAttribute('aria-busy', 'true');
+      const control = event?.submitter || event?.currentTarget;
+      control?.setAttribute('aria-disabled', 'true');
+      if (event) {
+        get('notice').textContent = 'Aguarde…';
+        get('notice').dataset.error = false;
+      }
       try {
         await operation(event);
       } catch (error) {
         notice(error.message, true);
       } finally {
         busy = false;
-        document.querySelector('main').removeAttribute('aria-busy');
+        control?.removeAttribute('aria-disabled');
       }
     };
   }
@@ -131,9 +141,67 @@
     control.append(...controls);
     return control;
   }
+  function syncDraftState() {
+    get('draft-state').textContent = dirty
+      ? 'Alterações ainda não salvas.'
+      : model.hasDraft
+        ? 'Rascunho salvo. Pronto para simular ou publicar.'
+        : model.revision === 0
+          ? 'Modelo inicial. Revise as etapas e salve para criar seu rascunho.'
+          : 'Configuração carregada. Você pode editar, salvar ou simular.';
+    get('publish').disabled = dirty || model.revision === 0;
+    get('publication-note').textContent = get('publish').disabled
+      ? 'Salve o rascunho para habilitar a publicação.'
+      : 'Publicar aplica o rascunho salvo às novas entradas.';
+  }
   function notifyEdit() {
     dirty = true;
-    get('publish').disabled = true;
+    editVersion++;
+    syncDraftState();
+  }
+  function showPane(id, focus = true) {
+    if (decision) {
+      get('channel-decision').hidden = true;
+      decision = null;
+    }
+    activePane = id;
+    if (id === 'test-pane') renderSimulationOptions();
+    for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.id !== id;
+    for (const control of get('journey-nav').querySelectorAll('button'))
+      control.setAttribute('aria-pressed', String(control.dataset.target === id));
+    if (focus) get(id).querySelector('h2').focus();
+  }
+  function renderSimulationOptions() {
+    get('simulation-source').textContent = dirty
+      ? 'Você está testando as alterações abertas no editor.'
+      : model.hasDraft
+        ? 'Você está testando o rascunho salvo.'
+        : model.revision === 0
+          ? 'Você está testando o modelo inicial.'
+          : 'Você está testando a configuração carregada.';
+    const start = model.draft.nodes.find((node) => node.id === model.draft.start);
+    const answers = get('simulate').elements.answers;
+    get('simulation-options').replaceChildren(
+      ...(start?.options || []).map((option, index) =>
+        button(index + 1 + '. ' + option.label, () => {
+          answers.value += (answers.value.trim() ? '\n' : '') + (index + 1);
+          answers.focus();
+        }),
+      ),
+    );
+  }
+  function reviewChange(trigger, label, explanation, action) {
+    decision = { trigger, action };
+    get('channel-decision-text').textContent = explanation;
+    get('confirm-channel').textContent = label;
+    get('channel-decision').hidden = false;
+    get('channel-decision-text').focus();
+  }
+  function closeDecision() {
+    get('channel-decision').hidden = true;
+    const trigger = decision.trigger;
+    decision = null;
+    (trigger.disabled ? get('channel-title') : trigger).focus();
   }
   function sectorChoices() {
     return [reception, ...model.savedSectors.map(({ name }) => [name, name])];
@@ -155,18 +223,28 @@
     );
     get('nodes').replaceChildren(
       ...graph.nodes.map((node, index) => {
-        const box = group(node.name || 'Etapa sem nome');
+        const box = el('details');
+        box.className = 'journey-step';
+        box.open = openSteps.has(node.id);
+        box.addEventListener('toggle', () => {
+          if (box.open) openSteps.add(node.id);
+          else openSteps.delete(node.id);
+        });
+        const stepLabel = () =>
+          (node.type === 'menu' ? 'Pergunta: ' : 'Encaminhamento: ') +
+          (node.name || 'Etapa sem nome');
+        const caption = el('summary', stepLabel());
+        box.append(caption);
         const name = input(node.name, 50, (value) => {
           node.name = value;
           notifyEdit();
         });
         name.addEventListener('input', () => {
-          const caption = node.name || 'Etapa sem nome';
-          box.querySelector('legend').textContent = caption;
+          caption.textContent = stepLabel();
           for (const option of [get('start'), ...get('nodes').querySelectorAll('select')].flatMap(
             (field) => Array.from(field.options),
           )) {
-            if (option.value === node.id) option.textContent = caption;
+            if (option.value === node.id) option.textContent = node.name || 'Etapa sem nome';
           }
         });
         box.append(field('Nome da etapa', name));
@@ -206,6 +284,21 @@
               notifyEdit();
             });
             const item = group('Opção ' + (position + 1));
+            const reorder = (direction) => {
+              const next = position + direction;
+              [node.options[position], node.options[next]] = [node.options[next], option];
+              notifyEdit();
+              renderDraft();
+              get('nodes')
+                .children[index].querySelectorAll('fieldset')
+                [next].querySelector('input')
+                .focus();
+            };
+            const move = row('actions');
+            if (position > 0)
+              move.append(button('Subir opção ' + (position + 1), () => reorder(-1)));
+            if (position + 1 < node.options.length)
+              move.append(button('Descer opção ' + (position + 1), () => reorder(1)));
             item.append(
               row(
                 'fields',
@@ -231,8 +324,10 @@
                   node.options.splice(position, 1);
                   notifyEdit();
                   renderDraft();
+                  get('nodes').children[index].querySelector('summary').focus();
                 }),
               ),
+              move,
             );
             box.append(item);
           });
@@ -242,20 +337,23 @@
                 node.options.push({ label: '', aliases: [], to: '' });
                 notifyEdit();
                 renderDraft();
+                get('nodes').children[index].querySelector('fieldset:last-of-type input').focus();
               }),
             );
         }
         box.append(
           button('Remover etapa', () => {
             graph.nodes.splice(index, 1);
+            openSteps.delete(node.id);
             notifyEdit();
             renderDraft();
+            get('add-' + node.type).focus();
           }),
         );
         return box;
       }),
     );
-    get('publish').disabled = dirty;
+    syncDraftState();
   }
   function renderSectors() {
     get('sectors').replaceChildren(
@@ -294,21 +392,21 @@
     );
   }
   function renderChannel() {
-    get('channel-state').textContent = [
-      model.channel,
-      mode(model.mode),
-      model.publishedVersion ? 'Versão ' + model.publishedVersion : 'Sem versão publicada',
-      model.paused ? 'Pausada' : '',
-      'Opções em texto',
-    ]
-      .filter(Boolean)
-      .join(' · ');
+    get('channel-state').textContent = !model.publishedVersion
+      ? 'Sem versão publicada'
+      : (model.paused ? 'Jornada pausada' : 'Jornada ativa') +
+        ' · versão ' +
+        model.publishedVersion;
+    get('channel-context').textContent = model.channel + ' · ' + mode(model.mode);
+    get('pause').hidden = !model.publishedVersion;
     get('pause').textContent = model.paused ? 'Retomar para novas entradas' : 'Pausar jornada';
+    get('previous-versions').hidden = !model.versions.length;
     select(
       get('versions'),
       [['', 'Selecione'], ...model.versions.map(({ version }) => [version, 'Versão ' + version])],
-      '',
+      get('versions').value,
     );
+    get('restore').disabled = !get('versions').value;
   }
   function renderTable(target, headings, records, empty) {
     if (!records.length) {
@@ -331,25 +429,50 @@
   }
   async function refresh() {
     const assigned = await api('/assigned');
-    get('assignment').hidden = false;
-    renderTable(
-      get('assigned'),
-      ['Protocolo', 'Intenção', 'Motivo', 'Liberação'],
-      assigned.map((item) => [
-        item.protocol,
-        intents[item.intent],
-        details(item.reason),
-        button(
-          'Liberar próximas entradas',
-          run(async () => {
-            await api('/assigned/' + encodeURIComponent(item.id) + '/release', {});
-            await refresh();
-            notice('Próximas entradas liberadas após o encerramento.');
-          }),
-        ),
-      ]),
-      'Nenhum atendimento encaminhado está atribuído a você.',
-    );
+    get('assignment').hidden = manager && activePane !== 'assignment';
+    const assignment = get('assigned');
+    if (!assigned.length)
+      assignment.replaceChildren(el('p', 'Nenhum atendimento encaminhado está atribuído a você.'));
+    else {
+      const list = el('ul');
+      list.className = 'journey-assignments';
+      for (const item of assigned) {
+        const card = el('li');
+        const protocol = el('h3', item.protocol);
+        const link = el('a', 'Abrir conversa');
+        link.href = '/atendente/chat.html#' + new URLSearchParams({ focusSession: item.id });
+        const review = el('details');
+        review.append(
+          el('summary', 'Liberar próximas entradas'),
+          el(
+            'p',
+            'A conversa atribuída continua com a equipe. Libere as próximas entradas quando terminar.',
+          ),
+          button(
+            'Confirmar liberação',
+            run(async () => {
+              await api('/assigned/' + encodeURIComponent(item.id) + '/release', {});
+              await refresh();
+              notice('Próximas entradas liberadas.');
+              get('assigned-title').focus();
+            }),
+          ),
+        );
+        card.append(
+          protocol,
+          el(
+            'p',
+            [intents[item.intent], details(item.reason), item.sector || 'Recepção geral']
+              .filter(Boolean)
+              .join(' · '),
+          ),
+          link,
+          review,
+        );
+        list.append(card);
+      }
+      assignment.replaceChildren(list);
+    }
     if (!manager) return;
     const [queue, metrics] = await Promise.all([api('/queue'), api('/metrics')]);
     renderTable(
@@ -415,8 +538,10 @@
     for (const type of ['menu', 'route'])
       get('add-' + type).addEventListener('click', () => {
         if (model.draft.nodes.length >= 24) return notice('O limite é de 24 etapas.', true);
+        const id = crypto.randomUUID();
+        openSteps.add(id);
         model.draft.nodes.push({
-          id: crypto.randomUUID(),
+          id,
           name: '',
           type,
           ...(type === 'menu'
@@ -434,11 +559,21 @@
       get('sectors').lastElementChild.querySelector('input').focus();
     });
     get('draft').addEventListener(
+      'invalid',
+      (event) => {
+        const disclosure = event.target.closest('details');
+        if (disclosure) disclosure.open = true;
+      },
+      true,
+    );
+    get('draft').addEventListener(
       'submit',
       run(async () => {
+        const submitted = editVersion;
         await change('draft', { draft: model.draft });
-        dirty = false;
-        get('publish').disabled = false;
+        dirty = submitted !== editVersion;
+        model.hasDraft = true;
+        syncDraftState();
         notice('Rascunho salvo.');
       }),
     );
@@ -452,35 +587,66 @@
         notice('Setores salvos.');
       }),
     );
-    get('publish').addEventListener(
+    for (const control of document.querySelectorAll('[data-target]'))
+      control.addEventListener('click', () => {
+        if (!busy) showPane(control.dataset.target);
+      });
+    get('versions').addEventListener('change', () => {
+      get('restore').disabled = !get('versions').value;
+    });
+    get('cancel-channel').addEventListener('click', closeDecision);
+    get('confirm-channel').addEventListener(
       'click',
       run(async () => {
-        await change('publish', {});
-        await reloadChannel();
-        notice('Versão ' + model.publishedVersion + ' publicada para novas entradas.');
+        await decision.action();
+        closeDecision();
       }),
     );
-    get('restore').addEventListener(
-      'click',
-      run(async () => {
-        await change('restore', { version: Number(get('versions').value) });
-        renderChannel();
-        notice('Versão ' + model.publishedVersion + ' restaurada para novas entradas.');
-      }),
+    get('publish').addEventListener('click', (event) =>
+      reviewChange(
+        event.currentTarget,
+        'Confirmar publicação',
+        'Publicar o rascunho salvo para novas entradas no canal?',
+        async () => {
+          await change('publish', {});
+          await reloadChannel();
+          notice('Versão ' + model.publishedVersion + ' publicada para novas entradas.');
+        },
+      ),
     );
-    get('pause').addEventListener(
-      'click',
-      run(async () => {
-        await change('pause', { paused: !model.paused });
-        renderChannel();
-        await refresh();
-        notice(
-          model.paused
-            ? 'Jornada pausada. As entradas abertas foram encaminhadas.'
-            : 'Jornada retomada para novas entradas.',
-        );
-      }),
-    );
+    get('restore').addEventListener('click', (event) => {
+      const version = Number(get('versions').value);
+      reviewChange(
+        event.currentTarget,
+        'Confirmar restauração',
+        'Restaurar a versão ' + version + ' para novas entradas?',
+        async () => {
+          await change('restore', { version });
+          renderChannel();
+          notice('Versão ' + model.publishedVersion + ' restaurada para novas entradas.');
+        },
+      );
+    });
+    get('pause').addEventListener('click', (event) => {
+      const paused = !model.paused;
+      reviewChange(
+        event.currentTarget,
+        paused ? 'Confirmar pausa' : 'Confirmar retomada',
+        paused
+          ? 'Pausar e encaminhar à equipe as entradas abertas?'
+          : 'Retomar a jornada para novas entradas?',
+        async () => {
+          await change('pause', { paused });
+          renderChannel();
+          await refresh();
+          notice(
+            paused
+              ? 'Jornada pausada. As entradas abertas foram encaminhadas.'
+              : 'Jornada retomada para novas entradas.',
+          );
+        },
+      );
+    });
     get('refresh').addEventListener(
       'click',
       run(async () => {
@@ -501,8 +667,11 @@
             .map((value) => value.trim())
             .filter(Boolean),
         });
+        const transcript = el('ol');
+        transcript.append(...result.transcript.map((message) => el('li', message)));
         get('simulation').replaceChildren(
-          ...result.transcript.map((message) => el('p', message)),
+          el('h3', 'Resultado do teste'),
+          transcript,
           el(
             'p',
             result.status === 'waiting'
@@ -512,10 +681,15 @@
                   intents[result.intent],
                   result.queue,
                   'Identidade exige revisão humana',
-                ].join(' · '),
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
           ),
         );
         notice('Simulação concluída sem envio.');
+        const heading = get('simulation').querySelector('h3');
+        heading.tabIndex = -1;
+        heading.focus();
       }),
     );
   }
@@ -529,6 +703,9 @@
     if (manager) {
       model = await api('');
       model.savedSectors = structuredClone(model.sectors);
+      openSteps.add(model.draft.start);
+      get('journey-back').href = '/supervisor/dashboard.html';
+      get('journey-back').textContent = 'Voltar à supervisão';
       renderChannel();
       renderSectors();
       renderDraft();

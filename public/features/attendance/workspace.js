@@ -8,7 +8,7 @@
     const settings = document.querySelector('[data-settings-toggle]');
     const details = document.querySelector('[data-details-toggle]');
     let returnFocus;
-    let requestedSession = new URLSearchParams(location.hash.slice(1)).get('focusSession');
+    let requestedSession, focusTimer;
     function closePanels() {
       body.classList.remove('op-details-open', 'op-settings-open');
       window.LMSidebar?.close();
@@ -158,6 +158,24 @@
     const chat = document.getElementById('chatPanel');
     if (!chat) return;
     const requests = document.getElementById('op-requests');
+    const focusStatus = document.getElementById('op-focus-status');
+    function clearRequestedSession() {
+      requestedSession = null;
+      window.clearTimeout(focusTimer);
+      if (focusStatus) focusStatus.hidden = true;
+    }
+    function readRequestedSession() {
+      clearRequestedSession();
+      requestedSession = new URLSearchParams(location.hash.slice(1)).get('focusSession');
+      if (!requestedSession || !focusStatus) return;
+      focusStatus.hidden = false;
+      focusStatus.textContent = 'Localizando a conversa na sua carteira…';
+      focusTimer = window.setTimeout(() => {
+        requestedSession = null;
+        focusStatus.textContent = 'A conversa do link não está disponível na sua carteira.';
+      }, 8000);
+      synchronizeSelection();
+    }
     requests?.addEventListener('click', () => {
       const active = chat.querySelector('.chat-body-messages:not(.closedChat):not(#chatDefault)');
       if (active?.dataset.sessionId) {
@@ -179,7 +197,7 @@
         );
         const card = requested && document.getElementById('list' + requested.id.slice(4));
         if (card?.dataset.openChat) {
-          requestedSession = null;
+          clearRequestedSession();
           card.click();
         }
       }
@@ -226,6 +244,7 @@
     inbox?.addEventListener('click', (event) => {
       const card = event.target.closest('.user-list-item');
       if (card) {
+        clearRequestedSession();
         if (card.dataset.openChat) openChat(card.id);
         body.classList.add('op-conversation-view');
       }
@@ -234,6 +253,8 @@
       body.classList.remove('op-conversation-view');
       input?.focus();
     });
+    window.addEventListener('hashchange', readRequestedSession);
+    readRequestedSession();
     synchronizeSelection();
   }
   window.LMAttendanceWorkspace = Object.freeze({ mount });

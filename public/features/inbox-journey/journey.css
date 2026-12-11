@@ -1,10 +1,30 @@
+:root {
+  --journey-canvas: var(--palette-light-canvas);
+  --journey-surface: var(--palette-light-surface);
+  --journey-line: var(--palette-light-line);
+  --journey-control: var(--palette-light-control);
+  --journey-text: var(--palette-light-text);
+  --journey-link: var(--retorna-link);
+  --journey-selected: var(--retorna-mint);
+  --journey-error: #a4242d;
+}
+html[data-theme='dark'] {
+  --journey-canvas: var(--palette-dark-canvas);
+  --journey-surface: var(--palette-dark-surface);
+  --journey-line: var(--palette-dark-line);
+  --journey-control: var(--palette-dark-control);
+  --journey-text: var(--palette-dark-text);
+  --journey-link: var(--palette-dark-link);
+  --journey-selected: var(--palette-dark-selected);
+  --journey-error: #ffabaa;
+}
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  color: var(--retorna-graphite);
-  background: var(--palette-light-canvas);
+  color: var(--journey-text);
+  background: var(--journey-canvas);
   font: 1rem/1.5 var(--retorna-font);
 }
 main {
@@ -16,13 +36,13 @@ h2 {
   line-height: 1.2;
 }
 a {
-  color: var(--retorna-link);
+  color: var(--journey-link);
 }
 section {
   padding: 1.25rem;
   margin-block: 1rem;
-  background: var(--palette-light-surface);
-  border: 1px solid var(--palette-light-line);
+  background: var(--journey-surface);
+  border: 1px solid var(--journey-line);
   border-radius: 0.75rem;
 }
 section > h2 {
@@ -30,7 +50,7 @@ section > h2 {
 }
 fieldset {
   min-inline-size: 0;
-  border: 1px solid var(--palette-light-control);
+  border: 1px solid var(--journey-control);
   border-radius: 0.5rem;
   padding: 0.85rem;
   margin: 0.75rem 0;
@@ -47,6 +67,7 @@ fieldset {
 }
 label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
 }
 input,
@@ -56,9 +77,9 @@ button {
   max-width: 100%;
   min-height: 2.5rem;
   padding: 0.4rem 0.65rem;
-  border: 1px solid var(--palette-light-control);
+  border: 1px solid var(--journey-control);
   border-radius: 0.35rem;
-  background: var(--palette-light-field);
+  background: var(--journey-surface);
   color: inherit;
   font: inherit;
 }
@@ -67,15 +88,14 @@ input[type='checkbox'] {
 }
 button {
   cursor: pointer;
-  color: var(--retorna-action);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 button:disabled {
   opacity: 0.55;
   cursor: default;
 }
-button[type='submit'],
-#publish {
+button.primary {
   background: var(--retorna-action);
   color: white;
 }
@@ -84,10 +104,7 @@ button[type='submit'],
   outline-offset: 2px;
 }
 #notice[data-error='true'] {
-  color: #a4242d;
-}
-#simulation p {
-  white-space: pre-line;
+  color: var(--journey-error);
 }
 .table-scroll {
   overflow: auto;
@@ -101,5 +118,100 @@ th,
 td {
   padding: 0.5rem;
   text-align: left;
-  border-bottom: 1px solid var(--palette-light-line);
+  border-bottom: 1px solid var(--journey-line);
+}
+
+main {
+  margin-block: clamp(0.8rem, 3vw, 2rem);
+}
+main > header h1 {
+  margin-block: 0.65rem;
+}
+#notice:empty {
+  display: none;
+}
+#journey-nav {
+  margin-block: 0.75rem;
+}
+#journey-nav [aria-pressed='true'] {
+  background: var(--journey-selected);
+  border-color: var(--journey-link);
+  box-shadow: inset 0 -3px var(--journey-link);
+}
+.journey-overview {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.5rem;
+  background: var(--journey-selected);
+}
+#channel-decision {
+  display: block;
+  margin-top: 1rem;
+}
+#channel-decision p {
+  margin-top: 0;
+}
+[hidden] {
+  display: none !important;
+}
+#draft > .actions:first-child {
+  margin-bottom: 1rem;
+}
+.fields > label {
+  min-inline-size: 0;
+}
+fieldset {
+  margin-inline: 0;
+}
+details {
+  margin-block: 0.85rem;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.5rem 0;
+}
+.journey-step {
+  padding: 0.25rem 0.85rem 0.5rem;
+  border: 1px solid var(--journey-line);
+  border-radius: 0.5rem;
+}
+.journey-step > button,
+#simulation-options,
+#simulation {
+  margin-block: 0.6rem;
+}
+#simulation li {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 36rem) {
+  section {
+    padding: 0.85rem;
+  }
+  #journey-nav button {
+    flex: 1 1 8rem;
+  }
+  .fields > label {
+    flex-basis: 100%;
+  }
+}
+
+.journey-assignments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+}
+.journey-assignments > li {
+  border: 1px solid var(--journey-line);
+  border-radius: 0.5rem;
+  padding: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.journey-assignments h3 {
+  margin: 0;
 }
