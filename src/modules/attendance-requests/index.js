@@ -244,7 +244,7 @@ async function list(db, actor, sessionId, after) {
       [conversation.sessionid, cursor],
     );
     await audit(conn, actor, 'attendance_request.list', conversation.sessionid);
-    return page(rows, (row) => queueItem(row, conversation));
+    return { ...page(rows, (row) => queueItem(row, conversation)), closed: conversation.closed };
   });
 }
 
@@ -266,4 +266,31 @@ async function pendingClosed(db, actor, after) {
   });
 }
 
-module.exports = { create, get, update, list, pendingClosed };
+async function reviewQueue(db, actor, after) {
+  if (!actor?.id || !isSupervisor(actor)) throw fail('FORBIDDEN');
+  const cursor = after === undefined ? '' : uuid(after);
+  return transaction(db, async (conn) => {
+    const rows = await query(
+      conn,
+      `SELECT ${queueColumns},a.sessionid AS active_session,a.fkto,
+              COALESCE(a.mobile,s.mobile) AS session_mobile
+       FROM app_attendance_requests r
+       LEFT JOIN tab_atendein a ON a.sessionid=r.session_id
+       LEFT JOIN tab_encerrain s ON s.sessionid=r.session_id
+       ${queueContext}
+       WHERE r.state='open' AND r.id>? AND
+         ((a.sessionid IS NULL AND s.sessionid IS NOT NULL) OR
+          (a.sessionid IS NOT NULL AND (r.context_id IS NULL OR
+           r.next_action IN ('follow_up','human_handoff') OR
+           p.retired_at IS NOT NULL OR l.revoked_at IS NOT NULL OR c.mobile<>a.mobile)))
+       ORDER BY r.id LIMIT 51`,
+      [cursor],
+    );
+    await audit(conn, actor, 'attendance_request.review_queue', 'attendance_queue');
+    return page(rows, (row) =>
+      queueItem(row, { closed: !row.active_session, mobile: row.session_mobile, fkto: row.fkto }),
+    );
+  });
+}
+
+module.exports = { create, get, update, list, pendingClosed, reviewQueue };

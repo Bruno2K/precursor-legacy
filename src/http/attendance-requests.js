@@ -32,6 +32,10 @@ function mount(app, { auth, db }) {
   const session = '/api/conversations/:sessionId';
   const queue = session + '/requests';
   app.get(
+    '/api/attendance-requests/review',
+    endpoint((actor, req) => requests.reviewQueue(db, actor, req.query.after)),
+  );
+  app.get(
     '/api/attendance-requests/pending-closed',
     endpoint((actor, req) => requests.pendingClosed(db, actor, req.query.after)),
   );
@@ -57,6 +61,12 @@ function mount(app, { auth, db }) {
   );
 
   const contexts = session + '/patient-contexts';
+  app.get(
+    contexts,
+    endpoint((actor, req) =>
+      patients.listContexts(db, actor, { ...req.params, after: req.query.after }),
+    ),
+  );
   app.get(
     contexts + '/:contextId',
     endpoint((actor, req) => patients.readContext(db, actor, req.params)),

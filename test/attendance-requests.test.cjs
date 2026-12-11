@@ -147,6 +147,9 @@ test(
     assert.equal((await http(null, 'GET', queue)).code, 401);
     assert.equal((await http(unrelated, 'GET', queue)).code, 403);
     assert.equal((await http(owner, 'GET', closedQueue)).code, 403);
+    const reviewQueue = '/api/attendance-requests/review';
+    assert.equal((await http(owner, 'GET', reviewQueue)).code, 403);
+    assert.equal((await http(unrelated, 'GET', contextRoute)).code, 403);
     assert.equal((await http(owner, 'POST', contextRoute, selection)).code, 403);
     assert.equal(
       (await http(supervisor, 'POST', contextRoute, selection, 'https://fixture.invalid')).code,
@@ -162,6 +165,13 @@ test(
     });
     assert.equal(contextB.code, 200);
     assert.notEqual(contextA.body.patientId, contextB.body.patientId);
+    const choices = (await http(owner, 'GET', contextRoute)).body;
+    assert.deepEqual(
+      new Set(choices.contextIds),
+      new Set([contextA.body.contextId, contextB.body.contextId]),
+    );
+    assert.equal(choices.review, null);
+    assert.doesNotMatch(JSON.stringify(choices), /displayName|patientId|10000111/);
     assert.equal(
       (await http(unrelated, 'GET', contextRoute + '/' + selection.contextId)).code,
       403,
@@ -207,6 +217,12 @@ test(
     assert.equal(manual.body.nextAction, 'review_identity');
     assert.equal(manual.body.contextId, null);
     const manualPath = queue + '/' + manual.body.id;
+    const review = (await http(supervisor, 'GET', reviewQueue)).body;
+    assert.equal(review.requests.length, 1);
+    assert.equal(review.requests[0].id, manual.body.id);
+    assert.equal(review.requests[0].nextAction, 'review_identity');
+    assert.equal(review.requests[0].responsibleId, owner.id);
+    assert.doesNotMatch(JSON.stringify(review), /displayName|patientId|10000111/);
     assert.equal(
       (await http(owner, 'PATCH', manualPath, { revision: 1, nextAction: 'work_request' })).code,
       409,
@@ -359,6 +375,8 @@ test(
     assert.equal(pending.nextAction, winner.nextAction);
     assert.equal(pending.responsibleId, null);
     assert.equal(pending.state, 'open');
+    const afterClose = (await http(supervisor, 'GET', reviewQueue)).body;
+    assert.ok(afterClose.requests.some((row) => row.id === pending.id && row.conversationClosed));
     assert.equal(
       (await http(supervisor, 'PATCH', pathA, { revision: 2, outcome: 'handled' })).body.state,
       'resolved',

@@ -61,6 +61,7 @@
     <link rel="stylesheet" href="/ui/shared/conversation.css" />
     <link rel="stylesheet" href="/ui/shared/controls.css" />
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
+    <link rel="stylesheet" href="/attendance-requests.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="atendein">
@@ -82,6 +83,9 @@
           <div class="sup-section-heading">
             <div>
               <h2>Carteira em andamento</h2>
+              <button type="button" id="sup-request-review" class="btn btn-default">
+                Pendências da recepção
+              </button>
             </div>
           </div>
           <div class="sup-list-toolbar">
@@ -173,6 +177,7 @@
     <script src="/ui/shared/conversation.js"></script>
     <script src="/ui/supervisor/history.js"></script>
 
+    <script src="/features/attendance/staff-requests.js"></script>
     <script src="/ui/supervisor/live-conversations.js"></script>
 
     <script src="/runtime-config.js"></script>

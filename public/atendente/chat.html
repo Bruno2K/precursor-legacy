@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="/ui/shared/sidebar.css" />
     <link rel="stylesheet" href="/ui/shared/theme.css" />
     <link rel="stylesheet" href="/ui/operator/preferences.css" />
+    <link rel="stylesheet" href="/attendance-requests.css" />
     <script src="/ui/operator/palettes.js"></script>
     <link rel="stylesheet" href="/ui/operator/audio.css" />
     <link rel="stylesheet" href="/ui/operator/media-dialog.css" />
@@ -232,6 +233,17 @@
                 >
                   <i class="fas fa-columns"></i
                   ><span class="op-command-label">Dados e respostas</span>
+                </button>
+                <button
+                  type="button"
+                  id="op-requests"
+                  class="op-icon op-command"
+                  aria-label="Solicitações"
+                  title="Solicitações"
+                  disabled
+                >
+                  <i class="fas fa-clipboard-list" aria-hidden="true"></i>
+                  <span class="op-command-label">Solicitações</span>
                 </button>
               </div>
             </header>
@@ -1030,6 +1042,7 @@
     <script src="/features/attendance/recording.js"></script>
     <script src="/application-shell.js"></script>
     <script src="/ui/shared/icons.js"></script>
+    <script src="/features/attendance/staff-requests.js"></script>
     <script src="/features/attendance/workspace.js"></script>
     <script src="/features/attendance/application.js"></script>
   </body>

@@ -260,6 +260,27 @@ async function retireContext(db, actor, input) {
   });
 }
 
+async function listContexts(db, actor, { sessionId, after }) {
+  const cursor = after === undefined ? '' : uuid(after);
+  return transaction(db, async (conn) => {
+    const conversation = await lockActiveConversation(conn, actor, sessionId);
+    const number = mobile(conversation.mobile);
+    const rows = await query(
+      conn,
+      `SELECT cp.id FROM app_conversation_patient_contexts cp
+       JOIN app_patient_contact_links l ON l.id=cp.contact_link_id
+       JOIN app_patient_contacts c ON c.id=l.contact_id
+       WHERE cp.session_id=? AND cp.id>? AND cp.retired_at IS NULL AND l.revoked_at IS NULL AND c.mobile=?
+       ORDER BY cp.id LIMIT 51`,
+      [conversation.sessionid, cursor, number],
+    );
+    await audit(conn, actor, 'conversation_patient.list', conversation.sessionid);
+    const contextIds = rows.slice(0, 50).map(({ id }) => id);
+    const review = isSupervisor(actor) ? { expectedMobile: number } : null;
+    return { contextIds, review, after: rows.length > 50 ? contextIds.at(-1) : null };
+  });
+}
+
 // The caller already holds the session lock. Check the current revision under the patient lock.
 async function lockVerifiedContext(conn, conversation, contextId) {
   const context = await findContext(conn, conversation.sessionid, uuid(contextId));
@@ -277,4 +298,5 @@ module.exports = {
   retireContext,
   lockActiveConversation,
   lockVerifiedContext,
+  listContexts,
 };

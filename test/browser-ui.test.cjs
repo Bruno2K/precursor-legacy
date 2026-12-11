@@ -83,7 +83,13 @@ test('jQuery atualizado rejeita poluição de protótipo e tabelas tratam nomes 
     const first = win.document.querySelector('tbody td');
     assert.equal(first.querySelector('strong').textContent, name);
     assert.equal(first.querySelector('img'), null);
-    assert.equal(win.document.querySelectorAll('tbody button').length, 3);
+    assert.deepEqual(
+      Array.from(
+        win.document.querySelectorAll('tbody button'),
+        (button) => button.dataset.conversationAction,
+      ),
+      ['history', 'requests', 'transfer', 'close'],
+    );
   } finally {
     win.close();
   }

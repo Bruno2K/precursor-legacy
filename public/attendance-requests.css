@@ -1,0 +1,78 @@
+.lm-staff-requests {
+  width: min(42rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 1rem;
+  overflow: auto;
+  border: 1px solid var(--lm-line, #cbd5e1);
+  border-radius: var(--lm-radius, 12px);
+  background: var(--lm-surface, #fff);
+  color: var(--lm-ink, #172b39);
+}
+
+.lm-staff-requests::backdrop {
+  background: #13221cb3;
+}
+
+.lm-staff-requests :is(h2, h3, p) {
+  margin: 0 0 0.65rem;
+}
+
+.lm-staff-requests :is(header, .lm-request-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.lm-staff-requests .lm-request-actions {
+  justify-content: flex-start;
+}
+
+.lm-staff-requests section,
+.lm-staff-requests details {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--lm-line, #cbd5e1);
+}
+
+.lm-staff-requests form {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+
+.lm-staff-requests label {
+  display: block;
+  margin: 0;
+}
+
+.lm-staff-requests label :is(input:not([type='checkbox']), select) {
+  display: block;
+  width: 100%;
+  margin-top: 0.2rem;
+  padding: 0.35rem;
+  border: 1px solid var(--lm-line, #cbd5e1);
+  border-radius: 4px;
+  background: var(--lm-surface, #fff);
+  color: inherit;
+}
+
+.lm-staff-requests button {
+  border: 1px solid var(--lm-line, #cbd5e1);
+  border-radius: 4px;
+  padding: 0.35rem 0.7rem;
+  background: var(--lm-surface, #fff);
+  color: inherit;
+}
+
+.lm-staff-requests button:disabled {
+  opacity: 0.65;
+}
+
+.lm-staff-requests li {
+  margin-block: 0.35rem;
+}
+
+.lm-staff-requests summary {
+  cursor: pointer;
+}

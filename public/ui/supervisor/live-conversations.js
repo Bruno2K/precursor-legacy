@@ -128,12 +128,21 @@
       window.LMFeedback.notice('Não foi possível exibir a conversa.');
     }
   });
+  document.getElementById('sup-request-review')?.addEventListener('click', (event) => {
+    window.LMStaffRequests.openReview(event.currentTarget);
+  });
   element.addEventListener('click', (event) => {
     const button = event.target.closest('[data-conversation-action]');
     if (!button || !socket.connected || pending) return;
     const record = table.row(button.closest('tr')).data();
     if (!record) return;
-    if (button.dataset.conversationAction === 'history') {
+    if (button.dataset.conversationAction === 'requests') {
+      window.LMStaffRequests.open({
+        sessionId: record.sessionid,
+        mobile: record.mobile,
+        trigger: button,
+      });
+    } else if (button.dataset.conversationAction === 'history') {
       historySession = record.sessionid;
       socket.emit('bi-livehistory', { sessionid: record.sessionid });
     } else if (button.dataset.conversationAction === 'transfer') {
@@ -172,7 +181,7 @@
           orderable: false,
           render: (_value, type) =>
             type === 'display'
-              ? '<div class="lm-record-actions"><button type="button" class="btn btn-primary" data-conversation-action="history">Ver conversa</button><button type="button" class="btn btn-success" data-conversation-action="transfer">Transferir</button><button type="button" class="btn btn-danger" data-conversation-action="close">Encerrar</button></div>'
+              ? '<div class="lm-record-actions"><button type="button" class="btn btn-primary" data-conversation-action="history">Ver conversa</button><button type="button" class="btn btn-default" data-conversation-action="requests">Solicitações</button><button type="button" class="btn btn-success" data-conversation-action="transfer">Transferir</button><button type="button" class="btn btn-danger" data-conversation-action="close">Encerrar</button></div>'
               : '',
         },
       ],
