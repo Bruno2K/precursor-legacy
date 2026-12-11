@@ -592,6 +592,9 @@
       node('summary', 'Opções do vínculo selecionado'),
       node('p', 'Referência do cadastro: ' + info.patientId),
       bookingLink(state, info.contextId),
+      node('a', 'Abrir perfil e linha do tempo', {
+        href: '/atendente/agenda.html#' + new URLSearchParams({ recoveryContext: info.contextId }),
+      }),
     );
     if (state.review) tools.append(correctContext(state, info));
     state.contextTools.append(tools);

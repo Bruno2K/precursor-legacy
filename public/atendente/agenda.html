@@ -21,6 +21,7 @@
     <script src="/application-shell.js" defer></script>
     <script src="/ui/shared/icons.js" defer></script>
     <script src="/features/agenda/workspace.js" defer></script>
+    <script src="/features/agenda/recovery.js" defer></script>
   </head>
   <body class="lm-operator lm-consulta">
     <div class="op-shell">
@@ -61,6 +62,15 @@
           <summary>Acompanhamento de confirmações</summary>
           <p id="agenda-pilot-status" role="status" aria-live="polite"></p>
           <div id="agenda-pilot-content"></div>
+        </details>
+        <details id="agenda-recovery" class="op-results-panel">
+          <summary>Recuperação de vagas e retornos</summary>
+          <form class="lm-agenda-fields" role="search">
+            <label>Filtrar por paciente<input type="search" maxlength="100" /></label>
+            <button type="submit" class="op-button">Buscar ou atualizar</button>
+          </form>
+          <p role="status" aria-live="polite"></p>
+          <div data-recovery-content></div>
         </details>
         <section id="agenda-setup" class="op-filter-panel" hidden></section>
         <section id="agenda-configuration" class="op-filter-panel" hidden></section>
