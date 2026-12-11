@@ -170,6 +170,7 @@
     const chat = document.getElementById('chatPanel');
     if (!chat) return;
     const requests = document.getElementById('op-requests');
+    const booking = document.getElementById('op-booking-trigger');
     let requestAfterSelection;
     const focusStatus = document.getElementById('op-focus-status');
     function clearRequestedSession() {
@@ -194,18 +195,42 @@
     function selectedConversation() {
       return chat.querySelector('.chat-body-messages:not(.closedChat):not(#chatDefault)');
     }
+    function activeContact(active) {
+      const card = document.getElementById('list' + active.id.slice(4));
+      return (
+        card?.querySelector('[id^="userInfoName"]')?.textContent.trim() ||
+        document.getElementById('userMobileSpan')?.textContent.trim()
+      );
+    }
+    function openBooking(active, context = {}) {
+      if (!active?.dataset.sessionId) return;
+      window.LMConversationBooking?.open({
+        ...context,
+        sessionId: active.dataset.sessionId,
+        contact: activeContact(active),
+        messages: active,
+        trigger: booking,
+        onVerify: () => openRequests(active, requests),
+      });
+    }
     function openRequests(active, trigger, requestId) {
       if (!active?.dataset.sessionId) return;
       const mobile = active.id.slice(4);
       window.LMStaffRequests.open({
         sessionId: active.dataset.sessionId,
         mobile,
-        contact: document.getElementById('op-contact-name')?.textContent.trim(),
+        contact: activeContact(active),
         protocol: document.getElementById('protocol' + mobile)?.textContent.trim(),
         trigger,
         requestId,
+        onBooking: (context) => {
+          enterFromRequests = false;
+          body.classList.add('op-conversation-view');
+          openBooking(active, context);
+        },
       });
     }
+    booking?.addEventListener('click', () => openBooking(selectedConversation()));
     function showRequestMode(next) {
       requestMode = next;
       task.setAttribute('aria-pressed', String(next));
@@ -216,7 +241,8 @@
     }
     task?.addEventListener('click', () => showRequestMode(!requestMode));
     requests?.addEventListener('click', () => openRequests(selectedConversation(), requests));
-    let previousMobile;
+    let previousMobile,
+      enterFromRequests = false;
     function synchronizeSelection() {
       if (requestedSession) {
         const requested = Array.from(chat.querySelectorAll('[data-session-id]')).find(
@@ -234,6 +260,8 @@
       const active = chat.querySelector('.chat-body-messages:not(.closedChat):not(#chatDefault)');
       const mobile = active?.id.slice(4) || '';
       if (requests) requests.disabled = !active?.dataset.sessionId;
+      if (booking) booking.disabled = !active?.dataset.sessionId;
+      window.LMConversationBooking?.retain(active?.dataset.sessionId);
       body.classList.toggle('op-has-conversation', !!mobile);
       const card = mobile ? document.getElementById('list' + mobile) : null;
       const name = card?.querySelector('[id^="userInfoName"]')?.textContent.trim() || mobile;
@@ -260,7 +288,8 @@
       inbox
         ?.querySelectorAll('.user-list-item')
         .forEach((node) => node.setAttribute('aria-pressed', String(node === card)));
-      if (mobile && mobile !== previousMobile) body.classList.add('op-conversation-view');
+      if (mobile && mobile !== previousMobile && !requestMode && !enterFromRequests)
+        body.classList.add('op-conversation-view');
       if (!mobile) body.classList.remove('op-conversation-view');
       previousMobile = mobile;
     }
@@ -284,10 +313,12 @@
         history.replaceState(history.state, '', route);
       }
       if (requestMode) {
+        enterFromRequests = true;
         showRequestMode(false);
         body.classList.remove('op-conversation-view');
         openRequests(conversation, task);
       } else {
+        enterFromRequests = false;
         body.classList.add('op-conversation-view');
       }
     });
