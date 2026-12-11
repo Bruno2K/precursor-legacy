@@ -306,6 +306,11 @@ async function day(db, actor, professionalId, input) {
 }
 
 module.exports = {
+  recovery: {
+    waitlist: require('./recovery/waitlist'),
+    tasks: require('./recovery/tasks'),
+    views: require('./recovery/views'),
+  },
   reminders: require('./reminders'),
   pilot: require('./pilot'),
   catalog,

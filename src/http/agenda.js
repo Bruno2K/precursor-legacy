@@ -26,6 +26,50 @@ function mount(app, { auth, db }) {
     }
   };
   const path = '/api/agenda';
+  const recovery = path + '/recovery';
+  const { waitlist, tasks, views } = agenda.recovery;
+  app.get(
+    recovery,
+    handle((actor, req) => views.worklist(db, actor, req.query)),
+  );
+  app.get(
+    recovery + '/profiles/:contextId',
+    handle((actor, req) => views.profile(db, actor, req.params.contextId, req.query)),
+  );
+  app.post(
+    recovery + '/waitlist',
+    csrf,
+    handle((actor, req) => waitlist.enroll(db, actor, req.body)),
+  );
+  app.post(
+    recovery + '/waitlist/:entryId/withdraw',
+    csrf,
+    handle((actor, req) => waitlist.withdraw(db, actor, req.params.entryId)),
+  );
+  app.get(
+    recovery + '/released/:bookingId/candidates',
+    handle((actor, req) => waitlist.candidates(db, actor, req.params.bookingId)),
+  );
+  app.post(
+    recovery + '/released/:bookingId/offers',
+    csrf,
+    handle((actor, req) => waitlist.createOffer(db, actor, req.params.bookingId, req.body)),
+  );
+  app.post(
+    recovery + '/offers/:offerId/response',
+    csrf,
+    handle((actor, req) => waitlist.respond(db, actor, req.params.offerId, req.body)),
+  );
+  app.post(
+    recovery + '/tasks',
+    csrf,
+    handle((actor, req) => tasks.schedule(db, actor, req.body)),
+  );
+  app.post(
+    recovery + '/tasks/:taskId',
+    csrf,
+    handle((actor, req) => tasks.handle(db, actor, req.params.taskId, req.body)),
+  );
   const professional = path + '/professionals/:professionalId';
   app.get(
     path + '/pilot',
