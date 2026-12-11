@@ -1,7 +1,7 @@
 'use strict';
 const { query, transaction } = require('../../../platform/database');
 const { fail, isSupervisor, text } = require('../../../platform/security');
-const { authorize, audit, requireTimeZone } = require('../repository');
+const { authorize, audit, requireTimeZone, id } = require('../repository');
 const { date, dateAt, windowsFor } = require('../clock');
 const { visibleSession, scopeContext } = require('./scope');
 
@@ -21,6 +21,8 @@ function bookingParameters(actor) {
 async function worklist(db, actor, input) {
   authorize(actor);
   const search = text(input?.patient ?? '', 100).trim();
+  const offerSource = input?.offerSource === undefined ? null : id(input.offerSource);
+  if (offerSource) authorize(actor, true);
   const releasedDate = input?.releasedDate ? date(input.releasedDate) : null;
   return transaction(db, async (conn) => {
     const timeZone = await requireTimeZone(conn);
@@ -47,7 +49,7 @@ async function worklist(db, actor, input) {
     const services = await query(
       conn,
       `
-      SELECT s.id,s.display_name AS serviceName,p.display_name AS professionalName
+      SELECT s.id,s.display_name AS serviceName,p.display_name AS professionalName,s.return_days AS returnDays
       FROM app_agenda_services s JOIN app_agenda_professionals p ON p.id=s.professional_id
       ORDER BY s.display_name,p.display_name,s.id`,
     );
@@ -84,9 +86,9 @@ async function worklist(db, actor, input) {
       JOIN app_patients p ON p.id=w.patient_id JOIN app_agenda_bookings b ON b.id=o.source_id
       JOIN app_agenda_professionals pr ON pr.id=b.professional_id
       WHERE o.state IN ('pending','manual_review') AND ${visibleSession('c.session_id')}
-        AND LOCATE(?,p.display_name)>0
+        AND LOCATE(?,p.display_name)>0 AND (? IS NULL OR o.source_id=?)
       ORDER BY (o.state='pending' AND o.expires_ms>?) DESC,o.created_at DESC,o.id DESC LIMIT 100`,
-      [...visibility(actor), search, now],
+      [...visibility(actor), search, offerSource, offerSource, now],
     );
     const tasks = await query(
       conn,
