@@ -11,6 +11,7 @@
     day = byId('day'),
     configuration = byId('configuration');
   const pilot = byId('pilot');
+  const taskLinks = byId('task-links');
   const weekdays = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
   const url = '/api/agenda';
   const fragment = new URLSearchParams(location.hash.slice(1));
@@ -177,8 +178,6 @@
     options(professional, catalog.professionals, prior, 'Nenhum profissional');
     date.value ||= catalog.date;
     calendar.hidden = !catalog.professionals.length;
-    for (const name of ['availability', 'managed-day'])
-      document.querySelector('[data-agenda-jump="' + name + '"]').hidden = calendar.hidden;
     renderSetup();
     if (!calendar.hidden) {
       if (prior !== professional.value) service.value = '';
@@ -812,7 +811,8 @@
     const exceptions = details('Expediente e bloqueios do dia', 'day-exceptions', element('div'));
     exceptions.open = !!exceptionsWereOpen;
     exceptions.append(...schedule);
-    day.replaceChildren(availability, managed, occupied, exceptions);
+    taskLinks.hidden = false;
+    day.replaceChildren(availability, taskLinks, managed, occupied, exceptions);
     const current = data.manageableBookings.find(({ id }) => id === receiptBooking?.id);
     if (current && !byId('booking-receipt').hidden) {
       const receiptHadFocus = byId('booking-receipt').contains(document.activeElement);

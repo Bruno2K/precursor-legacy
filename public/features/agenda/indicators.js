@@ -31,7 +31,7 @@
   };
   const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
   const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
-  let data, selection, dateTime, manager, busy;
+  let data, selection, dateTime, manager, busy, pendingOpener;
 
   function el(tag, label, attrs = {}) {
     const node = document.createElement(tag);
@@ -129,17 +129,17 @@
       );
     if (kind === 'attendance' || kind === 'recovery')
       details.append(el('p', 'A taxa usa somente a base identificada acima.'));
-    card.append(
-      button('Ver pendências · ' + titles[kind], () => showPending(kind)),
-      details,
-    );
+    const opener = button('Ver pendências · ' + titles[kind], () => showPending(kind));
+    opener.setAttribute('aria-controls', pending.id);
+    opener.setAttribute('aria-expanded', 'false');
+    card.append(opener, details);
     results.append(card);
   }
 
   function render() {
-    pending.hidden = true;
+    closePending();
     periodDisplay.hidden = true;
-    results.replaceChildren();
+    results.replaceChildren(pending);
     if (!data.period) {
       form.hidden = true;
       status.textContent = 'Configure o fuso na Agenda para consultar indicadores.';
@@ -248,38 +248,67 @@
     const params = new URLSearchParams();
     for (const [key, value] of new FormData(form)) if (value) params.set(key, value);
     status.textContent = 'Consultando indicadores…';
-    pending.hidden = true;
+    closePending();
     data = await get(endpoint, params);
     selection = params;
     status.textContent = '';
     render();
   }
 
+  function closePending(restoreFocus = false) {
+    pending.hidden = true;
+    pendingOpener?.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) pendingOpener?.focus();
+    pendingOpener = null;
+  }
+
+  function placePending() {
+    if (pending.hidden) return;
+    const cards = [...results.querySelectorAll('.lm-indicator-card')];
+    // Use the actual responsive column count so the panel never interrupts a row of cards.
+    const columns =
+      getComputedStyle(results)
+        .gridTemplateColumns.split(' ')
+        .filter((track) => parseFloat(track) > 0).length || 1;
+    const index = cards.indexOf(pendingOpener.closest('.lm-indicator-card'));
+    const rowEnd = Math.min(cards.length - 1, Math.floor(index / columns) * columns + columns - 1);
+    if (pending.previousElementSibling === cards[rowEnd]) return;
+    const focus = pending.contains(document.activeElement) ? document.activeElement : null;
+    cards[rowEnd].after(pending);
+    focus?.focus({ preventScroll: true });
+  }
+
+  new ResizeObserver(placePending).observe(results);
+
   async function showPending(kind, offset = 0) {
     const params = new URLSearchParams(selection);
     status.textContent = 'Consultando pendências atuais…';
     params.set('offset', offset);
     const page = await get(endpoint + '/' + kind, params);
-    const title = el('h3', 'Pendências atuais · ' + titles[kind], { tabIndex: -1 });
-    pending.replaceChildren(title);
-    const card = results.querySelector('[data-indicator="' + kind + '"]');
-    const opener = card.querySelector('button');
-    card.append(pending);
-    const close = el('button', 'Fechar pendências', { type: 'button', className: 'op-button' });
-    close.addEventListener('click', () => {
-      pending.hidden = true;
-      opener.focus();
+    closePending();
+    const title = el('h3', 'Pendências atuais · ' + titles[kind], {
+      id: 'indicator-pending-title',
+      tabIndex: -1,
     });
-    pending.append(close);
+    pendingOpener = results.querySelector('[data-indicator="' + kind + '"] button');
+    pendingOpener.setAttribute('aria-expanded', 'true');
+    const close = el('button', 'Fechar pendências', { type: 'button', className: 'op-button' });
+    close.addEventListener('click', () => closePending(true));
+    const header = el('div', '', { className: 'lm-indicator-pending-header' });
+    header.append(title, close);
+    pending.replaceChildren(header);
     if (!page.pending.length) pending.append(el('p', 'Nenhuma pendência acionável neste recorte.'));
     else {
       const list = el('ul');
       for (const row of page.pending) {
-        const item = el(
-          'li',
-          [dateTime.format(row.at), row.serviceName, row.professionalName, row.ownerName]
-            .filter(Boolean)
-            .join(' · ') + ' ',
+        const item = el('li');
+        item.append(
+          el(
+            'span',
+            [dateTime.format(row.at), row.serviceName, row.professionalName, row.ownerName]
+              .filter(Boolean)
+              .join(' · ') + ' ',
+          ),
         );
         item.append(
           button(actions[row.action], async () => {
@@ -295,6 +324,7 @@
     if (page.next !== null)
       pending.append(button('Próxima página', () => showPending(kind, page.next)));
     pending.hidden = false;
+    placePending();
     status.textContent = '';
     title.focus();
   }

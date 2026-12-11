@@ -29,20 +29,6 @@
       <header class="op-topbar lm-topbar"></header>
       <main class="mainContent op-history lm-agenda" id="main-content">
         <h2>Agenda por profissional</h2>
-        <nav class="lm-agenda-nav" aria-label="Ir para uma tarefa da agenda">
-          <button class="op-button" type="button" data-agenda-jump="availability" hidden>
-            Ver horários do dia
-          </button>
-          <button class="op-button" type="button" data-agenda-jump="managed-day" hidden>
-            Gerenciar reservas
-          </button>
-          <button class="op-button" type="button" data-agenda-jump="recovery">
-            Recuperação e retornos
-          </button>
-          <button class="op-button" type="button" data-agenda-jump="pilot">
-            Acompanhar confirmações
-          </button>
-        </nav>
         <p id="agenda-status" role="status" aria-live="polite">Carregando agenda…</p>
         <a id="agenda-return" href="/atendente/chat.html" hidden>Voltar ao atendimento</a>
         <section
@@ -76,6 +62,20 @@
             <div id="agenda-receipt-actions"></div>
           </section>
           <div id="agenda-day"></div>
+          <details id="agenda-task-links" hidden>
+            <summary>Outras tarefas da agenda</summary>
+            <nav class="lm-agenda-nav" aria-label="Ir para uma tarefa da agenda">
+              <button class="op-button" type="button" data-agenda-jump="managed-day">
+                Gerenciar reservas
+              </button>
+              <button class="op-button" type="button" data-agenda-jump="recovery">
+                Recuperação e retornos
+              </button>
+              <button class="op-button" type="button" data-agenda-jump="pilot">
+                Acompanhar confirmações
+              </button>
+            </nav>
+          </details>
         </section>
         <details id="agenda-pilot" class="op-results-panel">
           <summary>Acompanhamento de confirmações</summary>

@@ -155,19 +155,50 @@
   font-weight: 750;
   color: var(--lm-ink);
 }
-.lm-indicator-card #indicator-pending {
-  margin: 0.75rem 0 0;
-  padding: 0.75rem;
+#indicator-pending {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
 }
-.lm-indicator-card #indicator-pending ul {
-  padding-inline-start: 1rem;
+.lm-indicator-pending-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
-.lm-indicator-card #indicator-pending li {
-  padding-block: 0.35rem;
+#indicator-pending ul {
+  list-style: none;
+  margin-block: 0.75rem;
+  padding: 0;
 }
-.lm-indicator-card #indicator-pending button {
+#indicator-pending li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 38%);
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-block: 0.5rem;
+  border-block-start: 1px solid var(--lm-line);
+}
+#indicator-pending li button {
+  justify-self: end;
+  max-width: 100%;
+}
+#indicator-pending button {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+@media (max-width: 38rem) {
+  #indicator-pending li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #indicator-pending li button {
+    justify-self: stretch;
+  }
+}
+
+#agenda-task-links > .lm-agenda-nav {
+  margin: 0.6rem 0 0;
 }
 #indicator-period {
   margin: 0.7rem 0;
