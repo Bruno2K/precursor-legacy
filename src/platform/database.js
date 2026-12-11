@@ -12,13 +12,14 @@ function connection(pool) {
 async function transaction(
   pool,
   fn,
-  { readCommitted = false, retryDeadlocks = true } = {},
+  { readCommitted = false, repeatableRead = false, retryDeadlocks = true } = {},
   attempt = 0,
 ) {
   const conn = await connection(pool);
   let released = false;
   try {
-    if (readCommitted) await query(conn, 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+    if (repeatableRead) await query(conn, 'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    else if (readCommitted) await query(conn, 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     await new Promise((resolve, reject) =>
       conn.beginTransaction((err) => (err ? reject(err) : resolve())),
     );
@@ -31,7 +32,7 @@ async function transaction(
       conn.release();
       released = true;
       await new Promise((resolve) => setTimeout(resolve, 25 + Math.floor(Math.random() * 50)));
-      return transaction(pool, fn, { readCommitted, retryDeadlocks }, attempt + 1);
+      return transaction(pool, fn, { readCommitted, repeatableRead, retryDeadlocks }, attempt + 1);
     }
     throw err;
   } finally {

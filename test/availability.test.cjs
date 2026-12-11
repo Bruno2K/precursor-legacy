@@ -4,7 +4,7 @@ const test = require('node:test'),
 const a = require('../lib/availability');
 const configured = () => ({ configured: true, revision: 1, settings: a.defaults() });
 function database() {
-  let state = { rows: {}, outbox: {}, logs: {}, legacy: 'true' },
+  let state = { rows: {}, outbox: {}, logs: {}, calendars: {}, legacy: 'true' },
     snapshot,
     breakLegacy = false;
   const conn = {
@@ -29,6 +29,9 @@ function database() {
             if (breakLegacy) throw Error('DB_FAILED');
             state.legacy = p[0];
           }
+          result = { affectedRows: 1 };
+        } else if (sql.startsWith('INSERT INTO app_response_calendars')) {
+          state.calendars[p[0]] = p[1];
           result = { affectedRows: 1 };
         } else if (sql.startsWith('INSERT INTO app_outbox')) {
           state.outbox[p[1]] ??= { id: p[0], payload_hash: p[4] };
@@ -117,6 +120,7 @@ test('configuration is versioned and stale saves do not overwrite another user',
   const saved = await a.save(d.db, settings, 0);
   assert.equal(saved.revision, 1);
   assert.equal(d.state().legacy, 'false');
+  assert.deepEqual(d.state().calendars, { 1: null });
   assert.equal((await a.read(d.db)).configured, true);
   await assert.rejects(a.save(d.db, settings, 0), { code: 'CONFLICT' });
   assert.equal((await a.read(d.db)).revision, 1);

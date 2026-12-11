@@ -11,6 +11,7 @@
     transferRecord,
     closeRecord,
     historySession;
+  let requestedSession = new URLSearchParams(location.hash.slice(1)).get('focusSession');
   const parse = (value) => (typeof value === 'string' ? JSON.parse(value) : value);
   const refresh = () => socket.emit('bi-getatendein', { presence: scope });
   const context = (record) =>
@@ -156,6 +157,11 @@
     }
   });
   function render(records) {
+    if (requestedSession && records.some(({ sessionid }) => sessionid === requestedSession)) {
+      historySession = requestedSession;
+      requestedSession = null;
+      socket.emit('bi-livehistory', { sessionid: historySession });
+    }
     if (table) {
       table.clear().rows.add(records).draw(false);
       return;

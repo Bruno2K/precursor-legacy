@@ -26,6 +26,7 @@
       }
     : null;
   let linkChecked = !linked;
+  let requestIntent;
   let attempt, receiptBooking;
   let catalog,
     daily,
@@ -98,7 +99,7 @@
   function setBusy(value) {
     const containers = [setup, calendar, configuration, pilot].filter(Boolean);
     containers.forEach((container) => {
-      for (const control of container.querySelectorAll('button,input,select'))
+      for (const control of container.querySelectorAll('button,input,select,textarea'))
         control.disabled = value;
     });
   }
@@ -210,6 +211,7 @@
 
   async function checkLinkedScope() {
     linkChecked = false;
+    requestIntent = null;
     const patient = byId('linked-patient');
     patient.hidden = true;
     if (!scope.sessionId || !scope.contextId) return;
@@ -225,6 +227,7 @@
           !['first_appointment', 'follow_up'].includes(request.intent)
         )
           return;
+        requestIntent = request.intent;
       }
       linkChecked = true;
       patient.textContent =
@@ -238,6 +241,44 @@
   function availabilityFor(data, label) {
     const availability = element('section');
     const heading = element('h3', 'Horários disponíveis');
+    const selectedService = data.services.find(({ id }) => id === data.serviceId);
+    const guidance = element('div');
+    if (selectedService?.adminInstruction)
+      guidance.append(
+        element('p', 'Instrução administrativa · ' + selectedService.adminInstruction),
+      );
+    if (selectedService?.quickReply) {
+      const copy = element('p', 'Resposta rápida · ' + selectedService.quickReply);
+      guidance.append(copy);
+      if (navigator.clipboard)
+        guidance.append(
+          button('Copiar resposta do serviço', () =>
+            write(async () => {
+              await navigator.clipboard.writeText(selectedService.quickReply);
+              status.textContent = 'Resposta copiada.';
+            }),
+          ),
+        );
+    }
+    if (selectedService?.returnDays)
+      guidance.append(
+        element(
+          'p',
+          'Prazo sugerido de retorno · ' + selectedService.returnDays + ' dias corridos',
+        ),
+      );
+    if (
+      requestIntent &&
+      selectedService?.consultationType &&
+      !['both', requestIntent].includes(selectedService.consultationType)
+    ) {
+      availability.append(
+        heading,
+        element('p', 'Escolha um serviço com o tipo de consulta da solicitação.'),
+        guidance,
+      );
+      return availability;
+    }
     if (!data.offers.length) {
       availability.append(
         heading,
@@ -248,12 +289,13 @@
             : 'Não há serviço disponível para este profissional.',
         ),
       );
+      availability.append(guidance);
       return availability;
     }
 
     const choices = element('div');
     const review = element('section', '', { hidden: true });
-    availability.append(choices, review);
+    availability.append(choices, guidance, review);
     choices.append(
       heading,
       element(
@@ -764,9 +806,43 @@
       max: 1440,
       value: selected?.durationMinutes ?? '',
     });
+    const type = element('select');
+    options(
+      type,
+      [
+        { id: 'both', displayName: 'Primeira consulta e retorno' },
+        { id: 'first_appointment', displayName: 'Primeira consulta' },
+        { id: 'follow_up', displayName: 'Retorno' },
+      ],
+      selected?.consultationType,
+      '',
+    );
+    const instruction = element('textarea', '', {
+      maxLength: 1000,
+      value: selected?.adminInstruction ?? '',
+      rows: 2,
+    });
+    const reply = element('textarea', '', {
+      maxLength: 1000,
+      value: selected?.quickReply ?? '',
+      rows: 2,
+    });
+    const returnDays = element('input', '', {
+      type: 'number',
+      min: 1,
+      max: 365,
+      value: selected?.returnDays ?? '',
+    });
     pane.append(
       form(
-        [field('Serviço', name), field('Duração em minutos', duration)],
+        [
+          field('Serviço', name),
+          field('Tipo de consulta', type),
+          field('Duração em minutos', duration),
+          field('Instrução administrativa', instruction),
+          field('Resposta rápida do serviço', reply),
+          field('Prazo de retorno em dias corridos', returnDays),
+        ],
         selected ? 'Salvar serviço' : 'Cadastrar serviço',
         async () => {
           await api(
@@ -774,6 +850,10 @@
             {
               displayName: name.value,
               durationMinutes: Number(duration.value),
+              consultationType: type.value,
+              adminInstruction: instruction.value,
+              quickReply: reply.value,
+              returnDays: returnDays.value === '' ? null : Number(returnDays.value),
               revision: revision(),
             },
             selected ? 'PUT' : 'POST',
@@ -799,9 +879,25 @@
         await loadCatalog('Profissional atualizado.');
       }),
     );
-    const services = details('Serviços e duração', 'services', configuration);
-    for (const item of data.services) serviceForm(services, item);
-    serviceForm(services, null);
+    const services = details('Serviços e tipos de consulta', 'services', configuration);
+    const choice = element('select');
+    options(
+      choice,
+      [...data.services, { id: '', displayName: 'Cadastrar outro serviço' }],
+      data.services.find(({ id }) => id === daily.serviceId)?.id,
+      '',
+    );
+    const editor = element('div');
+    const showService = () => {
+      editor.replaceChildren();
+      serviceForm(
+        editor,
+        data.services.find(({ id }) => id === choice.value),
+      );
+    };
+    choice.addEventListener('change', showService);
+    services.append(field('Escolher serviço para configurar', choice), editor);
+    showService();
     renderHours(details('Expediente semanal', 'hours', configuration), data.hours);
     const blocks = details('Criar bloqueio', 'blocks', configuration);
     const start = element('input', '', {
@@ -924,6 +1020,20 @@
     REFERENCE_NOT_FOUND: 'Envio de origem não identificado',
   };
 
+  async function openBooking(row, bookingId, timeZone) {
+    professional.value = row.professionalId;
+    const local = new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short' });
+    date.value = local.format(Number(row.startMs));
+    service.value = row.serviceId ?? '';
+    await loadDay();
+    const target = [...day.querySelectorAll('details')].find(
+      (item) => item.dataset.section === bookingId,
+    );
+    if (!target) throw Error('A reserva não está mais disponível neste recorte.');
+    target.open = true;
+    target.querySelector('summary')?.focus();
+  }
+
   async function loadPilot(notice = '') {
     if (!pilot) return;
     const feedback = byId('pilot-status');
@@ -937,22 +1047,6 @@
         write(async () => {
           await perform();
           await loadPilot(message);
-        });
-      const openBooking = (row, bookingId) =>
-        write(async () => {
-          professional.value = row.professionalId;
-          const local = new Intl.DateTimeFormat('sv-SE', {
-            timeZone: data.timeZone,
-            dateStyle: 'short',
-          });
-          date.value = local.format(row.startMs);
-          await loadDay();
-          const target = [...day.querySelectorAll('details')].find(
-            (item) => item.dataset.section === bookingId,
-          );
-          if (!target) throw Error('A reserva não está mais disponível neste recorte.');
-          target.open = true;
-          target.querySelector('summary')?.focus();
         });
       const management = element('section');
       management.append(
@@ -1090,7 +1184,11 @@
                 }),
               );
             if (row.bookingId && data.timeZone)
-              item.append(button('Abrir reserva', () => openBooking(row, row.bookingId)));
+              item.append(
+                button('Abrir reserva', () =>
+                  write(() => openBooking(row, row.bookingId, data.timeZone)),
+                ),
+              );
             if (row.claimable)
               item.append(button('Assumir triagem', () => act('claim', 'Triagem atribuída.')));
             if (row.closable) {
@@ -1156,5 +1254,12 @@
   window.LMHeader.mount(document.querySelector('.op-topbar'), { title: 'Agenda' });
   window.LMSidebar.mount(document.getElementById('sidebar'), 'operator');
   document.getElementById('buttonLogout').addEventListener('click', () => window.LMLogout());
-  write(loadCatalog);
+  write(async () => {
+    await loadCatalog();
+    const bookingId = fragment.get('booking');
+    if (bookingId && catalog.timeZone) {
+      const current = await api(url + '/bookings/' + encodeURIComponent(bookingId));
+      await openBooking(current, current.id, catalog.timeZone);
+    }
+  });
 })();

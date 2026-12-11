@@ -40,6 +40,7 @@
         [
           ['chat', 'Conversas', 'chat'],
           ['agenda', 'Agenda', 'list'],
+          ['indicadores', 'Indicadores', 'reports'],
           ['consulta', 'Histórico', 'history'],
         ],
       ],
@@ -185,7 +186,9 @@
             continue;
           const link = document.createElement('a');
           link.className = 'lm-sidebar-item';
-          const area = ['chat', 'consulta', 'agenda'].includes(page) ? 'atendente' : 'supervisor';
+          const area = ['chat', 'consulta', 'agenda', 'indicadores'].includes(page)
+            ? 'atendente'
+            : 'supervisor';
           link.href = `/${area}/${page}.html`;
           link.title = text;
           link.setAttribute('aria-label', text);

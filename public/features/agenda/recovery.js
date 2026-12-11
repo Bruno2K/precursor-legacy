@@ -8,9 +8,10 @@
   const search = filters.querySelector('input[type=search]');
   const path = '/api/agenda/recovery';
   let busy = false;
-  let selectedContext = new URLSearchParams(location.hash.slice(1)).get('recoveryContext');
-  let selectedSlot = null;
-  let releasedDate = '';
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  let selectedContext = fragment.get('recoveryContext');
+  let selectedSlot = fragment.get('releasedSlot');
+  let releasedDate = fragment.get('releasedDate') || '';
   let operation;
   let data;
 
@@ -167,6 +168,7 @@
 
   async function refresh(notice = '') {
     const query = new URLSearchParams({ patient: search.value.trim(), releasedDate });
+    if (fragment.get('reviewRecovery')) query.set('offerSource', fragment.get('reviewRecovery'));
     data = await api('?' + query);
     content.replaceChildren();
     const current = data.contexts.find((item) => item.id === selectedContext);
@@ -184,7 +186,7 @@
         profile.querySelector('[data-profile]').textContent = error.message;
       }
     }
-    if (selectedSlot)
+    if (selectedSlot && data.released.some(({ id }) => id === selectedSlot))
       await renderCandidates(slots.querySelector('[data-candidates]'), selectedSlot);
     status.textContent = notice;
   }
@@ -252,8 +254,26 @@
       value: data.today,
     });
     const contextId = selectedContext;
+    const serviceWithDeadline = data.services.filter(({ returnDays }) => returnDays != null);
+    const deadline = select(
+      'Escolher serviço para sugerir data',
+      serviceWithDeadline.map((entry) => [
+        entry.id,
+        entry.serviceName + ' · ' + entry.professionalName,
+      ]),
+    );
+    deadline.required = false;
+    deadline.addEventListener('change', () => {
+      const selected = serviceWithDeadline.find(({ id }) => id === deadline.value);
+      if (!selected) return;
+      const start = new Date(data.today + 'T00:00:00Z');
+      start.setUTCDate(start.getUTCDate() + selected.returnDays);
+      dueDate.value = start.toISOString().slice(0, 10);
+    });
+    const returnFields = [field('Data de retorno na clínica', dueDate)];
+    if (serviceWithDeadline.length) returnFields.unshift(field('Prazo por serviço', deadline));
     target.append(
-      form([field('Data de retorno na clínica', dueDate)], 'Programar retorno', async () => {
+      form(returnFields, 'Programar retorno', async () => {
         const key = contextId + dueDate.value;
         if (operation?.key !== key) operation = { key, id: crypto.randomUUID() };
         await api('/tasks', { contextId, dueDate: dueDate.value, operationId: operation.id });
@@ -526,7 +546,7 @@
     event.preventDefault();
     run(() => refresh());
   });
-  if (selectedContext) {
+  if (selectedContext || selectedSlot || fragment.has('reviewRecovery')) {
     panel.open = true;
     panel.scrollIntoView();
   }

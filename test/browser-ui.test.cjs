@@ -36,7 +36,7 @@ test('telas não carregam scripts de CDN, jQuery duplicado ou os bundles aposent
       );
       assert.equal(
         scripts.filter((url) => url === '/vendor/jquery.min.js').length,
-        ['index.html', 'agenda.html'].includes(name) ? 0 : 1,
+        ['index.html', 'agenda.html', 'indicadores.html'].includes(name) ? 0 : 1,
         name,
       );
     }

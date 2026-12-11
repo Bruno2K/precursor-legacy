@@ -123,31 +123,58 @@ async function configuration(db, actor, professionalId) {
   });
 }
 
+function serviceText(value) {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return null;
+  if (typeof value !== 'string' || value.length > 1000)
+    throw fail('VALIDATION', 'Use até 1000 caracteres em cada texto do serviço.');
+  return value.trim() || null;
+}
+
 async function saveService(db, actor, professionalId, serviceId, input) {
   authorize(actor, true);
   const displayName = name(input?.displayName);
   const service = serviceId == null ? randomUUID() : id(serviceId);
-  const durationMinutes = input?.durationMinutes;
+  const { durationMinutes, consultationType, returnDays } = input ?? {};
+  if (
+    consultationType !== undefined &&
+    !['both', 'first_appointment', 'follow_up'].includes(consultationType)
+  )
+    throw fail('VALIDATION', 'Selecione um tipo de consulta válido.');
+  if (returnDays != null && (!Number.isInteger(returnDays) || returnDays < 1 || returnDays > 365))
+    throw fail('VALIDATION', 'Informe prazo de retorno de 1 a 365 dias.');
+  const adminInstruction = serviceText(input?.adminInstruction);
+  const quickReply = serviceText(input?.quickReply);
   if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 1440)
     throw fail('VALIDATION', 'A duração deve ser de 1 a 1440 minutos.');
   return transaction(db, async (conn) => {
     const professional = await lockProfessional(conn, professionalId);
     expectedRevision(professional, input.revision);
-    if (serviceId == null) {
+    const existing =
+      serviceId == null
+        ? null
+        : (await readServices(conn, professionalId)).find((row) => row.id === service);
+    if (serviceId != null && !existing)
+      throw fail('NOT_FOUND', 'Serviço indisponível para este profissional.');
+    const values = {
+      display_name: displayName,
+      duration_minutes: durationMinutes,
+      consultation_type: consultationType ?? existing?.consultationType ?? 'both',
+      admin_instruction:
+        adminInstruction === undefined ? (existing?.adminInstruction ?? null) : adminInstruction,
+      quick_reply: quickReply === undefined ? (existing?.quickReply ?? null) : quickReply,
+      return_days: returnDays === undefined ? (existing?.returnDays ?? null) : returnDays,
+    };
+    if (existing)
       await query(
         conn,
-        'INSERT INTO app_agenda_services (id,professional_id,display_name,duration_minutes) VALUES (?,?,?,?)',
-        [service, professionalId, displayName, durationMinutes],
+        'UPDATE app_agenda_services SET waitlist_name=COALESCE(waitlist_name,display_name), ? WHERE id=? AND professional_id=?',
+        [values, service, professionalId],
       );
-    } else {
-      const result = await query(
-        conn,
-        'UPDATE app_agenda_services SET display_name=?,duration_minutes=? WHERE id=? AND professional_id=?',
-        [displayName, durationMinutes, service, professionalId],
-      );
-      if (!result.affectedRows)
-        throw fail('NOT_FOUND', 'Serviço indisponível para este profissional.');
-    }
+    else
+      await query(conn, 'INSERT INTO app_agenda_services SET ?', [
+        { ...values, id: service, professional_id: professionalId },
+      ]);
     const revision = await revise(conn, actor, professional, 'agenda.service_saved', service);
     return { id: service, displayName, durationMinutes, revision };
   });
@@ -311,6 +338,7 @@ module.exports = {
     tasks: require('./recovery/tasks'),
     views: require('./recovery/views'),
   },
+  indicators: require('./indicators'),
   reminders: require('./reminders'),
   pilot: require('./pilot'),
   catalog,

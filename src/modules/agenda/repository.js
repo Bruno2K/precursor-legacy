@@ -94,7 +94,9 @@ async function weeklyHours(conn, professionalId) {
 function readServices(conn, professionalId) {
   return query(
     conn,
-    `SELECT id,display_name AS displayName,duration_minutes AS durationMinutes
+    `SELECT id,display_name AS displayName,duration_minutes AS durationMinutes,
+            consultation_type AS consultationType,admin_instruction AS adminInstruction,
+            quick_reply AS quickReply,return_days AS returnDays
      FROM app_agenda_services WHERE professional_id=? ORDER BY display_name,id FOR UPDATE`,
     [professionalId],
   );

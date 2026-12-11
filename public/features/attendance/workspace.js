@@ -8,6 +8,7 @@
     const settings = document.querySelector('[data-settings-toggle]');
     const details = document.querySelector('[data-details-toggle]');
     let returnFocus;
+    let requestedSession = new URLSearchParams(location.hash.slice(1)).get('focusSession');
     function closePanels() {
       body.classList.remove('op-details-open', 'op-settings-open');
       window.LMSidebar?.close();
@@ -172,6 +173,16 @@
     });
     let previousMobile;
     function synchronizeSelection() {
+      if (requestedSession) {
+        const requested = Array.from(chat.querySelectorAll('[data-session-id]')).find(
+          (entry) => entry.dataset.sessionId === requestedSession,
+        );
+        const card = requested && document.getElementById('list' + requested.id.slice(4));
+        if (card?.dataset.openChat) {
+          requestedSession = null;
+          card.click();
+        }
+      }
       const active = chat.querySelector('.chat-body-messages:not(.closedChat):not(#chatDefault)');
       const mobile = active?.id.slice(4) || '';
       if (requests) requests.disabled = !active?.dataset.sessionId;

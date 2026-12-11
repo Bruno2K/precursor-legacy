@@ -26,6 +26,21 @@ function mount(app, { auth, db }) {
     }
   };
   const path = '/api/agenda';
+  const indicators = path + '/indicators';
+  app.get(
+    indicators,
+    handle((actor, req) => agenda.indicators.read(db, actor, req.query)),
+  );
+  app.get(
+    indicators + '/:kind',
+    handle((actor, req) => agenda.indicators.read(db, actor, req.query, req.params.kind)),
+  );
+  app.get(
+    indicators + '/:kind/:rowId',
+    handle((actor, req) =>
+      agenda.indicators.read(db, actor, req.query, req.params.kind, req.params.rowId),
+    ),
+  );
   const recovery = path + '/recovery';
   const { waitlist, tasks, views } = agenda.recovery;
   app.get(

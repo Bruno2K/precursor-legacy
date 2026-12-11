@@ -23,7 +23,7 @@ async function enroll(db, actor, input) {
       if (!context.destination) throw fail('CONFLICT', 'Confirme o vínculo atual do paciente.');
       const [service] = await query(
         conn,
-        'SELECT professional_id,display_name FROM app_agenda_services WHERE id=?',
+        'SELECT professional_id,COALESCE(waitlist_name,display_name) AS waitlist_name FROM app_agenda_services WHERE id=?',
         [serviceId],
       );
       if (!service) throw fail('NOT_FOUND', 'Serviço indisponível.');
@@ -43,7 +43,7 @@ async function enroll(db, actor, input) {
             entryId,
             context.id,
             context.patient_id,
-            service.display_name,
+            service.waitlist_name,
             input.preference === 'selected' ? service.professional_id : null,
             from,
             until,
@@ -124,7 +124,7 @@ async function checkCapacity(conn, source) {
 async function matchesEntry(conn, entry, source) {
   const [matched] = await query(
     conn,
-    `SELECT 1 FROM app_agenda_services WHERE id=? AND display_name=?`,
+    `SELECT 1 FROM app_agenda_services WHERE id=? AND COALESCE(waitlist_name,display_name)=?`,
     [source.service_id, entry.service_name],
   );
   return (
@@ -149,7 +149,7 @@ async function candidates(db, actor, sourceId) {
       SELECT w.id,p.display_name AS patientName,w.created_at AS queuedAt,
              o.id AS activeOfferId
       FROM app_agenda_wait_entries w
-      JOIN app_agenda_services s ON s.display_name=w.service_name AND s.id=?
+      JOIN app_agenda_services s ON COALESCE(s.waitlist_name,s.display_name)=w.service_name AND s.id=?
       JOIN app_patients p ON p.id=w.patient_id
       JOIN app_conversation_patient_contexts c ON c.id=w.context_id AND c.retired_at IS NULL
       JOIN app_patient_contact_links l ON l.id=c.contact_link_id AND l.revoked_at IS NULL

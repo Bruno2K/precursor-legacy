@@ -1,4 +1,5 @@
 'use strict';
+const { clearFixtureOutbox } = require('./fixture-outbox-cleanup.cjs');
 const assert = require('node:assert/strict'),
   fs = require('node:fs'),
   path = require('node:path'),
@@ -163,7 +164,7 @@ async function phone() {
           [phones],
         );
     }
-    if (outboxIds.length) await query(dbcc, 'DELETE FROM app_outbox WHERE id IN (?)', [outboxIds]);
+    await clearFixtureOutbox(dbcc, { outboxIds });
     await query(dbcc, 'DELETE FROM tab_ativo WHERE id=?', [tag]);
     await query(dbcc, 'DELETE FROM tab_templates WHERE id=?', [modelId]);
     await end();

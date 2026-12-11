@@ -67,7 +67,10 @@ test(
     assert.deepEqual(await query(db, 'SHOW TABLES'), [], 'Use apenas base descartável vazia.');
     await query(db, await readFile(path.join(root, 'database/schema.sql'), 'utf8'));
     const migrations = runner.loadMigrations(path.join(root, 'database/migrations'));
-    await runner.migrate(db, migrations.slice(0, -1));
+    const throughRecovery = migrations.filter(
+      ({ filename }) => filename <= '015_agenda_recovery.sql',
+    );
+    await runner.migrate(db, throughRecovery.slice(0, -1));
     const ledger = await runner.history(db);
 
     async function account(name, perfil) {
@@ -131,11 +134,13 @@ test(
     const professional = await agenda.createProfessional(db, supervisor, {
       displayName: 'Profissional de teste',
     });
-    const service = await agenda.saveService(db, supervisor, professional.id, null, {
-      displayName: 'Consulta sintética',
-      durationMinutes: 30,
-      revision: professional.revision,
-    });
+    const service = { id: randomUUID(), revision: professional.revision };
+    await query(
+      db,
+      `INSERT INTO app_agenda_services (id,professional_id,display_name,duration_minutes)
+      VALUES (?,?,'Consulta sintética',30)`,
+      [service.id, professional.id],
+    );
     const today = clock.dateAt(Date.now(), zone);
     const future = today.add({ days: 2 }).toString();
     const before = today.subtract({ days: 7 }).toString();
@@ -172,11 +177,12 @@ test(
       ],
     );
     const preMigration = await query(db, 'SELECT * FROM app_agenda_bookings');
-    assert.deepEqual(await runner.migrate(db, migrations), ['015_agenda_recovery.sql']);
-    assert.deepEqual(await runner.migrate(db, migrations), []);
+    assert.deepEqual(await runner.migrate(db, throughRecovery), ['015_agenda_recovery.sql']);
+    assert.deepEqual(await runner.migrate(db, throughRecovery), []);
     assert.deepEqual((await runner.history(db)).slice(0, -1), ledger);
     assert.deepEqual(await query(db, 'SELECT * FROM crm_customers'), legacy);
     assert.deepEqual(await query(db, 'SELECT * FROM app_agenda_bookings'), preMigration);
+    await runner.migrate(db, migrations);
     assert.equal((await assertCompatible(db)).compatible, true);
 
     runtime = require('../app').createRuntime({ database: db });

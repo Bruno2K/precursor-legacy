@@ -188,6 +188,12 @@ async function reserve(conn, actor, input, identity) {
   );
   if (!service || input.durationMinutes !== service.durationMinutes)
     throw fail('CONFLICT', 'Serviço ou duração alterados. Consulte a oferta atualizada.');
+  if (
+    identity.request &&
+    service.consultationType !== 'both' &&
+    service.consultationType !== identity.request.intent
+  )
+    throw fail('VALIDATION', 'O tipo de consulta do serviço não corresponde à solicitação.');
   const interval = await requireOfferedInterval(
     conn,
     input.professionalId,
