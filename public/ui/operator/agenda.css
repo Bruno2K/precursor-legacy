@@ -132,3 +132,46 @@
   margin-block: 1rem;
   padding-block-start: 0.75rem;
 }
+
+.lm-indicator-presets {
+  flex-basis: 100%;
+  margin-bottom: 0;
+}
+.lm-indicator-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.8rem;
+  align-items: start;
+}
+.lm-indicator-grid .lm-indicator-card {
+  min-inline-size: 0;
+  margin: 0;
+}
+.lm-indicator-wide {
+  grid-column: 1 / -1;
+}
+.lm-indicator-card .lm-indicator-value {
+  font-size: 1.35rem;
+  font-weight: 750;
+  color: var(--lm-ink);
+}
+.lm-indicator-card #indicator-pending {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem;
+}
+.lm-indicator-card #indicator-pending ul {
+  padding-inline-start: 1rem;
+}
+.lm-indicator-card #indicator-pending li {
+  padding-block: 0.35rem;
+}
+.lm-indicator-card #indicator-pending button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#indicator-period {
+  margin: 0.7rem 0;
+}
+#indicator-period p:first-child {
+  font-weight: 650;
+}

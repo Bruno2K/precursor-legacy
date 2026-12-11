@@ -5,6 +5,14 @@
   const status = document.getElementById('indicator-status');
   const results = document.getElementById('indicator-results');
   const pending = document.getElementById('indicator-pending');
+  const periodDisplay = document.getElementById('indicator-period');
+  const bases = {
+    response: ['respostas humanas', 'entradas observadas na fila'],
+    conversion: ['pedidos com reserva em até 7 dias', 'pedidos elegíveis com 7 dias completos'],
+    confirmation: ['consultas confirmadas antes do início', 'consultas elegíveis já iniciadas'],
+    attendance: ['faltas', 'consultas finalizadas com presença ou falta registrada'],
+    recovery: ['vagas recuperadas', 'vagas liberadas com oferta à lista'],
+  };
   const titles = {
     response: 'Primeira resposta humana',
     conversion: 'Conversão em consulta',
@@ -41,17 +49,13 @@
     if (busy) return;
     busy = true;
     status.textContent = '';
-    form.inert = true;
-    results.inert = true;
-    pending.inert = true;
+    results.setAttribute('aria-busy', 'true');
     try {
       await action();
     } catch (error) {
       status.textContent = error.message;
     } finally {
-      results.inert = false;
-      pending.inert = false;
-      form.inert = false;
+      results.removeAttribute('aria-busy');
       busy = false;
     }
   }
@@ -90,18 +94,44 @@
     const ratio = metric.denominator
       ? percent.format(metric.numerator / metric.denominator)
       : 'Sem base no período';
+    const [numerator, denominator] = bases[kind];
     const title = el('h3', titles[kind]);
-    const card = el('section', '', { className: 'op-results-panel' });
-    card.append(title, el('p', ratio + ' · ' + metric.numerator + ' de ' + metric.denominator));
-    for (const line of context) card.append(el('p', line));
+    const card = el('section', '', { className: 'op-results-panel lm-indicator-card' });
+    card.dataset.indicator = kind;
+    card.append(title, el('p', ratio, { className: 'lm-indicator-value' }));
+    card.append(
+      el(
+        'p',
+        number.format(metric.numerator) +
+          ' ' +
+          numerator +
+          ' de ' +
+          number.format(metric.denominator) +
+          ' ' +
+          denominator +
+          '.',
+      ),
+    );
+    card.append(el('p', context[0]));
+    const details = el('details');
+    details.append(el('summary', 'Como ler este indicador'));
+    for (const line of context.slice(1)) details.append(el('p', line));
     if (metric.withoutCoverage)
-      card.append(el('p', metric.withoutCoverage + ' registros anteriores à cobertura da fonte.'));
-    card.append(button('Ver pendências · ' + titles[kind], () => showPending(kind)));
+      details.append(
+        el('p', metric.withoutCoverage + ' registros anteriores à cobertura da fonte.'),
+      );
+    if (kind === 'attendance' || kind === 'recovery')
+      details.append(el('p', 'A taxa usa somente a base identificada acima.'));
+    card.append(
+      button('Ver pendências · ' + titles[kind], () => showPending(kind)),
+      details,
+    );
     results.append(card);
   }
 
   function render() {
     pending.hidden = true;
+    periodDisplay.hidden = true;
     results.replaceChildren();
     if (!data.period) {
       form.hidden = true;
@@ -128,7 +158,12 @@
     );
     refreshServices(selection.get('serviceId'));
     form.hidden = false;
-    results.append(
+    const displayDay = (date) => date.split('-').reverse().join('/');
+    periodDisplay.replaceChildren(
+      el(
+        'p',
+        'Período consultado: ' + displayDay(period.from) + ' a ' + displayDay(period.through),
+      ),
       el(
         'p',
         scope +
@@ -136,9 +171,10 @@
           dateTime.format(period.cutoffMs) +
           ' (' +
           period.timeZone +
-          '). O painel recalcula a cada consulta.',
+          ').',
       ),
     );
+    periodDisplay.hidden = false;
     const timing = (value) =>
       value === null ? 'sem observação' : number.format(value) + ' min úteis';
     summary('response', response, [
@@ -165,10 +201,10 @@
       'Primeira consulta e retorno avulso com reserva oficial em até sete dias.',
     ]);
     if (selection.has('professionalId') || selection.has('serviceId'))
-      results.append(
+      periodDisplay.append(
         el(
           'p',
-          'O filtro de profissional e serviço vale para reservas e vagas. A entrada na fila e a solicitação ainda podem estar sem serviço.',
+          'Profissional e serviço recortam reservas e vagas. Entradas e solicitações podem estar sem serviço.',
         ),
       );
     summary('confirmation', confirmation, [
@@ -190,6 +226,7 @@
     const limits = el(
       'p',
       'Triagem administrativa por versão e trabalho manual dependem de coleta do piloto.',
+      { className: 'lm-indicator-wide' },
     );
     results.append(limits);
   }
@@ -207,10 +244,20 @@
 
   async function showPending(kind, offset = 0) {
     const params = new URLSearchParams(selection);
+    status.textContent = 'Consultando pendências atuais…';
     params.set('offset', offset);
     const page = await get(endpoint + '/' + kind, params);
     const title = el('h3', 'Pendências atuais · ' + titles[kind], { tabIndex: -1 });
     pending.replaceChildren(title);
+    const card = results.querySelector('[data-indicator="' + kind + '"]');
+    const opener = card.querySelector('button');
+    card.append(pending);
+    const close = el('button', 'Fechar pendências', { type: 'button', className: 'op-button' });
+    close.addEventListener('click', () => {
+      pending.hidden = true;
+      opener.focus();
+    });
+    pending.append(close);
     if (!page.pending.length) pending.append(el('p', 'Nenhuma pendência acionável neste recorte.'));
     else {
       const list = el('ul');
@@ -235,8 +282,8 @@
     if (page.next !== null)
       pending.append(button('Próxima página', () => showPending(kind, page.next)));
     pending.hidden = false;
-    // Focus after the request runner restores interaction.
-    requestAnimationFrame(() => title.focus());
+    status.textContent = '';
+    title.focus();
   }
 
   function openRow(row, trigger) {
@@ -264,6 +311,22 @@
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     run(refresh);
+  });
+  for (const control of form.querySelectorAll('[data-indicator-days]'))
+    control.addEventListener('click', () => {
+      if (busy || !data?.period) return;
+      const today = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: data.period.timeZone,
+        dateStyle: 'short',
+      }).format(new Date());
+      const start = new Date(today + 'T12:00:00Z');
+      start.setUTCDate(start.getUTCDate() - Number(control.dataset.indicatorDays) + 1);
+      form.elements.from.value = start.toISOString().slice(0, 10);
+      form.elements.through.value = today;
+      run(refresh);
+    });
+  form.addEventListener('input', () => {
+    if (data) status.textContent = 'Filtros alterados. Consulte para atualizar os resultados.';
   });
   form.elements.professionalId.addEventListener('change', () =>
     refreshServices(form.elements.serviceId.value),
