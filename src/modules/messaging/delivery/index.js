@@ -1,4 +1,5 @@
 'use strict';
+const { observeIntake, observeMessage } = require('../response-observation');
 const crypto = require('crypto');
 const { query, transaction, withLock } = require('../../../platform/database');
 const { fail, equal, mobile } = require('../../../platform/security');
@@ -197,7 +198,7 @@ async function processIncoming(db, notify) {
         const result = await transaction(db, async (conn) => {
           const [msg] = await query(
             conn,
-            'SELECT * FROM tab_waboxappin WHERE id=? AND status=0 FOR UPDATE',
+            'SELECT *, UNIX_TIMESTAMP(dtin)*1000 AS entered_ms FROM tab_waboxappin WHERE id=? AND status=0 FOR UPDATE',
             [entry.id],
           );
           if (!msg) return null;
@@ -255,6 +256,7 @@ async function processIncoming(db, notify) {
                   ...(baileys ? [identity] : []),
                 ],
               );
+              await observeIntake(conn, sessionid, msg.entered_ms, config);
               created = true;
             } else {
               sessionid = queued.sessionBotCcs;
@@ -293,6 +295,8 @@ async function processIncoming(db, notify) {
             mobile: number,
             name: msg.contact_name,
           });
+          if (absence?.newReply)
+            await observeMessage(conn, sessionid, absence.id, 'automatic', !active);
           await query(conn, 'UPDATE tab_waboxappin SET status=1 WHERE id=?', [msg.id]);
           return {
             absence,
@@ -407,7 +411,7 @@ async function deliverOutbox(
             await transaction(db, async (conn) => {
               await query(
                 conn,
-                "UPDATE app_outbox SET state='accepted',provider_id=?,finished_at=UTC_TIMESTAMP() WHERE id=?",
+                "UPDATE app_outbox SET state='accepted',provider_id=?,finished_at=UTC_TIMESTAMP(3) WHERE id=?",
                 [providerId, job.id],
               );
               await query(conn, 'UPDATE tab_logs SET serialized=? WHERE serialized=?', [

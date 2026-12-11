@@ -1,4 +1,5 @@
 'use strict';
+const { claimIntake, observeMessage } = require('../response-observation');
 const crypto = require('crypto');
 const { transaction, query } = require('../../../platform/database');
 const { fail, isSupervisor } = require('../../../platform/security');
@@ -58,6 +59,7 @@ async function claim(db, user, priority = false) {
         (last && last.codigoDoador) || '',
       ],
     );
+    await claimIntake(conn, row.sessionBotCcs, sessionid);
     await query(conn, 'DELETE FROM tab_filain WHERE mobile=?', [row.mobile]);
     return {
       limit: false,
@@ -149,7 +151,7 @@ async function sendText(db, user, payload) {
       .digest('hex');
     const response = await enqueue(conn, request, key);
     const id = JSON.parse(response.body)[0].message_id;
-    await query(
+    const inserted = await query(
       conn,
       `INSERT IGNORE INTO tab_logs (id,sessionid,fromid,fromname,toid,toname,msgdir,msgtype,msgtext,serialized,infraMobile)
       VALUES (?,?,?,?,?,?,'o','chat',?,?,?)`,
@@ -165,6 +167,7 @@ async function sendText(db, user, payload) {
         require('../../../integrations/channel-state').currentNumber(),
       ],
     );
+    if (inserted.affectedRows === 1) await observeMessage(conn, row.sessionid, id, 'human');
     return { id, state: 'pending' };
   });
 }

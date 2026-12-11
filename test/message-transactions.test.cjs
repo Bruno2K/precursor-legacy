@@ -87,9 +87,10 @@ test('falha ao gravar histórico desfaz também a intenção de envio', async ()
   delete process.env.OTIMA_TEXT_URL;
 });
 test('entrada de mensagem é registrada e consumida mesmo sem operador conectado', async () => {
-  const state = { status: 0, logs: [], queued: null };
+  const state = { status: 0, logs: [], queued: null, intake: null };
   const msg = {
     id: 'in-1',
+    entered_ms: 1796994000000,
     contact_uid: '5511999999999',
     contact_name: 'Maria',
     message_type: 'chat',
@@ -101,7 +102,12 @@ test('entrada de mensagem é registrada e consumida mesmo sem operador conectado
     if (sql.includes('RELEASE_LOCK')) return [];
     if (sql.startsWith('SELECT training FROM tab_treinamento')) return [];
     if (sql.startsWith('SELECT id FROM tab_waboxappin')) return [{ id: msg.id }];
-    if (sql.startsWith('SELECT * FROM tab_waboxappin')) return [msg];
+    if (sql.includes('FROM tab_waboxappin') && sql.includes('UNIX_TIMESTAMP')) return [msg];
+    if (sql.startsWith('SELECT calendar FROM app_response_calendars')) return [];
+    if (sql.startsWith('INSERT INTO app_response_intakes')) {
+      state.intake = p;
+      return {};
+    }
     if (sql.startsWith('SELECT * FROM tab_atendein') || sql.startsWith('SELECT * FROM tab_filain'))
       return [];
     if (sql.startsWith('INSERT INTO tab_filain')) {
@@ -125,6 +131,7 @@ test('entrada de mensagem é registrada e consumida mesmo sem operador conectado
   assert.equal(state.status, 1);
   assert.equal(state.logs.length, 1);
   assert.equal(state.logs[0][1], state.queued[2]);
+  assert.deepEqual(state.intake, [state.queued[2], msg.entered_ms, null]);
   assert.equal(notification.created, true);
   assert.equal(notification.active, undefined);
 });

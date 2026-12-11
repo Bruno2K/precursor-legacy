@@ -2,6 +2,7 @@
 const { query, transaction, withLock } = require('../../../platform/database');
 const { fail } = require('../../../platform/security');
 const { defaults, validate } = require('./policy');
+const { observeCalendar } = require('../response-observation');
 const CONFIG_ID = 'operation-availability-v1',
   LEGACY_ID = 'c102ba05-422c-11ea-8db1-000c290cc03d';
 async function read(db, { legacy = false } = {}) {
@@ -62,6 +63,7 @@ async function save(db, value, revision) {
           JSON.stringify(next),
         ]);
       await query(conn, 'UPDATE tab_treinamento SET training=? WHERE id=?', ['false', LEGACY_ID]);
+      await observeCalendar(conn, next);
       return { configured: true, ...next };
     }),
   );

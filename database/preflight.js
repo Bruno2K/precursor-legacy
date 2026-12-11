@@ -43,6 +43,9 @@ const requiredTables = Object.freeze([
   'app_agenda_recovery_offers',
   'app_agenda_recovery_tasks',
   'app_agenda_recovery_task_events',
+  'app_response_intakes',
+  'app_response_messages',
+  'app_response_calendars',
 ]);
 async function assertCompatible(
   database,

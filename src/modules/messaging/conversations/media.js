@@ -1,4 +1,5 @@
 'use strict';
+const { observeMessage } = require('../response-observation');
 const { createHash } = require('node:crypto');
 const { transaction, query } = require('../../../platform/database');
 const { fail, mobile, text, isSupervisor } = require('../../../platform/security');
@@ -63,7 +64,7 @@ function createMediaService({ database, enqueue, cdn, channel, mediaStore }) {
           String(previous.msgcaption || '') !== caption)
       )
         throw fail('CONFLICT', 'Identificador de mensagem já utilizado com outros metadados.');
-      await query(
+      const inserted = await query(
         connection,
         `INSERT IGNORE INTO tab_logs (id,sessionid,fromid,fromname,toid,toname,msgdir,msgtype,msgurl,msgcaption,serialized,infraMobile) VALUES(?,?,?,?,?,?,'o',?,?,?,?,?)`,
         [
@@ -80,6 +81,8 @@ function createMediaService({ database, enqueue, cdn, channel, mediaStore }) {
           channel.infraMobile,
         ],
       );
+      if (inserted.affectedRows === 1)
+        await observeMessage(connection, conversation.sessionid, id, 'human');
       return { id, state: 'pending' };
     });
   };
