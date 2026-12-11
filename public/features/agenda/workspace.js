@@ -46,6 +46,7 @@
   function button(text, handler) {
     const item = element('button', text, {
       type: handler ? 'button' : 'submit',
+      disabled: saving,
       className: 'op-button',
     });
     if (handler) item.addEventListener('click', handler);
@@ -784,6 +785,11 @@
     CLINIC_WINDOW_CLOSED: 'Fora da janela de envio',
     CHANNEL_WINDOW_CLOSED: 'Janela do canal fechada',
     TEMPLATE_NOT_APPROVED: 'Template indisponível',
+    TRANSPORT_REJECTED: 'Tentativa recusada pelo transporte',
+    TRANSPORT_OUTCOME_UNKNOWN: 'Confira o resultado antes de qualquer nova tentativa',
+    INTERRUPTED: 'Tentativa interrompida. Confira o resultado antes de tentar novamente',
+    REFERENCE_REQUIRED: 'Referência ao lembrete indisponível',
+    REFERENCE_NOT_FOUND: 'Envio de origem não identificado',
   };
 
   async function loadPilot(notice = '') {

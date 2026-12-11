@@ -26,7 +26,7 @@ test(
   'PREC-304: painel e fila no app, escopo, transferência e concorrência em MariaDB',
   {
     skip: !port && 'Use uma base MariaDB local, vazia e descartável.',
-    timeout: demo ? 0 : 30_000,
+    timeout: demo ? 30 * 60_000 : 30_000,
   },
   async (t) => {
     const db = mysql.createPool(fixture);
