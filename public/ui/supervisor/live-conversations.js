@@ -140,6 +140,8 @@
       window.LMStaffRequests.open({
         sessionId: record.sessionid,
         mobile: record.mobile,
+        contact: record.name,
+        protocol: record.protocolo,
         trigger: button,
       });
     } else if (button.dataset.conversationAction === 'history') {

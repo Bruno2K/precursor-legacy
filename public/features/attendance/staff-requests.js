@@ -31,7 +31,7 @@
   };
   const relationships = { self: 'Próprio paciente', representative: 'Representante verificado' };
   const pending = new Map();
-  let dialog, content, status, view, trigger;
+  let dialog, title, context, content, status, view, trigger;
 
   function node(tag, label, attributes = {}) {
     const element = document.createElement(tag);
@@ -82,21 +82,28 @@
       class: 'lm-staff-requests',
       'aria-labelledby': 'lm-request-title',
     });
-    const title = node('h2', 'Solicitações da recepção', { id: 'lm-request-title' });
+    title = node('h2', 'Solicitações da recepção', {
+      id: 'lm-request-title',
+      tabindex: '-1',
+      autofocus: '',
+    });
     const close = node('button', 'Fechar', { type: 'button' });
     close.addEventListener('click', () => dialog.close());
     const header = node('header');
     header.append(title, close);
+    context = node('div');
     status = node('p', '', { role: 'status', 'aria-live': 'polite' });
     content = node('div');
-    dialog.append(header, status, content);
+    dialog.append(header, context, status, content);
     dialog.addEventListener('close', () => {
       view?.controller.abort();
       view = null;
       pending.clear();
+      context.replaceChildren();
       content.replaceChildren();
       status.textContent = '';
       trigger?.focus();
+      trigger = null;
     });
     document.body.append(dialog);
   }
@@ -106,9 +113,11 @@
     if (settings.trigger) trigger = settings.trigger;
     view?.controller.abort();
     view = { ...settings, controller: new AbortController() };
+    context.replaceChildren();
     content.replaceChildren();
-    status.textContent = 'Carregando…';
+    status.textContent = 'Carregando solicitações…';
     if (!dialog.open) dialog.showModal();
+    title.focus();
     return view;
   }
 
@@ -116,7 +125,9 @@
     view?.controller.abort();
     view = null;
     pending.clear();
+    context.replaceChildren();
     content.replaceChildren();
+    title.focus();
     status.textContent = 'Acesso indisponível. Abra uma conversa atribuída ou volte à carteira.';
   }
 
@@ -139,7 +150,10 @@
       throw new DOMException('Acesso indisponível', 'AbortError');
     }
     const result = await response.json();
-    if (!response.ok) throw Error(result.message || 'Não foi possível concluir a operação.');
+    if (!response.ok)
+      throw Object.assign(Error(result.message || 'Não foi possível concluir a operação.'), {
+        status: response.status,
+      });
     return result;
   }
 
@@ -164,46 +178,97 @@
     return container;
   }
 
-  function repeatedPage(container, state, path, renderItem, first, emptyText) {
+  async function repeatedPage(container, state, path, renderItem, first, emptyText) {
     const list = node('ul');
     const more = button(
       'Carregar mais',
       async () => {
         const result = await api(state, path + '?after=' + encodeURIComponent(after));
-        show(result);
+        await show(result);
       },
       state,
     );
     let after;
-    function show(result) {
-      for (const item of result.requests) list.append(renderItem(item));
+    async function show(result) {
+      const rows = await readPage(result.requests, renderItem);
+      list.append(...rows);
+      disambiguate(list.querySelectorAll('[data-option-label]'));
       after = result.after;
       more.hidden = !after;
     }
     if (!first.requests.length) container.append(node('p', emptyText));
+    more.hidden = true;
     container.append(list, more);
-    show(first);
+    await show(first);
   }
 
-  function queueItem(item, click, state) {
+  // The list endpoints return references only. Keep detail reads bounded per page.
+  async function readPage(items, read) {
+    const results = [];
+    for (let index = 0; index < items.length; index += 4)
+      results.push(...(await Promise.all(items.slice(index, index + 4).map(read))));
+    return results;
+  }
+
+  function disambiguate(controls) {
+    const counts = new Map();
+    for (const control of controls) {
+      const label = control.dataset.optionLabel;
+      counts.set(label, (counts.get(label) || 0) + 1);
+    }
+    for (const control of controls) {
+      const label = control.dataset.optionLabel;
+      control.textContent =
+        counts.get(label) > 1 ? label + ' · Ref. ' + control.dataset.optionRef : label;
+    }
+  }
+
+  function patientLabel(info) {
+    return info.displayName + ' · ' + relationships[info.relationship];
+  }
+
+  function queueItem(item, click, state, request, patient) {
     const row = node('li');
     const action = item.state === 'open' ? actions[item.nextAction] : 'Concluída';
-    const label =
-      action +
-      ' · ' +
-      item.id.slice(0, 8) +
-      (item.conversationClosed ? ' · conversa encerrada' : '');
-    row.append(button(label, click, state));
+    const objective = intents[request?.intent];
+    const label = [
+      objective,
+      patient?.status === 'verified' ? patientLabel(patient) : null,
+      action,
+      item.conversationClosed ? 'Conversa encerrada' : null,
+      objective ? null : 'Ref. ' + item.id.slice(0, 8),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const control = button(label, click, state);
+    control.dataset.optionLabel = label;
+    control.dataset.optionRef = item.id;
+    row.append(control);
     return row;
   }
 
+  async function describeRequest(state, item) {
+    try {
+      const request = await api(state, state.requests + '/' + item.id);
+      const patient =
+        request.contextId && !request.conversationClosed
+          ? await contextLabel(state, request.contextId)
+          : null;
+      return { request, patient };
+    } catch (error) {
+      if (error.status !== 404) throw error;
+      return {};
+    }
+  }
+
   function openReview(from) {
-    const state = begin({ trigger: from, reviewQueue: true });
+    const state = begin({ trigger: from });
     const path = '/api/attendance-requests/review';
+    content.append(button('Atualizar pendências', () => openReview(), state));
     run(state, null, async () => {
       const data = await api(state, path);
       const queue = section('Pendências da recepção');
-      repeatedPage(
+      await repeatedPage(
         queue,
         state,
         path,
@@ -216,7 +281,7 @@
         data,
         'Nenhuma pendência de revisão ou de conversa encerrada.',
       );
-      content.append(queue);
+      content.prepend(queue);
       status.textContent = '';
     });
   }
@@ -228,38 +293,31 @@
   }
 
   async function examine(state, requestId, target, scroll = false) {
-    target.replaceChildren();
-    const request = await api(state, state.requests + '/' + requestId);
-    if (scroll) target.scrollIntoView?.({ block: 'nearest' });
-    if (request.intent) target.append(node('p', intents[request.intent]));
+    const heading = target.firstElementChild;
+    target.replaceChildren(heading, node('p', 'Carregando detalhes da solicitação…'));
+    let request, patient;
+    try {
+      request = await api(state, state.requests + '/' + requestId);
+      if (request.contextId && !request.conversationClosed)
+        patient = await api(state, state.contexts + '/' + request.contextId);
+    } finally {
+      target.replaceChildren(heading);
+    }
+    if (request.intent) target.append(node('p', 'Objetivo: ' + intents[request.intent]));
     if (request.reviewReason) target.append(node('p', reasons[request.reviewReason]));
     if (request.identityStatus === 'review_required')
       target.append(node('p', 'O vínculo requer nova conferência. Preservar o pedido anterior.'));
     else if (request.identityStatus === 'manual_review')
       target.append(node('p', 'Identidade ou autoridade em revisão.'));
-    else if (!request.conversationClosed)
-      target.append(
-        button(
-          'Conferir paciente desta solicitação',
-          async () => {
-            const info = await api(state, state.contexts + '/' + request.contextId);
-            if (info?.status === 'verified') {
-              name.textContent = info.displayName + ' · ' + relationships[info.relationship];
-              if (
-                request.state === 'open' &&
-                ['first_appointment', 'follow_up'].includes(request.intent)
-              )
-                name.append(' ', bookingLink(state, info.contextId, request.id));
-            } else {
-              name.textContent = 'Vínculo indisponível para conferência.';
-            }
-          },
-          state,
-        ),
-      );
-    const name = node('p');
-    target.append(name);
+    else if (!request.conversationClosed) {
+      if (patient?.status === 'verified') {
+        target.append(node('p', 'Paciente: ' + patientLabel(patient)));
+        if (request.state === 'open' && ['first_appointment', 'follow_up'].includes(request.intent))
+          target.append(bookingLink(state, patient.contextId, request.id));
+      } else target.append(node('p', 'Vínculo indisponível para conferência.'));
+    }
     target.append(node('p', 'Próxima ação: ' + actions[request.nextAction]));
+    if (scroll) heading.focus();
     if (request.state !== 'open') {
       if (request.outcome) target.append(node('p', outcomes[request.outcome]));
       return;
@@ -287,14 +345,21 @@
           : state.supervision
             ? ['withdrawn', 'duplicate']
             : [];
-    const decisions = {};
-    for (const action of nextActions) decisions['a:' + action] = actions[action];
-    for (const outcome of availableOutcomes) decisions['o:' + outcome] = outcomes[outcome];
-    if (Object.keys(decisions).length) {
-      const decision = select(decisions, 'Selecione');
+    if (nextActions.length || availableOutcomes.length) {
+      const decision = select({}, 'Selecione uma ação ou um desfecho');
+      for (const [label, prefix, values, descriptions] of [
+        ['Próximas ações', 'a:', nextActions, actions],
+        ['Desfechos', 'o:', availableOutcomes, outcomes],
+      ]) {
+        if (!values.length) continue;
+        const group = node('optgroup', '', { label });
+        for (const value of values)
+          group.append(node('option', descriptions[value], { value: prefix + value }));
+        decision.append(group);
+      }
       decision.required = true;
       form.append(field('Próxima ação ou desfecho', decision));
-      submit(form, 'Salvar ação', state, () =>
+      submit(form, 'Salvar tratamento', state, () =>
         save({
           [decision.value.startsWith('a:') ? 'nextAction' : 'outcome']: decision.value.slice(2),
         }),
@@ -317,15 +382,15 @@
 
   function contextReview(state, target) {
     const disclosure = node('details');
-    disclosure.append(node('summary', 'Confirmar vínculo após conferência'));
+    disclosure.append(node('summary', 'Supervisão: confirmar novo vínculo'));
     const form = node('form');
     const patientId = node('input', '', { autocomplete: 'off', maxlength: '36' });
     const displayName = node('input', '', { autocomplete: 'off', maxlength: '100' });
     const relationship = select(relationships, 'Selecione');
     relationship.required = true;
     form.append(
-      field('ID interno conhecido do paciente', patientId),
-      field('Nome para novo cadastro quando a identidade for inédita', displayName),
+      field('ID administrativo de paciente ainda sem vínculo', patientId),
+      field('Nome do paciente para novo cadastro', displayName),
       field('Pessoa autorizada para este contato', relationship),
       confirmReview('Conferi a identidade e a autoridade para o atendimento administrativo.'),
     );
@@ -347,8 +412,8 @@
         ...decision,
         contextId: state.contextDraft.id,
       });
-      const option = addContextOption(state, verified.contextId);
-      state.contextChoice.value = option.value;
+      addContextOptions(state, [verified]);
+      state.contextChoice.value = verified.contextId;
       await selectContext(state);
       form.reset();
       state.contextDraft = null;
@@ -410,13 +475,27 @@
     return disclosure;
   }
 
-  function addContextOption(state, id) {
-    const selectInput = state.contextChoice;
-    const existing = Array.from(selectInput.options).find((option) => option.value === id);
-    if (existing) return existing;
-    const option = node('option', 'Vínculo ' + id.slice(0, 8), { value: id });
-    selectInput.append(option);
-    return option;
+  function contextLabel(state, id) {
+    if (!state.contextLabels.has(id)) {
+      const read = api(state, state.contexts + '/' + id).catch((error) => {
+        state.contextLabels.delete(id);
+        throw error;
+      });
+      state.contextLabels.set(id, read);
+    }
+    return state.contextLabels.get(id);
+  }
+
+  function addContextOptions(state, page) {
+    for (const info of page) {
+      if (info?.status !== 'verified' || state.contextOptionIds.has(info.contextId)) continue;
+      state.contextOptionIds.add(info.contextId);
+      const option = node('option', patientLabel(info), { value: info.contextId });
+      option.dataset.optionLabel = option.textContent;
+      option.dataset.optionRef = info.contextId;
+      state.contextChoice.append(option);
+    }
+    disambiguate(state.contextChoice.querySelectorAll('[data-option-label]'));
   }
 
   async function selectContext(state) {
@@ -432,50 +511,65 @@
     }
     state.chosen = info;
     state.contextInfo.append(
-      node('p', info.displayName + ' · ' + relationships[info.relationship]),
+      node('p', 'Paciente selecionado: ' + patientLabel(info)),
       node('p', 'ID administrativo do paciente: ' + info.patientId),
       bookingLink(state, info.contextId),
     );
     if (state.review) state.contextInfo.append(correctContext(state, info));
   }
 
-  function setupIntake(state, data, target) {
+  function setupIdentity(state, data, target) {
     state.review = data.review;
     const identity = section('Paciente e autoridade');
-    state.contextChoice = select({}, 'Sem vínculo selecionado');
-    state.contextInfo = node('div');
+    state.contextOptionIds = new Set();
+    state.contextChoice = select({}, 'Selecione pelo nome do paciente');
+    state.contextInfo = node('div', '', { 'aria-live': 'polite' });
     const more = button(
       'Carregar mais vínculos',
       async () => {
         const page = await api(state, state.contexts + '?after=' + encodeURIComponent(after));
-        add(page);
+        await add(page);
       },
       state,
     );
     let after;
-    function add(page) {
-      page.contextIds.forEach((id) => addContextOption(state, id));
+    more.hidden = true;
+    async function add(page) {
+      const labels = await readPage(page.contextIds, (id) => contextLabel(state, id));
+      addContextOptions(state, labels);
+      if (!state.contextOptionIds.size && !page.after)
+        state.contextInfo.textContent = 'Nenhum vínculo conferido para esta conversa.';
       after = page.after;
       more.hidden = !after;
     }
-    add(data);
     state.contextChoice.addEventListener('change', () => {
       state.chosen = null;
       state.contextInfo.replaceChildren();
       run(state, state.contextChoice, () => selectContext(state));
     });
     identity.append(
-      field('Selecionar vínculo conferido', state.contextChoice),
+      field('Paciente com vínculo conferido', state.contextChoice),
       state.contextInfo,
       more,
     );
     if (state.review) contextReview(state, identity);
-    const intake = section('Registrar solicitação');
+    target.append(identity);
+    return add(data);
+  }
+
+  function setupIntake(state, target, expanded) {
+    const intake = node('details');
+    intake.open = expanded;
+    intake.append(node('summary', 'Registrar solicitação'));
+    intake.append(node('p', 'Use o paciente selecionado acima ou indique um motivo para revisão.'));
     const form = node('form');
     const intent = select(intents, 'Selecione');
     intent.required = true;
     const reason = select(reasons, 'Nenhum');
-    form.append(field('Intenção', intent), field('Motivo para revisão ou encaminhamento', reason));
+    form.append(
+      field('Objetivo do pedido', intent),
+      field('Motivo para revisão ou encaminhamento', reason),
+    );
     submit(form, 'Registrar solicitação', state, async () => {
       const decision = {
         intent: intent.value,
@@ -494,13 +588,15 @@
       open({ ...state, requestId: result.id, notice: 'Solicitação registrada.' });
     });
     intake.append(form);
-    target.append(identity, intake);
+    target.append(intake);
   }
 
   function open(settings) {
     const state = begin({
       sessionId: settings.sessionId,
       mobile: settings.mobile,
+      contact: settings.contact,
+      protocol: settings.protocol,
       requestId: settings.requestId,
       fromReview: settings.fromReview,
       trigger: settings.trigger,
@@ -508,39 +604,55 @@
     const path = '/api/conversations/' + encodeURIComponent(state.sessionId);
     state.requests = path + '/requests';
     state.contexts = path + '/patient-contexts';
+    state.contextLabels = new Map();
+    const controls = node('div', '', { class: 'lm-request-actions' });
+    controls.append(button('Atualizar solicitações', () => open(state), state));
+    if (state.fromReview)
+      controls.append(button('Voltar às pendências', () => openReview(), state));
+    const body = node('div');
+    content.append(body, controls);
     run(state, null, async () => {
       const list = await api(state, state.requests);
       state.supervision = !!state.fromReview || list.closed;
-      const controls = node('div', '', { class: 'lm-request-actions' });
-      controls.append(button('Atualizar', () => open(state), state));
-      if (state.fromReview)
-        controls.append(button('Voltar às pendências', () => openReview(), state));
-      content.append(controls);
+      context.append(
+        node('p', 'Conversa: ' + (state.contact || (list.closed ? 'Encerrada' : 'Em atendimento'))),
+      );
+      if (state.protocol && state.protocol !== '-' && state.protocol !== '—')
+        context.append(node('p', 'Protocolo: ' + state.protocol));
       if (!list.closed) {
         const data = await api(state, state.contexts);
         state.supervision ||= !!data.review;
-        setupIntake(state, data, content);
+        await setupIdentity(state, data, body);
       }
-      const detail = section('Acompanhamento');
+      const detail = section('Detalhes da solicitação');
+      detail.firstElementChild.tabIndex = -1;
+      detail.hidden = !state.requestId;
       const queue = section('Solicitações da conversa');
-      repeatedPage(
+      body.append(queue, detail);
+      await repeatedPage(
         queue,
         state,
         state.requests,
-        (item) =>
-          queueItem(
+        async (item) => {
+          const { request, patient } = await describeRequest(state, item);
+          return queueItem(
             item,
             async () => {
               state.requestId = item.id;
+              detail.hidden = false;
+              status.textContent = '';
               await examine(state, item.id, detail, true);
             },
             state,
-          ),
+            request,
+            patient,
+          );
+        },
         list,
         'Nenhuma solicitação registrada.',
       );
-      content.append(queue, detail);
-      if (state.requestId) await examine(state, state.requestId, detail);
+      if (!list.closed) setupIntake(state, body, !list.requests.length);
+      if (state.requestId) await examine(state, state.requestId, detail, !!settings.notice);
       status.textContent = settings.notice || '';
     });
   }
