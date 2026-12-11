@@ -25,18 +25,19 @@ function relationship(value) {
   return value;
 }
 
-async function assignedConversation(conn, actor, sessionId) {
+async function lockActiveConversation(conn, actor, sessionId, { allowClosed = false } = {}) {
   if (!actor?.id || ![1, 2, 3].includes(Number(actor.perfil))) throw fail('FORBIDDEN');
   const [row] = await query(
     conn,
     'SELECT sessionid, mobile, fkto FROM tab_atendein WHERE sessionid=? FOR UPDATE',
     [text(sessionId, 36)],
   );
+  if (isSupervisor(actor) && allowClosed) return row;
   if (!row || (!isSupervisor(actor) && row.fkto !== actor.id)) throw fail('FORBIDDEN');
   return row;
 }
 
-async function findContext(conn, sessionId, contextId) {
+async function findContext(conn, sessionId, contextId, lock = false) {
   const [row] = await query(
     conn,
     `SELECT cp.id,cp.session_id,cp.patient_id,cp.contact_link_id,cp.created_patient,cp.retired_at,
@@ -45,7 +46,7 @@ async function findContext(conn, sessionId, contextId) {
      JOIN app_patient_contact_links l ON l.id=cp.contact_link_id AND l.patient_id=cp.patient_id
      JOIN app_patients p ON p.id=cp.patient_id
      JOIN app_patient_contacts c ON c.id=l.contact_id
-     WHERE cp.id=? AND cp.session_id=?`,
+     WHERE cp.id=? AND cp.session_id=?${lock ? ' FOR UPDATE' : ''}`,
     [contextId, sessionId],
   );
   return row;
@@ -120,11 +121,14 @@ async function grant(conn, actor, patientId, contactId, relation, replacesId = n
 
 async function readContext(db, actor, { sessionId, contextId }) {
   return transaction(db, async (conn) => {
-    const conversation = await assignedConversation(conn, actor, sessionId);
-    return viewContext(
+    const conversation = await lockActiveConversation(conn, actor, sessionId);
+    const view = viewContext(
       await findContext(conn, conversation.sessionid, uuid(contextId)),
       conversation.mobile,
     );
+    if (view?.status === 'verified')
+      await audit(conn, actor, 'conversation_patient.read', view.contextId);
+    return view;
   });
 }
 
@@ -140,7 +144,7 @@ async function resolveContext(db, actor, input) {
   const name = creating ? text(input.displayName, 100).trim() : null;
   if (creating && !name) throw fail('VALIDATION', 'Informe o nome do paciente.');
   return transaction(db, async (conn) => {
-    const conversation = await assignedConversation(conn, actor, input.sessionId);
+    const conversation = await lockActiveConversation(conn, actor, input.sessionId);
     if (number !== mobile(conversation.mobile))
       throw fail('CONFLICT', 'O telefone do atendimento mudou. Revise o vínculo.');
     const previous = await findContext(conn, conversation.sessionid, contextId);
@@ -198,7 +202,7 @@ async function correctContact(db, actor, input) {
   const number = withdrawing ? null : mobile(input.replacementMobile);
   const relation = withdrawing ? null : relationship(input.relationship);
   return transaction(db, async (conn) => {
-    const conversation = await assignedConversation(conn, actor, input.sessionId);
+    const conversation = await lockActiveConversation(conn, actor, input.sessionId);
     const previous = await findContext(conn, conversation.sessionid, contextId);
     if (
       viewContext(previous, conversation.mobile)?.status !== 'verified' ||
@@ -243,7 +247,7 @@ async function correctContact(db, actor, input) {
 async function retireContext(db, actor, input) {
   requireReview(actor, input.reviewed);
   return transaction(db, async (conn) => {
-    const conversation = await assignedConversation(conn, actor, input.sessionId);
+    const conversation = await lockActiveConversation(conn, actor, input.sessionId);
     const contextId = uuid(input.contextId);
     const result = await query(
       conn,
@@ -256,4 +260,21 @@ async function retireContext(db, actor, input) {
   });
 }
 
-module.exports = { readContext, resolveContext, correctContact, retireContext };
+// The caller already holds the session lock. Check the current revision under the patient lock.
+async function lockVerifiedContext(conn, conversation, contextId) {
+  const context = await findContext(conn, conversation.sessionid, uuid(contextId));
+  if (!context) return null;
+  await lockPatient(conn, context.patient_id);
+  const current = await findContext(conn, conversation.sessionid, contextId, true);
+  const view = viewContext(current, conversation.mobile);
+  return view?.status === 'verified' ? view : null;
+}
+
+module.exports = {
+  readContext,
+  resolveContext,
+  correctContact,
+  retireContext,
+  lockActiveConversation,
+  lockVerifiedContext,
+};
