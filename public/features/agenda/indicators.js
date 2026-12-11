@@ -112,10 +112,11 @@
           '.',
       ),
     );
-    card.append(el('p', context[0]));
+    const keyLines = kind === 'response' ? 2 : 1;
+    for (const line of context.slice(0, keyLines)) card.append(el('p', line));
     const details = el('details');
     details.append(el('summary', 'Como ler este indicador'));
-    for (const line of context.slice(1)) details.append(el('p', line));
+    for (const line of context.slice(keyLines)) details.append(el('p', line));
     if (metric.withoutCoverage)
       details.append(
         el('p', metric.withoutCoverage + ' registros anteriores à cobertura da fonte.'),

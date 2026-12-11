@@ -122,7 +122,9 @@
       if (document.activeElement === document.body) {
         if (focused?.isConnected) focused.focus();
         else if (priorBooking)
-          day.querySelector('details[data-section="' + priorBooking + '"] summary')?.focus();
+          day
+            .querySelector('details[data-section="' + CSS.escape(priorBooking) + '"] summary')
+            ?.focus();
       }
     }
   }
@@ -573,7 +575,8 @@
       booking.id,
       row,
     );
-    controls.open = day.querySelector('details[data-section= + booking.id + ]')?.open || false;
+    controls.open =
+      day.querySelector('details[data-section="' + CSS.escape(booking.id) + '"]')?.open || false;
     const route = url + '/bookings/' + booking.id;
     const submit = async (action, fields) => {
       const current = await api(route + '/' + action, { revision: booking.revision, ...fields });
