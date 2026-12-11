@@ -86,7 +86,10 @@
       busy = true;
       const control = event?.submitter || event?.currentTarget;
       control?.setAttribute('aria-disabled', 'true');
-      if (event) get('notice').textContent = 'Aguarde…';
+      if (event) {
+        get('notice').textContent = 'Aguarde…';
+        get('notice').dataset.error = false;
+      }
       try {
         await operation(event);
       } catch (error) {
@@ -555,6 +558,14 @@
       renderSectors();
       get('sectors').lastElementChild.querySelector('input').focus();
     });
+    get('draft').addEventListener(
+      'invalid',
+      (event) => {
+        const disclosure = event.target.closest('details');
+        if (disclosure) disclosure.open = true;
+      },
+      true,
+    );
     get('draft').addEventListener(
       'submit',
       run(async () => {

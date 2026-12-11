@@ -175,3 +175,18 @@
 #indicator-period p:first-child {
   font-weight: 650;
 }
+
+.lm-agenda {
+  --agenda-control: var(--palette-light-control);
+}
+html[data-theme='dark'] .lm-agenda {
+  --agenda-control: var(--palette-dark-control);
+}
+.lm-agenda
+  :is(.op-button, .lm-agenda-fields input:not([type='checkbox']), .lm-agenda-fields select) {
+  border-color: var(--agenda-control);
+}
+.lm-agenda :is(button, a, input, select, summary):focus-visible {
+  outline: 2px solid var(--retorna-focus);
+  outline-offset: 2px;
+}

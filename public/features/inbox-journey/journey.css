@@ -1,10 +1,30 @@
+:root {
+  --journey-canvas: var(--palette-light-canvas);
+  --journey-surface: var(--palette-light-surface);
+  --journey-line: var(--palette-light-line);
+  --journey-control: var(--palette-light-control);
+  --journey-text: var(--palette-light-text);
+  --journey-link: var(--retorna-link);
+  --journey-selected: var(--retorna-mint);
+  --journey-error: #a4242d;
+}
+html[data-theme='dark'] {
+  --journey-canvas: var(--palette-dark-canvas);
+  --journey-surface: var(--palette-dark-surface);
+  --journey-line: var(--palette-dark-line);
+  --journey-control: var(--palette-dark-control);
+  --journey-text: var(--palette-dark-text);
+  --journey-link: var(--palette-dark-link);
+  --journey-selected: var(--palette-dark-selected);
+  --journey-error: #ffabaa;
+}
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  color: var(--retorna-graphite);
-  background: var(--palette-light-canvas);
+  color: var(--journey-text);
+  background: var(--journey-canvas);
   font: 1rem/1.5 var(--retorna-font);
 }
 main {
@@ -16,13 +36,13 @@ h2 {
   line-height: 1.2;
 }
 a {
-  color: var(--retorna-link);
+  color: var(--journey-link);
 }
 section {
   padding: 1.25rem;
   margin-block: 1rem;
-  background: var(--palette-light-surface);
-  border: 1px solid var(--palette-light-line);
+  background: var(--journey-surface);
+  border: 1px solid var(--journey-line);
   border-radius: 0.75rem;
 }
 section > h2 {
@@ -30,7 +50,7 @@ section > h2 {
 }
 fieldset {
   min-inline-size: 0;
-  border: 1px solid var(--palette-light-control);
+  border: 1px solid var(--journey-control);
   border-radius: 0.5rem;
   padding: 0.85rem;
   margin: 0.75rem 0;
@@ -56,9 +76,9 @@ button {
   max-width: 100%;
   min-height: 2.5rem;
   padding: 0.4rem 0.65rem;
-  border: 1px solid var(--palette-light-control);
+  border: 1px solid var(--journey-control);
   border-radius: 0.35rem;
-  background: var(--palette-light-field);
+  background: var(--journey-surface);
   color: inherit;
   font: inherit;
 }
@@ -67,15 +87,14 @@ input[type='checkbox'] {
 }
 button {
   cursor: pointer;
-  color: var(--retorna-action);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 button:disabled {
   opacity: 0.55;
   cursor: default;
 }
-button[type='submit'],
-#publish {
+button.primary {
   background: var(--retorna-action);
   color: white;
 }
@@ -84,10 +103,7 @@ button[type='submit'],
   outline-offset: 2px;
 }
 #notice[data-error='true'] {
-  color: #a4242d;
-}
-#simulation p {
-  white-space: pre-line;
+  color: var(--journey-error);
 }
 .table-scroll {
   overflow: auto;
@@ -101,71 +117,14 @@ th,
 td {
   padding: 0.5rem;
   text-align: left;
-  border-bottom: 1px solid var(--palette-light-line);
+  border-bottom: 1px solid var(--journey-line);
 }
 
-:root {
-  --journey-canvas: var(--palette-light-canvas);
-  --journey-surface: var(--palette-light-surface);
-  --journey-line: var(--palette-light-line);
-  --journey-control: var(--palette-light-control);
-  --journey-text: var(--palette-light-text);
-  --journey-link: var(--retorna-link);
-  --journey-selected: var(--retorna-mint);
-  --journey-error: #a4242d;
-}
-html[data-theme='dark'] {
-  --journey-canvas: var(--palette-dark-canvas);
-  --journey-surface: var(--palette-dark-surface);
-  --journey-line: var(--palette-dark-line);
-  --journey-control: var(--palette-dark-control);
-  --journey-text: var(--palette-dark-text);
-  --journey-link: var(--palette-dark-link);
-  --journey-selected: var(--palette-dark-selected);
-  --journey-error: #ffabaa;
-}
-body {
-  color: var(--journey-text);
-  background: var(--journey-canvas);
-}
 main {
   margin-block: clamp(0.8rem, 3vw, 2rem);
 }
 main > header h1 {
   margin-block: 0.65rem;
-}
-a {
-  color: var(--journey-link);
-}
-section,
-td,
-th {
-  border-color: var(--journey-line);
-}
-section,
-input,
-select,
-textarea,
-button {
-  background: var(--journey-surface);
-}
-input,
-select,
-textarea,
-button,
-fieldset {
-  border-color: var(--journey-control);
-}
-button {
-  color: var(--journey-text);
-  overflow-wrap: anywhere;
-}
-button.primary {
-  background: var(--retorna-action);
-  color: white;
-}
-#notice[data-error='true'] {
-  color: var(--journey-error);
 }
 #notice:empty {
   display: none;
