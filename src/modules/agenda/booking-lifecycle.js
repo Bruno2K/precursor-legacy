@@ -1,7 +1,7 @@
 'use strict';
 const { query, transaction } = require('../../platform/database');
 const { fail, isSupervisor } = require('../../platform/security');
-const { lockActiveConversation, lockVerifiedContext } = require('../patients');
+const { lockActiveConversation, lockVerifiedContext, lockPatient } = require('../patients');
 const {
   authorize,
   id,
@@ -21,6 +21,7 @@ const {
 const { offersFor } = require('./availability');
 const clock = require('./clock');
 const { confirm } = require('./reminders/responses');
+const { syncAttendance, suppressAfterRebooking } = require('./recovery/tasks');
 
 const administrativeReasons = ['patient_request', 'clinic_request', 'scheduling_error'];
 const attendance = ['completed', 'no_show'];
@@ -49,7 +50,7 @@ function projection(row, actor) {
 async function findBooking(conn, bookingId, lock = false) {
   const [row] = await query(
     conn,
-    `SELECT id,professional_id,service_id,session_id,context_id,created_by,revision,status,start_ms,end_ms,duration_minutes
+    `SELECT id,professional_id,service_id,session_id,context_id,patient_id,created_by,revision,status,start_ms,end_ms,duration_minutes
      FROM app_agenda_bookings WHERE id=?${lock ? ' FOR UPDATE' : ''}`,
     [id(bookingId)],
   );
@@ -107,6 +108,7 @@ async function withScopedBooking(db, actor, bookingId, verifyContext, action) {
       const scope = await findBooking(conn, bookingId);
       // Session and identity precede the stable professional lock, as in booking creation.
       await bookingScope(conn, actor, scope, verifyContext);
+      await lockPatient(conn, scope.patient_id);
       await lockProfessional(conn, scope.professional_id);
       const current = await findBooking(conn, bookingId, true);
       return action(conn, current);
@@ -235,7 +237,13 @@ async function reschedule(db, actor, bookingId, input) {
         row.duration_minutes,
       );
       await requireUnoccupied(conn, row.professional_id, interval, row.id);
-      return writeEvent(conn, actor, row, { action: 'rescheduled', status: 'scheduled', interval });
+      const result = await writeEvent(conn, actor, row, {
+        action: 'rescheduled',
+        status: 'scheduled',
+        interval,
+      });
+      await suppressAfterRebooking(conn, row.patient_id);
+      return result;
     }),
   );
 }
@@ -281,11 +289,13 @@ async function recordAttendance(db, actor, bookingId, input) {
     } else if (row.status !== 'scheduled') {
       throw fail('CONFLICT', 'A reserva já teve um desfecho.');
     }
-    return writeEvent(conn, actor, row, {
+    const result = await writeEvent(conn, actor, row, {
       action: correcting ? 'attendance_corrected' : status,
       status,
       reason,
     });
+    await syncAttendance(conn, row, status);
+    return result;
   });
 }
 
@@ -304,6 +314,8 @@ async function confirmManually(db, actor, bookingId, input) {
 }
 
 module.exports = {
+  findBooking,
+  bookingScope,
   withScopedBooking,
   confirmManually,
   manageableBookings,

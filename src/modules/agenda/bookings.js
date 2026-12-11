@@ -6,6 +6,7 @@ const { lockActiveConversation, lockVerifiedContext, lockPatient } = require('..
 const { lockLinkedRequest } = require('../attendance-requests');
 const clock = require('./clock');
 const { offersFor } = require('./availability');
+const { suppressAfterRebooking } = require('./recovery/tasks');
 const {
   authorize,
   id,
@@ -160,6 +161,84 @@ async function requireOfferedInterval(conn, professionalId, startMs, durationMin
   return interval;
 }
 
+// The caller holds the identity lock and commits the booking with its originating decision.
+async function reserve(conn, actor, input, identity) {
+  const hash = hashFor(input, identity);
+  const found = await priorBooking(conn, input.operationId);
+  if (found) return replay(found, hash, actor);
+
+  await lockProfessional(conn, input.professionalId);
+  const concurrent = await priorBooking(conn, input.operationId, true);
+  if (concurrent) return replay(concurrent, hash, actor);
+  if (identity.request) {
+    if (
+      identity.request.state !== 'open' ||
+      !['first_appointment', 'follow_up'].includes(identity.request.intent)
+    )
+      throw fail('CONFLICT', 'Escolha uma solicitação aberta de primeira consulta ou retorno.');
+    const [reserved] = await query(
+      conn,
+      'SELECT id FROM app_agenda_bookings WHERE request_id=? AND active_request_slot=1 FOR UPDATE',
+      [identity.request.id],
+    );
+    if (reserved) throw fail('CONFLICT', 'Esta solicitação já tem uma reserva.');
+  }
+  const service = (await readServices(conn, input.professionalId)).find(
+    ({ id }) => id === input.serviceId,
+  );
+  if (!service || input.durationMinutes !== service.durationMinutes)
+    throw fail('CONFLICT', 'Serviço ou duração alterados. Consulte a oferta atualizada.');
+  const interval = await requireOfferedInterval(
+    conn,
+    input.professionalId,
+    input.startMs,
+    service.durationMinutes,
+  );
+  await requireUnoccupied(conn, input.professionalId, interval);
+
+  const booking = randomUUID();
+  try {
+    await query(
+      conn,
+      `INSERT INTO app_agenda_bookings
+    (id,operation_id,operation_hash,professional_id,service_id,patient_id,
+     session_id,context_id,request_id,duration_minutes,start_ms,end_ms,created_by)
+   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [
+        booking,
+        input.operationId,
+        hash,
+        input.professionalId,
+        input.serviceId,
+        identity.patientId,
+        identity.sessionId,
+        identity.contextId,
+        identity.request?.id ?? null,
+        interval.durationMinutes,
+        interval.startMs,
+        interval.endMs,
+        actor.id,
+      ],
+    );
+  } catch (error) {
+    if (error.code !== 'ER_DUP_ENTRY') throw error;
+    // A different professional can win the globally unique operation key.
+    const winner = await priorBooking(conn, input.operationId, true);
+    if (!winner) throw error;
+    return replay(winner, hash, actor);
+  }
+  await audit(conn, actor, 'agenda.booking_created', booking);
+  await suppressAfterRebooking(conn, identity.patientId);
+  return {
+    id: booking,
+    professionalId: input.professionalId,
+    serviceId: input.serviceId,
+    ...interval,
+    status: 'scheduled',
+    revision: 1,
+  };
+}
+
 async function createBooking(db, actor, body) {
   authorize(actor);
   const input = validate(body);
@@ -171,82 +250,7 @@ async function createBooking(db, actor, body) {
       async (conn) => {
         // Keep the session -> request -> patient order shared with the attendance module.
         const identity = await lockIdentity(conn, actor, input);
-        const hash = hashFor(input, identity);
-        const found = await priorBooking(conn, input.operationId);
-        if (found) return replay(found, hash, actor);
-
-        await lockProfessional(conn, input.professionalId);
-        const concurrent = await priorBooking(conn, input.operationId, true);
-        if (concurrent) return replay(concurrent, hash, actor);
-        if (identity.request) {
-          if (
-            identity.request.state !== 'open' ||
-            !['first_appointment', 'follow_up'].includes(identity.request.intent)
-          )
-            throw fail(
-              'CONFLICT',
-              'Escolha uma solicitação aberta de primeira consulta ou retorno.',
-            );
-          const [reserved] = await query(
-            conn,
-            'SELECT id FROM app_agenda_bookings WHERE request_id=? AND active_request_slot=1 FOR UPDATE',
-            [identity.request.id],
-          );
-          if (reserved) throw fail('CONFLICT', 'Esta solicitação já tem uma reserva.');
-        }
-        const service = (await readServices(conn, input.professionalId)).find(
-          ({ id }) => id === input.serviceId,
-        );
-        if (!service || input.durationMinutes !== service.durationMinutes)
-          throw fail('CONFLICT', 'Serviço ou duração alterados. Consulte a oferta atualizada.');
-        const interval = await requireOfferedInterval(
-          conn,
-          input.professionalId,
-          input.startMs,
-          service.durationMinutes,
-        );
-        await requireUnoccupied(conn, input.professionalId, interval);
-
-        const booking = randomUUID();
-        try {
-          await query(
-            conn,
-            `INSERT INTO app_agenda_bookings
-          (id,operation_id,operation_hash,professional_id,service_id,patient_id,
-           session_id,context_id,request_id,duration_minutes,start_ms,end_ms,created_by)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-            [
-              booking,
-              input.operationId,
-              hash,
-              input.professionalId,
-              input.serviceId,
-              identity.patientId,
-              identity.sessionId,
-              identity.contextId,
-              identity.request?.id ?? null,
-              interval.durationMinutes,
-              interval.startMs,
-              interval.endMs,
-              actor.id,
-            ],
-          );
-        } catch (error) {
-          if (error.code !== 'ER_DUP_ENTRY') throw error;
-          // A different professional can win the globally unique operation key.
-          const winner = await priorBooking(conn, input.operationId, true);
-          if (!winner) throw error;
-          return replay(winner, hash, actor);
-        }
-        await audit(conn, actor, 'agenda.booking_created', booking);
-        return {
-          id: booking,
-          professionalId: input.professionalId,
-          serviceId: input.serviceId,
-          ...interval,
-          status: 'scheduled',
-          revision: 1,
-        };
+        return reserve(conn, actor, input, identity);
       },
       { readCommitted: true },
     ),
@@ -255,6 +259,7 @@ async function createBooking(db, actor, body) {
 
 module.exports = {
   createBooking,
+  reserve,
   validateBookingStart,
   bookingWindows,
   requireOfferedInterval,
