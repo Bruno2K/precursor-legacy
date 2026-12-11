@@ -29,6 +29,20 @@
       <header class="op-topbar lm-topbar"></header>
       <main class="mainContent op-history lm-agenda" id="main-content">
         <h2>Agenda por profissional</h2>
+        <nav class="lm-agenda-nav" aria-label="Ir para uma tarefa da agenda">
+          <button class="op-button" type="button" data-agenda-jump="calendar" hidden>
+            Ver horários do dia
+          </button>
+          <button class="op-button" type="button" data-agenda-jump="managed-day" hidden>
+            Gerenciar reservas
+          </button>
+          <button class="op-button" type="button" data-agenda-jump="recovery">
+            Recuperação e retornos
+          </button>
+          <button class="op-button" type="button" data-agenda-jump="pilot">
+            Acompanhar confirmações
+          </button>
+        </nav>
         <p id="agenda-status" role="status" aria-live="polite">Carregando agenda…</p>
         <a id="agenda-return" href="/atendente/chat.html" hidden>Voltar ao atendimento</a>
         <section
@@ -38,10 +52,10 @@
           hidden
         >
           <div class="lm-agenda-day-heading">
-            <h3 id="agenda-calendar-title">Agenda do dia</h3>
+            <h3 id="agenda-calendar-title" tabindex="-1">Agenda do dia</h3>
             <p id="agenda-timezone" hidden></p>
           </div>
-          <p id="agenda-linked-patient" hidden></p>
+          <p id="agenda-linked-patient" class="lm-agenda-context" hidden></p>
           <form id="agenda-filters" class="lm-agenda-fields">
             <label>Profissional<select id="agenda-professional" required></select></label>
             <label
@@ -50,6 +64,11 @@
             <label>Serviço<select id="agenda-service"></select></label>
             <button type="submit" class="op-button">Consultar horários</button>
           </form>
+          <div class="lm-agenda-nav" aria-label="Atalhos de data" role="group">
+            <button type="button" id="agenda-previous" class="op-button">Dia anterior</button>
+            <button type="button" id="agenda-today" class="op-button">Hoje</button>
+            <button type="button" id="agenda-next" class="op-button">Próximo dia</button>
+          </div>
           <section id="agenda-booking-receipt" aria-labelledby="agenda-receipt-title" hidden>
             <h3 id="agenda-receipt-title" tabindex="-1"></h3>
             <p id="agenda-receipt-summary"></p>

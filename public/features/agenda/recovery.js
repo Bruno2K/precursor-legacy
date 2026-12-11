@@ -153,9 +153,10 @@
     panel.setAttribute('aria-busy', 'true');
     filters.inert = true;
     content.inert = true;
-    status.textContent = '';
+    status.textContent = 'Consultando recuperação e retornos…';
     try {
       await action();
+      if (status.textContent === 'Consultando recuperação e retornos…') status.textContent = '';
     } catch (error) {
       status.textContent = error.message;
     } finally {
@@ -178,7 +179,25 @@
     const slots = slotsSection();
     const offers = offersSection();
     const tasks = tasksSection();
-    content.append(profile, wait, slots, offers, tasks);
+    const nav = el('nav', '', { className: 'lm-agenda-nav' });
+    nav.setAttribute('aria-label', 'Tarefas de recuperação e retorno');
+    for (const [label, total, region] of [
+      ['Tarefas', data.tasks.length, tasks],
+      ['Ofertas', data.offers.length, offers],
+      ['Vagas liberadas', data.released.length, slots],
+      ['Lista de espera', data.waiting.length, wait],
+      ['Perfil do paciente', null, profile],
+    ]) {
+      const heading = region.firstElementChild;
+      heading.tabIndex = -1;
+      const jump = el('button', label + (total === null ? '' : ' · ' + total), {
+        className: 'op-button',
+        type: 'button',
+      });
+      jump.addEventListener('click', () => heading.focus());
+      nav.append(jump);
+    }
+    content.append(nav, tasks, offers, slots, wait, profile);
     if (selectedContext) {
       try {
         await renderProfile(profile.querySelector('[data-profile]'));
@@ -508,12 +527,19 @@
         [task.patientName, taskLabels[task.kind], day(task.dueDate)].join(' · '),
       );
       const route = '/tasks/' + task.id;
-      const actions = el('div');
+      const actions = el('div', '', { className: 'lm-agenda-recovery-result' });
       row.append(
         ' ',
         button('Conferir política de contato', async () => {
           const result = await api(route, { action: 'preview' });
-          actions.replaceChildren(el('p', resultLabels[result.state]));
+          const decision = el('p', resultLabels[result.state], { tabIndex: -1 });
+          const label = result.state === 'ready' ? 'Contato liberado' : 'Contato bloqueado';
+          decision.replaceChildren(
+            el('strong', label + '. '),
+            el('span', resultLabels[result.state]),
+          );
+          actions.replaceChildren(decision);
+          requestAnimationFrame(() => decision.focus());
           if (result.state !== 'ready') return;
           const reviewed = el('input', '', { type: 'checkbox', required: true });
           actions.append(
