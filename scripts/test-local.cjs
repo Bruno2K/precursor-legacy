@@ -1,4 +1,5 @@
 'use strict';
+const { clearFixtureOutbox } = require('./fixture-outbox-cleanup.cjs');
 require('dotenv').config();
 const assert = require('assert/strict'),
   fs = require('fs'),
@@ -313,11 +314,7 @@ async function until(fn) {
         await query(dbcc, 'DELETE FROM app_receipts WHERE provider_id=?', [fixtureProviderId]);
       }
       if (fixtureSessions.length) {
-        await query(
-          dbcc,
-          'DELETE FROM app_outbox WHERE id IN (SELECT id FROM tab_logs WHERE sessionid IN (?))',
-          [fixtureSessions],
-        );
+        await clearFixtureOutbox(dbcc, { sessionIds: fixtureSessions });
         await query(dbcc, 'DELETE FROM app_audit WHERE resource_id IN (?)', [fixtureSessions]);
       }
       if (fixturePhones.length) {

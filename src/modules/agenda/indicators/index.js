@@ -60,15 +60,26 @@ function conversion(rows, cutoff, since = 0) {
   };
 }
 
+function manualConfirmationAvailable(row, at) {
+  return (
+    Number(row.confirmationIdentity) === 1 &&
+    Number(row.createdMs) < at &&
+    [row.contextRetiredMs, row.contactRevokedMs].every((time) => time == null || Number(time) > at)
+  );
+}
+
 function consultations(rows, cutoff, since = {}) {
   const started = rows.filter((row) => Number(row.at) < cutoff && Number(row.createdMs) < cutoff);
   const attendanceCoverage = started.filter((row) => Number(row.at) >= (since['010'] ?? 0));
   const confirmationCoverage = started.filter((row) => Number(row.at) >= (since['013'] ?? 0));
   const finished = attendanceCoverage.filter((row) => Number(row.endMs) <= cutoff);
-  const eligible = confirmationCoverage.filter(
+  const inForce = confirmationCoverage.filter(
     (row) =>
       row.status !== 'cancelled' ||
       (row.cancelledMs != null && Number(row.cancelledMs) >= Number(row.at)),
+  );
+  const eligible = inForce.filter(
+    (row) => row.confirmationManual !== null || manualConfirmationAvailable(row, Number(row.at)),
   );
   const confirmed = eligible.filter((row) => row.confirmationManual !== null);
   return {
@@ -76,7 +87,8 @@ function consultations(rows, cutoff, since = {}) {
       numerator: confirmed.length,
       denominator: eligible.length,
       manual: confirmed.filter((row) => Number(row.confirmationManual) === 1).length,
-      cancelled: confirmationCoverage.length - eligible.length,
+      cancelled: confirmationCoverage.length - inForce.length,
+      withoutIdentity: inForce.length - eligible.length,
       withoutCoverage: started.length - confirmationCoverage.length,
       notStarted: rows.filter((row) => Number(row.at) >= cutoff).length,
     },
@@ -138,7 +150,12 @@ async function pending(conn, actor, kind, period, selection) {
   );
   return kind === 'confirmation'
     ? current
-        .filter((row) => Number(row.at) > period.now && row.currentConfirmation == null)
+        .filter(
+          (row) =>
+            Number(row.at) > period.now &&
+            row.currentConfirmation == null &&
+            manualConfirmationAvailable(row, period.now),
+        )
         .map((row) => ({ ...row, action: 'confirm' }))
     : current
         .filter((row) => Number(row.endMs) <= period.now)

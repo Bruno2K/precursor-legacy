@@ -527,6 +527,62 @@ test(
       return result;
     }
 
+    const retired = await conversation(
+      owner,
+      '10005004',
+      'Paciente sintético com vínculo encerrado',
+    );
+    const walkIn = { ...person, sessionId: null, contextId: null };
+    await booking({ who: walkIn, start: at(-18, '09:00'), made: stamp(-22) });
+    await booking({ who: retired, start: at(-18, '11:00'), made: stamp(-22) });
+    await booking({ who: retired, start: at(-16, '11:00'), made: stamp(-22) });
+    const confirmedBeforeRetirement = await booking({
+      who: retired,
+      start: at(-16, '13:00'),
+      made: stamp(-22),
+    });
+    await query(
+      db,
+      `INSERT INTO app_agenda_booking_confirmations
+      (booking_id,booking_revision,actor_id,confirmed_at) VALUES (?,1,?,?)`,
+      [confirmedBeforeRetirement, manager.id, stamp(-18)],
+    );
+    await query(db, 'UPDATE app_conversation_patient_contexts SET retired_at=? WHERE id=?', [
+      stamp(-17),
+      retired.contextId,
+    ]);
+    const futureWalkIn = await booking({ who: walkIn, start: at(7, '09:00'), made: stamp(-1) });
+    const futureRetired = await booking({ who: retired, start: at(7, '11:00'), made: stamp(-19) });
+    const futureLinked = await booking({ start: at(7, '13:00'), made: stamp(-1) });
+    const future = '?from=' + localDate(7) + '&through=' + localDate(7);
+    await http(manager, '/indicators/confirmation/' + futureWalkIn + future);
+    await http(manager, '/indicators/confirmation/' + futureRetired + future, { expected: 404 });
+    await http(manager, '/bookings/' + futureRetired + '/confirm', {
+      method: 'POST',
+      expected: 409,
+      body: { reviewed: true, revision: 1 },
+    });
+    await http(owner, '/bookings/' + futureWalkIn + '/confirm', {
+      method: 'POST',
+      body: { reviewed: true, revision: 1 },
+    });
+    assert.deepEqual(await query(db, 'SELECT 1 FROM app_agenda_reminder_permissions'), []);
+    await http(owner, '/bookings/' + futureLinked + '/confirm', {
+      method: 'POST',
+      body: { reviewed: true, revision: 1 },
+    });
+    const eligibilityRange = '?from=' + localDate(-20) + '&through=' + localDate(-14);
+    const eligibility = await http(manager, '/indicators' + eligibilityRange);
+    assert.deepEqual(eligibility.confirmation, {
+      numerator: 1,
+      denominator: 3,
+      manual: 1,
+      cancelled: 0,
+      withoutIdentity: 1,
+      withoutCoverage: 0,
+      notStarted: 0,
+    });
+
     const range = '?from=' + localDate(-13) + '&through=' + localDate(4);
     const indicators = '/indicators';
     await http(null, indicators + range, { expected: 401 });
@@ -554,6 +610,7 @@ test(
       denominator: 4,
       manual: 1,
       cancelled: 1,
+      withoutIdentity: 0,
       withoutCoverage: 0,
       notStarted: 4,
     });

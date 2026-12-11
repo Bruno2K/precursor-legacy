@@ -178,6 +178,7 @@
         ' canceladas antes do início · ' +
         confirmation.notStarted +
         ' horários ainda fora do denominador',
+      confirmation.withoutIdentity + ' sem identidade ou vínculo verificável antes do início',
     ]);
     summary('attendance', attendance, [
       attendance.pending + ' sem desfecho após o fim · ' + attendance.cancelled + ' canceladas',

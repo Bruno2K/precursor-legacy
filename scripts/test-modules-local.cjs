@@ -1,4 +1,5 @@
 'use strict';
+const { clearFixtureOutbox } = require('./fixture-outbox-cleanup.cjs');
 const assert = require('node:assert/strict'),
   fs = require('node:fs'),
   path = require('node:path'),
@@ -174,11 +175,7 @@ function send(socket, event, payload) {
     console.info('OK: desativação preserva o registro legado');
   } finally {
     sockets.forEach((socket) => socket.close());
-    await query(
-      database,
-      'DELETE FROM app_outbox WHERE id IN (SELECT id FROM tab_logs WHERE sessionid=?)',
-      [session],
-    );
+    await clearFixtureOutbox(database, { sessionIds: [session] });
     await query(database, 'DELETE FROM tab_logs WHERE sessionid=?', [session]);
     await query(database, 'DELETE FROM tab_atendein WHERE sessionid=?', [session]);
     if (accountId) {

@@ -107,12 +107,18 @@ function bookingRows(conn, actor, period, selection) {
       SELECT b.id,b.session_id AS sessionId,b.status AS currentStatus,b.start_ms AS currentStart,
              b.end_ms AS currentEnd, b.revision AS currentRevision, b.professional_id AS professionalId,b.service_id AS serviceId,
              ${millis('b.created_at')} AS createdMs,
+             (b.session_id IS NULL OR contact.mobile=CAST(COALESCE(a.mobile,h.mobile) AS CHAR CHARACTER SET ascii) COLLATE ascii_bin) AS confirmationIdentity,
+             ${millis('ctx.retired_at')} AS contextRetiredMs,
+             ${millis('link.revoked_at')} AS contactRevokedMs,
              COALESCE(later.previous_status,b.status) AS status,
              COALESCE(later.previous_start_ms,b.start_ms) AS at,
              COALESCE(later.previous_end_ms,b.end_ms) AS endMs,
              s.display_name AS serviceName,p.display_name AS professionalName,u.nome AS ownerName
       FROM candidates q JOIN app_agenda_bookings b ON b.id=q.id
       ${names} ${owners('b.session_id')}
+      LEFT JOIN app_conversation_patient_contexts ctx ON ctx.id=b.context_id AND ctx.session_id=b.session_id
+      LEFT JOIN app_patient_contact_links link ON link.id=ctx.contact_link_id AND link.patient_id=ctx.patient_id
+      LEFT JOIN app_patient_contacts contact ON contact.id=link.contact_id
       LEFT JOIN app_agenda_booking_events later ON later.booking_id=b.id AND later.revision=(
         SELECT MIN(e.revision) FROM app_agenda_booking_events e WHERE e.booking_id=b.id AND e.created_at>=?
       )

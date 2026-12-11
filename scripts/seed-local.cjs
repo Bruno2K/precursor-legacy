@@ -64,6 +64,8 @@ const accounts = fs.existsSync(accessFile)
         'tab_encerrain',
         'app_inbox',
         'app_receipts',
+        'app_response_messages',
+        'app_response_intakes',
         'app_outbox',
         'app_audit',
         'app_sessions',

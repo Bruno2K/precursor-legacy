@@ -1,8 +1,9 @@
 'use strict';
+const { clearFixtureOutbox } = require('./fixture-outbox-cleanup.cjs');
 const assert = require('node:assert/strict'),
   crypto = require('node:crypto'),
   { dbcc, end } = require('../database/dbcc'),
-  { query } = require('../lib/db'),
+  { query, transaction } = require('../lib/db'),
   a = require('../lib/availability'),
   { processIncoming } = require('../lib/messaging');
 if (
@@ -100,33 +101,30 @@ const oldEndpoint = process.env.OTIMA_TEXT_URL;
         ]);
         session ||= queued?.sessionBotCcs;
         if (session) {
-          const outgoing = await query(
-            dbcc,
-            'SELECT id FROM tab_logs WHERE sessionid=? AND msgdir=?',
-            [session, 'o'],
-          );
-          if (outgoing.length)
-            await query(dbcc, 'DELETE FROM app_outbox WHERE id IN (?)', [
-              outgoing.map((r) => r.id),
-            ]);
+          await clearFixtureOutbox(dbcc, { sessionIds: [session], queueIds: [session] });
           await query(dbcc, 'DELETE FROM tab_logs WHERE sessionid=?', [session]);
           await query(dbcc, 'DELETE FROM tab_filain WHERE mobile=?', [mobile]);
         }
         await query(dbcc, 'DELETE FROM tab_waboxappin WHERE id IN (?)', [ids]);
-        const current = await a.read(dbcc);
-        if (saved && current.revision === saved.revision) {
-          await query(dbcc, 'DELETE FROM tab_treinamento WHERE id=?', [a.CONFIG_ID]);
-          for (const row of backup)
-            await query(dbcc, 'INSERT INTO tab_treinamento (id,training) VALUES (?,?)', [
-              a.CONFIG_ID,
-              row.training,
+        await transaction(dbcc, async (conn) => {
+          const current = await a.read(conn);
+          if (saved && current.revision === saved.revision) {
+            await query(conn, 'DELETE FROM app_response_calendars WHERE revision=?', [
+              saved.revision,
             ]);
-          if (legacy.length)
-            await query(dbcc, 'UPDATE tab_treinamento SET training=? WHERE id=?', [
-              legacy[0].training,
-              'c102ba05-422c-11ea-8db1-000c290cc03d',
-            ]);
-        }
+            await query(conn, 'DELETE FROM tab_treinamento WHERE id=?', [a.CONFIG_ID]);
+            for (const row of backup)
+              await query(conn, 'INSERT INTO tab_treinamento (id,training) VALUES (?,?)', [
+                a.CONFIG_ID,
+                row.training,
+              ]);
+            if (legacy.length)
+              await query(conn, 'UPDATE tab_treinamento SET training=? WHERE id=?', [
+                legacy[0].training,
+                'c102ba05-422c-11ea-8db1-000c290cc03d',
+              ]);
+          }
+        });
       }
     } catch (e) {
       console.error('Falha ao limpar fixture de ausência:', e.message);
