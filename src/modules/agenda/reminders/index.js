@@ -1,8 +1,8 @@
 'use strict';
 const { Temporal } = require('@js-temporal/polyfill');
 const { query, transaction, withLock } = require('../../../platform/database');
-const { fail, mobile } = require('../../../platform/security');
-const { id, settings, lockProfessional } = require('../repository');
+const { fail, mobile, isSupervisor } = require('../../../platform/security');
+const { id, settings, lockProfessional, authorize } = require('../repository');
 const { minuteMs } = require('../clock');
 const { enqueueAgendaReminder, reminderEndpoint } = require('../../messaging').delivery;
 const policy = require('./policy');
@@ -15,7 +15,7 @@ const latenessMs = 30 * minuteMs;
 async function findBooking(conn, bookingId, lock = false) {
   const [booking] = await query(
     conn,
-    `SELECT id,professional_id,session_id,context_id,patient_id,status,revision,start_ms
+    `SELECT id,professional_id,session_id,context_id,patient_id,created_by,status,revision,start_ms
      FROM app_agenda_bookings WHERE id=?${lock ? ' FOR UPDATE' : ''}`,
     [bookingId],
   );
@@ -23,15 +23,17 @@ async function findBooking(conn, bookingId, lock = false) {
   return booking;
 }
 
-async function lockScope(conn, bookingId) {
+async function lockScope(conn, bookingId, actor) {
   const snapshot = await findBooking(conn, bookingId);
   let destination = null;
+  let operatorId = snapshot.session_id ? null : snapshot.created_by;
   if (snapshot.session_id && snapshot.context_id) {
     const [active] = await query(
       conn,
-      'SELECT sessionid,mobile FROM tab_atendein WHERE sessionid=? FOR UPDATE',
+      'SELECT sessionid,mobile,fkto FROM tab_atendein WHERE sessionid=? FOR UPDATE',
       [snapshot.session_id],
     );
+    operatorId = active?.fkto;
     let conversation = active;
     if (!conversation)
       [conversation] = await query(
@@ -41,6 +43,7 @@ async function lockScope(conn, bookingId) {
       );
     destination = await lockDestination(conn, conversation, snapshot.context_id);
   }
+  if (actor && !isSupervisor(actor) && operatorId !== actor.id) throw fail('FORBIDDEN');
   await lockProfessional(conn, snapshot.professional_id);
   const booking = await findBooking(conn, bookingId, true);
   const policy = await readPolicy(conn, true);
@@ -76,13 +79,13 @@ async function finish(conn, jobId, state, code = null, providerId = null) {
   return { state, code };
 }
 
-async function prepare(db, { bookingId, revision, now = Date.now() }) {
+async function prepare(db, { bookingId, revision, now = Date.now(), actor }) {
   id(bookingId);
   if (!Number.isSafeInteger(revision) || revision < 1) throw fail('VALIDATION');
   return transaction(
     db,
     async (conn) => {
-      const scope = await lockScope(conn, bookingId);
+      const scope = await lockScope(conn, bookingId, actor);
       const [previous] = await query(
         conn,
         `SELECT o.id,o.state,o.error_code AS code,j.due_ms AS dueMs
@@ -96,6 +99,8 @@ async function prepare(db, { bookingId, revision, now = Date.now() }) {
       // An obsolete request never creates an artificial reminder revision.
       if (blocked === 'STALE_BOOKING' || blocked === 'BOOKING_STARTED')
         return { id: null, state: 'suppressed', code: blocked };
+      if (actor && blocked)
+        throw fail('CONFLICT', 'Confira a situação do piloto e a elegibilidade do contato.');
       const dueMs = Number(scope.booking.start_ms) - scope.policy.leadMinutes * minuteMs;
       const { body } = await enqueueAgendaReminder(conn, bookingId, revision);
       const jobId = JSON.parse(body)[0].message_id;
@@ -252,4 +257,9 @@ function createResponseSimulator(db, { now } = {}) {
   return responses.createResponseSimulator(db, { now, lockScope });
 }
 
-module.exports = { prepare, runSimulator, createResponseSimulator, policy };
+function prepareForStaff(db, actor, bookingId, input) {
+  authorize(actor);
+  return prepare(db, { actor, bookingId, revision: input?.revision });
+}
+
+module.exports = { prepare, prepareForStaff, runSimulator, createResponseSimulator, policy };

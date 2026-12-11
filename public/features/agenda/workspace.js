@@ -10,6 +10,7 @@
   const filters = byId('filters'),
     day = byId('day'),
     configuration = byId('configuration');
+  const pilot = byId('pilot');
   const weekdays = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
   const url = '/api/agenda';
   const fragment = new URLSearchParams(location.hash.slice(1));
@@ -91,7 +92,7 @@
   }
 
   function setBusy(value) {
-    const containers = [setup, calendar, configuration];
+    const containers = [setup, calendar, configuration, pilot].filter(Boolean);
     containers.forEach((container) => {
       for (const control of container.querySelectorAll('button,input,select'))
         control.disabled = value;
@@ -161,6 +162,7 @@
     date.value ||= catalog.date;
     calendar.hidden = !catalog.professionals.length;
     renderSetup();
+    await loadPilot();
     if (!calendar.hidden) {
       if (prior !== professional.value) service.value = '';
       await loadDay(notice);
@@ -337,6 +339,23 @@
       return current;
     };
     const eventContent = element('div');
+    if (
+      booking.status === 'scheduled' &&
+      booking.startMs > Date.now() &&
+      booking.confirmationStatus === 'pending'
+    ) {
+      const checked = element('input', '', { type: 'checkbox', required: true });
+      controls.append(
+        form(
+          [field('Identidade e autoridade conferidas', checked)],
+          'Confirmar manualmente',
+          async () => {
+            await submit('confirm', { reviewed: checked.checked });
+            await loadDay('Confirmação registrada.');
+          },
+        ),
+      );
+    }
     if (booking.status === 'scheduled') {
       const preview = element('p', '', { role: 'status' });
       controls.append(
@@ -734,6 +753,229 @@
       else notice = 'A agenda mudou durante a consulta. Atualize para editar a revisão vigente.';
     }
     status.textContent = notice;
+    if (notice) await loadPilot();
+  }
+
+  const pilotLabels = {
+    failed: 'Falha',
+    uncertain: 'Resultado incerto',
+    suppressed: 'Suprimido',
+    no_response: 'Sem resposta',
+    review_required: 'Revisão humana',
+    action_required: 'Ação da recepção',
+    confirm: 'Confirmação',
+    cancel: 'Pedido de cancelamento',
+    reschedule: 'Pedido de remarcação',
+    unknown: 'Intenção a conferir',
+    opposed: 'Oposição registrada',
+    permission_missing: 'Permissão pendente',
+    link_required: 'Vínculo a conferir',
+    allowed: 'Contato autorizado',
+  };
+  const pilotReasons = {
+    OPPOSED: 'Oposição registrada',
+    PILOT_PAUSED: 'Piloto pausado',
+    PERMISSION_REQUIRED: 'Permissão pendente',
+    VERIFIED_LINK_REQUIRED: 'Vínculo a conferir',
+    STALE_BOOKING: 'Revisão anterior',
+    SHARED_CONTACT: 'Contato compartilhado',
+    LINK_CHANGED: 'Vínculo alterado',
+    CLINIC_WINDOW_CLOSED: 'Fora da janela de envio',
+    CHANNEL_WINDOW_CLOSED: 'Janela do canal fechada',
+    TEMPLATE_NOT_APPROVED: 'Template indisponível',
+  };
+
+  async function loadPilot(notice = '') {
+    if (!pilot) return;
+    const feedback = byId('pilot-status');
+    const content = byId('pilot-content');
+    try {
+      const data = await api(url + '/pilot');
+      feedback.textContent = notice;
+      const renderRange = data.timeZone ? formatRange(data.timeZone) : () => '';
+      const update = (message, perform) =>
+        write(async () => {
+          await perform();
+          await loadPilot(message);
+        });
+      const openBooking = (row, bookingId) =>
+        write(async () => {
+          professional.value = row.professionalId;
+          const local = new Intl.DateTimeFormat('sv-SE', {
+            timeZone: data.timeZone,
+            dateStyle: 'short',
+          });
+          date.value = local.format(row.startMs);
+          await loadDay();
+          const target = [...day.querySelectorAll('details')].find(
+            (item) => item.dataset.section === bookingId,
+          );
+          if (!target) throw Error('A reserva não está mais disponível neste recorte.');
+          target.open = true;
+          target.querySelector('summary')?.focus();
+        });
+      content.replaceChildren(
+        element('p', data.paused ? 'Piloto pausado' : 'Piloto ativo para ensaio'),
+        button('Atualizar acompanhamento', () =>
+          update('Acompanhamento atualizado.', async () => {}),
+        ),
+      );
+      if (data.canConfigure && (!data.paused || window.LMRuntime?.localTestMode)) {
+        content.append(
+          button(data.paused ? 'Retomar ensaio' : 'Pausar lembretes', () =>
+            update(data.paused ? 'Ensaio retomado.' : 'Lembretes pausados.', () =>
+              api(url + '/pilot/policy', { ...data.policy, paused: !data.paused }, 'PUT'),
+            ),
+          ),
+        );
+      }
+      content.append(
+        group(
+          'Próximos horários · 7 dias',
+          data.bookings,
+          'Nenhuma reserva visível neste período.',
+          (row) => {
+            const state =
+              row.status === 'scheduled'
+                ? row.confirmed
+                  ? 'Confirmada'
+                  : 'Pendente'
+                : bookingStates[row.status];
+            const item = element('li');
+            item.append(
+              element('p', [renderRange(row), row.professional, row.service, state].join(' · ')),
+              element(
+                'p',
+                'Responsável: ' +
+                  (row.owner || 'Supervisão') +
+                  ' · ' +
+                  pilotLabels[row.eligibility],
+              ),
+              button('Abrir reserva', () => openBooking(row, row.id)),
+            );
+            if (row.contextId && row.status === 'scheduled' && row.eligibility !== 'opposed') {
+              const decision = details('Permissão e oposição do contato', 'permission', item);
+              const reviewed = element('input', '', { type: 'checkbox', required: true });
+              const origin = chooseOption(
+                {
+                  in_person: 'Presencial',
+                  phone: 'Telefone',
+                  clinic_record: 'Registro da clínica',
+                },
+                'Selecione a origem',
+              );
+              const selection = chooseOption(
+                {
+                  allow: 'Autorizar lembrete',
+                  revoke: 'Revogar permissão',
+                  oppose: 'Registrar oposição',
+                },
+                'Selecione a decisão',
+              );
+              decision.append(
+                form(
+                  [
+                    field('Destino e autoridade conferidos', reviewed),
+                    field('Origem', origin),
+                    field('Decisão', selection),
+                  ],
+                  'Registrar decisão de contato',
+                  async () => {
+                    const input = {
+                      sessionId: row.sessionId,
+                      contextId: row.contextId,
+                      reviewed: reviewed.checked,
+                      origin: origin.value,
+                    };
+                    if (selection.value === 'oppose') await api(url + '/pilot/opposition', input);
+                    else
+                      await api(
+                        url + '/pilot/permission',
+                        { ...input, allowed: selection.value === 'allow' },
+                        'PUT',
+                      );
+                    await loadPilot('Decisão de contato registrada.');
+                  },
+                ),
+              );
+            }
+            if (
+              !data.paused &&
+              !row.reminderId &&
+              row.eligibility === 'allowed' &&
+              row.status === 'scheduled' &&
+              !row.confirmed &&
+              row.startMs > Date.now()
+            ) {
+              item.append(
+                button('Preparar lembrete', () =>
+                  update('Lembrete preparado na fila de ensaio.', () =>
+                    api(url + '/bookings/' + row.id + '/reminder', { revision: row.revision }),
+                  ),
+                ),
+              );
+            }
+            return item;
+          },
+          'lm-agenda-bookings',
+        ),
+        group(
+          'Exceções para a recepção',
+          data.exceptions,
+          'Nenhuma exceção pendente no seu escopo.',
+          (row) => {
+            const item = element('li');
+            item.append(
+              element(
+                'p',
+                [
+                  pilotLabels[row.state],
+                  pilotLabels[row.intent],
+                  pilotReasons[row.code],
+                  row.professional,
+                  row.startMs == null ? '' : renderRange(row),
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              ),
+              element('p', 'Responsável: ' + (row.owner || row.triageOwner || 'Supervisão')),
+            );
+            const act = (action, message) =>
+              update(message, () =>
+                api(url + '/pilot/exceptions/' + row.kind + '/' + row.id, {
+                  action,
+                  revision: row.revision,
+                }),
+              );
+            if (row.bookingId && data.timeZone)
+              item.append(button('Abrir reserva', () => openBooking(row, row.bookingId)));
+            if (row.claimable)
+              item.append(button('Assumir triagem', () => act('claim', 'Triagem atribuída.')));
+            if (row.closable) {
+              const resolved = element('input', '', { type: 'checkbox', required: true });
+              item.append(
+                form(
+                  [field('Procedimento da recepção concluído', resolved)],
+                  'Concluir tratamento',
+                  async () => {
+                    await api(url + '/pilot/exceptions/' + row.kind + '/' + row.id, {
+                      action: 'close',
+                      revision: row.revision,
+                    });
+                    await loadPilot('Tratamento registrado.');
+                  },
+                ),
+              );
+            }
+            return item;
+          },
+          'lm-agenda-bookings',
+        ),
+      );
+    } catch (error) {
+      content.replaceChildren(button('Tentar novamente', () => write(loadPilot)));
+      feedback.textContent = error.message;
+    }
   }
 
   function refresh() {

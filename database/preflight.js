@@ -38,6 +38,7 @@ const requiredTables = Object.freeze([
   'app_agenda_reminder_targets',
   'app_agenda_reminder_responses',
   'app_agenda_booking_confirmations',
+  'app_agenda_pilot_handling',
 ]);
 async function assertCompatible(
   database,

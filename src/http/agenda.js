@@ -27,12 +27,45 @@ function mount(app, { auth, db }) {
   };
   const path = '/api/agenda';
   const professional = path + '/professionals/:professionalId';
+  app.get(
+    path + '/pilot',
+    handle((actor) => agenda.pilot.overview(db, actor)),
+  );
+  app.post(
+    path + '/pilot/exceptions/:kind/:itemId',
+    csrf,
+    handle((actor, req) =>
+      agenda.pilot.handleException(db, actor, req.params.kind, req.params.itemId, req.body),
+    ),
+  );
+  app.put(
+    path + '/pilot/policy',
+    csrf,
+    handle((actor, req) => agenda.pilot.configure(db, actor, req.body)),
+  );
+  app.put(
+    path + '/pilot/permission',
+    csrf,
+    handle((actor, req) => agenda.reminders.policy.setPermission(db, actor, req.body)),
+  );
+  app.post(
+    path + '/pilot/opposition',
+    csrf,
+    handle((actor, req) => agenda.reminders.policy.recordOpposition(db, actor, req.body)),
+  );
   app.post(
     path + '/bookings',
     csrf,
     handle((actor, req) => agenda.createBooking(db, actor, req.body)),
   );
   const booking = path + '/bookings/:bookingId';
+  app.post(
+    booking + '/reminder',
+    csrf,
+    handle((actor, req) =>
+      agenda.reminders.prepareForStaff(db, actor, req.params.bookingId, req.body),
+    ),
+  );
   app.get(
     booking,
     handle((actor, req) => agenda.readBooking(db, actor, req.params.bookingId)),

@@ -304,6 +304,7 @@ async function confirmManually(db, actor, bookingId, input) {
 }
 
 module.exports = {
+  withScopedBooking,
   confirmManually,
   manageableBookings,
   readBooking,
