@@ -28,7 +28,9 @@ const administrativeWords = new Set(
 );
 function selection(value) {
   if (typeof value !== 'string' || value.length > 80) return null;
-  const key = normalize(value);
+  const key = normalize(value)
+    .replace(/^[!?.,]+|[!?.,]+$/g, '')
+    .trim();
   return /^\d{1,2}$/.test(key) ||
     (key && key.split(' ').every((word) => administrativeWords.has(word)))
     ? key
@@ -55,7 +57,7 @@ function message(value, what) {
   return result;
 }
 
-function prepare(input) {
+function prepare(input, { draft = false } = {}) {
   if (!input || !Array.isArray(input.nodes) || input.nodes.length < 2 || input.nodes.length > 24)
     throw fail('VALIDATION', 'Cadastre entre 2 e 24 etapas.');
   const key = (value) => {
@@ -63,6 +65,9 @@ function prepare(input) {
       throw fail('VALIDATION', 'Selecione uma etapa de destino.');
     return value;
   };
+  const target = (value) => (draft && value === '' ? '' : key(value));
+  const field = (validateField, value, ...parameters) =>
+    draft && typeof value === 'string' && !value.trim() ? '' : validateField(value, ...parameters);
   const integer = (value, low, high, what) => {
     if (!Number.isInteger(value) || value < low || value > high)
       throw fail('VALIDATION', 'Confira ' + what + '.');
@@ -70,7 +75,7 @@ function prepare(input) {
   };
   const nodes = input.nodes.map((node) => {
     const id = key(node?.id);
-    const name = label(node.name, 50, 'o nome da etapa');
+    const name = field(label, node.name, 50, 'o nome da etapa');
     if (node.type === 'route') {
       if (!intents.includes(node.intent)) throw fail('VALIDATION', 'Selecione uma intenção.');
       return {
@@ -84,9 +89,9 @@ function prepare(input) {
     if (node.type !== 'menu' || !Array.isArray(node.options) || node.options.length > 9)
       throw fail('VALIDATION', 'Cadastre até 9 opções por pergunta.');
     const options = node.options.map((option) => {
-      const caption = label(option?.label, 50, 'o texto da opção');
+      const caption = field(label, option?.label, 50, 'o texto da opção');
       if (
-        !selection(caption) ||
+        ((!draft || caption) && !selection(caption)) ||
         !Array.isArray(option.aliases) ||
         option.aliases.length > 8 ||
         option.aliases.some((alias) => !selection(alias))
@@ -95,15 +100,15 @@ function prepare(input) {
       return {
         label: caption,
         aliases: option.aliases.map((alias) => alias.trim()),
-        to: key(option.to),
+        to: target(option.to),
       };
     });
-    return { id, name, type: 'menu', text: message(node.text, 'a pergunta'), options };
+    return { id, name, type: 'menu', text: field(message, node.text, 'a pergunta'), options };
   });
   return {
-    start: key(input.start),
-    greeting: message(input.greeting, 'a saudação'),
-    unknown: message(input.unknown, 'a resposta desconhecida'),
+    start: target(input.start),
+    greeting: field(message, input.greeting, 'a saudação'),
+    unknown: field(message, input.unknown, 'a resposta desconhecida'),
     attempts: integer(input.attempts, 1, 5, 'o limite de tentativas'),
     steps: integer(input.steps, 2, 15, 'o limite de etapas'),
     idleMinutes: integer(input.idleMinutes, 1, 1440, 'o tempo de inatividade'),

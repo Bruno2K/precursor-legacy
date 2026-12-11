@@ -2,7 +2,6 @@
 const { query, transaction, withLock } = require('../../../platform/database');
 const { fail } = require('../../../platform/security');
 const channelState = require('../../../integrations/channel-state');
-const { read: readAvailability } = require('../availability');
 const { advance, defaults, label, prepare, prompt, validate } = require('./graph');
 const {
   channelScope,
@@ -12,7 +11,7 @@ const {
   sectorReady,
   recordAudit,
 } = require('./repository');
-const { handoff, release, mode } = require('./engine');
+const { handoff, release, mode, closed } = require('./engine');
 
 function requireManager(actor) {
   if (!actor?.id || Number(actor.perfil) !== 1)
@@ -99,7 +98,7 @@ function change(db, actor, revision, execute) {
 
 function saveDraft(db, actor, { revision, draft }) {
   requireManager(actor);
-  const graph = prepare(draft);
+  const graph = prepare(draft, { draft: true });
   return change(db, actor, revision, async (conn, scope) => {
     await query(conn, 'UPDATE app_journey_channels SET draft=? WHERE scope=?', [
       JSON.stringify(graph),
@@ -222,8 +221,7 @@ async function simulate(db, actor, { draft, answers, scenario = 'normal' }) {
         prepare(draft),
         (await sectors(conn, scope)).map(({ name }) => name),
       );
-      const config = await readAvailability(conn);
-      const closed = require('../availability').evaluate(config).closed;
+      const outside = await closed(conn, Date.now());
       const transcript = [];
       const result = (reason, intent = 'human_handoff', sector = null) => ({
         transcript,
@@ -236,7 +234,7 @@ async function simulate(db, actor, { draft, answers, scenario = 'normal' }) {
       if (scenario === 'shared_phone') return result('shared_phone');
       if (scenario === 'reminder_reply') return result('reminder_reply');
       if (scenario === 'active_human') return result('human_active');
-      if (scenario === 'off_hours' || closed) return result('off_hours');
+      if (scenario === 'off_hours' || outside) return result('off_hours');
       if (scenario === 'send_failure') return result('send_failed');
       let state = { node_key: graph.start, attempts: 0, steps: 0 };
       transcript.push(

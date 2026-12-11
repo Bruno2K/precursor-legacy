@@ -7,6 +7,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const { io } = require('socket.io-client');
 const { dbcc, end } = require('../database/dbcc');
 const { query } = require('../src/platform/database');
+const { defaults } = require('../src/modules/messaging/journeys/graph');
 
 if (
   process.env.LOCAL_DOCKER !== 'true' ||
@@ -135,7 +136,7 @@ async function outputs(n) {
   return query(
     dbcc,
     `SELECT o.state,o.payload FROM app_outbox o JOIN
-    tab_waboxappin w ON o.client_key=CONCAT('journey:',w.id) WHERE w.contact_uid=? ORDER BY o.created_at`,
+    tab_waboxappin w ON BINARY o.client_key=BINARY CONCAT('journey:',w.id) WHERE w.contact_uid=? ORDER BY o.created_at`,
     [number(n)],
   );
 }
@@ -166,6 +167,13 @@ function claim(socket) {
       }
     });
   });
+}
+async function claimTarget(socket, target) {
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const item = await claim(socket);
+    if (item.empty || item.limit || String(item.mobile) === target) return item;
+  }
+  throw Error('O ensaio exige uma fila descartável com até 12 contatos de teste.');
 }
 async function seedSharedReminder(n) {
   const [patient, other, contact, link, secondLink, professional, service, booking, job] =
@@ -270,7 +278,7 @@ async function main() {
       { name: 'Indisponível', members: [] },
     ],
   });
-  const draft = model.draft;
+  const draft = defaults();
   draft.nodes.find((node) => node.intent === 'first_appointment').sector = 'Consultas';
   draft.nodes.find((node) => node.intent === 'reschedule').sector = 'Indisponível';
   draft.idleMinutes = 1;
@@ -340,7 +348,10 @@ async function main() {
   assert.equal(selected.sector, 'Consultas');
   const ownerSocket = await connect(memberCookie),
     otherSocket = await connect(outsiderCookie);
-  const [taken, unrelated] = await Promise.all([claim(ownerSocket), claim(otherSocket)]);
+  const [taken, unrelated] = await Promise.all([
+    claimTarget(ownerSocket, number(1)),
+    claimTarget(otherSocket, number(1)),
+  ]);
   assert.equal(String(taken.mobile), number(1));
   assert.notEqual(String(unrelated.mobile), number(1));
   const requests = (
@@ -516,7 +527,7 @@ async function main() {
   const providerIntents = await query(
     dbcc,
     `SELECT o.state FROM app_outbox o
-    JOIN tab_waboxappin w ON o.client_key=CONCAT('journey:',w.id)
+    JOIN tab_waboxappin w ON BINARY o.client_key=BINARY CONCAT('journey:',w.id)
     WHERE w.serialized LIKE ? AND (o.endpoint<>'INBOX_JOURNEY' OR o.state<>'simulated')`,
     [namespace + ':%'],
   );

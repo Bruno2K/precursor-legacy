@@ -185,8 +185,10 @@ async function processIncoming(db, notify, { journey } = {}) {
     db,
     'lm:sentinel',
     async () => {
-      if (journey && (await journey.expire(db))) await notify({ queueChanged: true });
-      if (baileys && !identity) return;
+      if (baileys && !identity) {
+        if (journey && (await journey.expire(db))) await notify({ queueChanged: true });
+        return;
+      }
       const rows = await query(
         db,
         "SELECT id FROM tab_waboxappin WHERE status=0 AND message_dir='i' AND contact_type='User'" +
@@ -301,8 +303,7 @@ async function processIncoming(db, notify, { journey } = {}) {
             ],
           );
           const guidance =
-            journey &&
-            (await journey.respond(conn, { msg, active, sessionid, created, config, number }));
+            journey && (await journey.respond(conn, { msg, active, sessionid, created, number }));
           const absence = guidance?.handled
             ? null
             : await availability.respond(conn, config, {
@@ -331,6 +332,7 @@ async function processIncoming(db, notify, { journey } = {}) {
         });
         if (result) await notify(result);
       }
+      if (journey && (await journey.expire(db))) await notify({ queueChanged: true });
     },
     0,
   );

@@ -1,6 +1,6 @@
 'use strict';
 const { query, transaction } = require('../../../platform/database');
-const { evaluate } = require('../availability');
+const { evaluate, read: readAvailability } = require('../availability');
 const { parseTimestamp } = require('../../../platform/dates');
 const { advance, selection, prompt } = require('./graph');
 const {
@@ -52,7 +52,8 @@ async function handoff(conn, row, { reason, intent = 'human_handoff', sector = n
   return { handled: true, queueChanged: true, reason, intent, sector };
 }
 
-async function closed(conn, config, now) {
+async function closed(conn, now) {
+  const config = await readAvailability(conn);
   if (config?.configured) return evaluate(config, new Date(now)).closed;
   const [legacy] = await query(
     conn,
@@ -90,7 +91,7 @@ async function simulatedReply(conn, enqueueReply, message) {
 }
 
 function createEngine({ enqueueReply, classifyReminder, channelNumber }) {
-  async function respond(conn, { msg, active, sessionid, created, config, number }) {
+  async function respond(conn, { msg, active, sessionid, created, number }) {
     const account = msg.uid;
     if (typeof account !== 'string' || !account) return null;
     const scope = channelScope(account);
@@ -108,8 +109,7 @@ function createEngine({ enqueueReply, classifyReminder, channelNumber }) {
     if (existing && existing.state !== 'automation') return { handled: true, queueChanged: false };
     const [clock] = await query(conn, `SELECT ${nowMs} AS now_ms`);
     const now = Number(clock.now_ms);
-    const stamp = eventTime(msg.message_dtm);
-    const occurrence = stamp ?? Number(msg.entered_ms);
+
     const addressKey = digest([scope, number]);
     const deliveryMode = mode();
     const row = existing || {
@@ -131,8 +131,15 @@ function createEngine({ enqueueReply, classifyReminder, channelNumber }) {
       );
       await metric(conn, row, 'entered', 'new_contact');
     }
-    const [inbox] = await query(conn, 'SELECT payload FROM app_inbox WHERE id=?', [msg.id]);
-    const replyTo = inbox && JSON.parse(inbox.payload).replyTo;
+    const [inbox] = await query(
+      conn,
+      'SELECT payload, UNIX_TIMESTAMP(created_at)*1000 AS receipt_ms FROM app_inbox WHERE id=?',
+      [msg.id],
+    );
+    if (!inbox) return handoff(conn, row, { reason: 'manual_review' });
+    const received = Number(inbox.receipt_ms);
+    const occurrence = eventTime(msg.message_dtm) ?? received;
+    const replyTo = JSON.parse(inbox.payload).replyTo;
     if (replyTo) {
       // Correlation is isolated from booking authority. Even a known reply goes to human review.
       const reason =
@@ -143,7 +150,17 @@ function createEngine({ enqueueReply, classifyReminder, channelNumber }) {
               sender: number,
             })
           : 'reply_reference';
-      return handoff(conn, row, { reason });
+      const intentByAnswer = {
+        cancelar: 'cancellation',
+        desmarcar: 'cancellation',
+        remarcar: 'reschedule',
+        reagendar: 'reschedule',
+      };
+      const intent =
+        reason === 'reminder_reply' && typeof msg.body_text === 'string'
+          ? intentByAnswer[selection(msg.body_text)]
+          : undefined;
+      return handoff(conn, row, { reason, intent });
     }
     if (settings.paused) return handoff(conn, row, { reason: 'paused' });
     if (created) {
@@ -155,8 +172,9 @@ function createEngine({ enqueueReply, classifyReminder, channelNumber }) {
       );
       if (hold) return handoff(conn, row, { reason: 'human_hold' });
     }
-    if (await closed(conn, config, now)) return handoff(conn, row, { reason: 'off_hours' });
-    if (existing && Number(row.due_ms) <= now) return handoff(conn, row, { reason: 'timeout' });
+    if (await closed(conn, now)) return handoff(conn, row, { reason: 'off_hours' });
+    if (existing && Number(row.due_ms) <= received)
+      return handoff(conn, row, { reason: 'timeout' });
     if (occurrence > now + 1000 || (existing && occurrence < Number(row.last_ms))) {
       await metric(conn, row, 'out_of_order', 'stale_event');
       return created
@@ -233,4 +251,4 @@ async function release(conn, row, actor) {
   await recordAudit(conn, actor.id, 'released', row.queue_id);
 }
 
-module.exports = { createEngine, handoff, release, requestReason, mode };
+module.exports = { createEngine, handoff, release, requestReason, mode, closed };
