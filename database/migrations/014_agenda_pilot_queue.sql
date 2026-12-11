@@ -6,4 +6,4 @@ CREATE TABLE IF NOT EXISTS app_agenda_pilot_handling (
   closed_by VARCHAR(36) NULL,
   closed_at DATETIME(3) NULL,
   PRIMARY KEY (item_kind,item_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

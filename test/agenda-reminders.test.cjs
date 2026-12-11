@@ -61,6 +61,7 @@ test(
       '011_agenda_reminder_policy.sql',
       '012_agenda_reminder_jobs.sql',
       '013_agenda_reminder_responses.sql',
+      '014_agenda_pilot_queue.sql',
     ]);
     assert.deepEqual((await runner.history(ddl)).slice(0, initialLedger.length), initialLedger);
     assert.deepEqual(await runner.migrate(ddl, migrations), []);

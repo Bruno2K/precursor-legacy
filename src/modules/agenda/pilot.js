@@ -21,6 +21,8 @@ const sources = {
     (o.state='accepted' AND booking.status='scheduled' AND booking.revision=j.booking_revision
       AND booking.start_ms<=? AND confirmation.booking_id IS NULL)`,
 };
+const localPilot = () =>
+  process.env.LOCAL_TEST_MODE === 'true' && process.env.ENABLE_PROVIDER_SENDS === 'false';
 const scope = (actor) => [
   actor.id,
   isSupervisor(actor),
@@ -41,12 +43,12 @@ async function overview(db, actor) {
     db,
     `SELECT b.id,b.revision,b.status,b.professional_id AS professionalId,b.start_ms AS startMs,b.end_ms AS endMs,
        p.display_name AS professional,s.display_name AS service,u.nome AS owner,
-       c.booking_id IS NOT NULL AS confirmed,j.outbox_id AS reminderId,
-       CASE WHEN opposition.contact_id IS NOT NULL THEN 'opposed'
-         WHEN l.id IS NULL OR a.sessionid IS NULL OR contact.mobile<>CAST(a.mobile AS CHAR) THEN 'link_required'
+       c.booking_id IS NOT NULL AS confirmed,j.outbox_id IS NOT NULL AS reminderPrepared,
+       CASE WHEN l.id IS NULL OR a.sessionid IS NULL OR contact.mobile<>CAST(a.mobile AS CHAR CHARACTER SET ascii) COLLATE ascii_bin THEN 'link_required'
+         WHEN opposition.contact_id IS NOT NULL THEN 'opposed'
          WHEN permission.allowed=1 THEN 'allowed' ELSE 'permission_missing' END AS eligibility,
-       IF(? AND l.id IS NOT NULL AND a.sessionid IS NOT NULL AND contact.mobile=CAST(a.mobile AS CHAR),b.session_id,NULL) AS sessionId,
-       IF(? AND l.id IS NOT NULL AND a.sessionid IS NOT NULL AND contact.mobile=CAST(a.mobile AS CHAR),b.context_id,NULL) AS contextId
+       IF(? AND l.id IS NOT NULL AND a.sessionid IS NOT NULL AND contact.mobile=CAST(a.mobile AS CHAR CHARACTER SET ascii) COLLATE ascii_bin,b.session_id,NULL) AS sessionId,
+       IF(? AND l.id IS NOT NULL AND a.sessionid IS NOT NULL AND contact.mobile=CAST(a.mobile AS CHAR CHARACTER SET ascii) COLLATE ascii_bin,b.context_id,NULL) AS contextId
      FROM app_agenda_bookings b
      JOIN app_agenda_professionals p ON p.id=b.professional_id JOIN app_agenda_services s ON s.id=b.service_id
      LEFT JOIN tab_atendein a ON a.sessionid=b.session_id LEFT JOIN tab_encerrain h ON h.sessionid=b.session_id
@@ -99,6 +101,7 @@ async function overview(db, actor) {
     timeZone,
     paused: policy.paused,
     canConfigure: supervisor,
+    canResume: supervisor && localPilot(),
     policy: supervisor ? policy : null,
     bookings: bookings.map(times),
     exceptions: exceptions.map(times),
@@ -169,10 +172,7 @@ async function handleException(db, actor, kind, itemId, input) {
 
 function configure(db, actor, input) {
   authorize(actor, true);
-  if (
-    input?.paused === false &&
-    (process.env.LOCAL_TEST_MODE !== 'true' || process.env.ENABLE_PROVIDER_SENDS !== 'false')
-  )
+  if (input?.paused === false && !localPilot())
     throw fail('FORBIDDEN', 'A retomada requer o ambiente de ensaio com envios desativados.');
   return reminders.policy.configure(db, actor, input);
 }

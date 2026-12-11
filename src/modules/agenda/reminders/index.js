@@ -55,6 +55,12 @@ async function eligibility(conn, scope, revision, now) {
   if (booking.status !== 'scheduled' || Number(booking.revision) !== revision)
     return { code: 'STALE_BOOKING' };
   if (Number(booking.start_ms) <= now) return { code: 'BOOKING_STARTED' };
+  const [confirmed] = await query(
+    conn,
+    'SELECT 1 FROM app_agenda_booking_confirmations WHERE booking_id=? AND booking_revision=?',
+    [booking.id, revision],
+  );
+  if (confirmed) return { code: 'ALREADY_CONFIRMED' };
   if (policy.paused) return { code: 'PILOT_PAUSED' };
   if (!destination || destination.patientId !== booking.patient_id)
     return { code: 'VERIFIED_LINK_REQUIRED' };
@@ -97,7 +103,7 @@ async function prepare(db, { bookingId, revision, now = Date.now(), actor }) {
 
       const { code: blocked, permissionRevision } = await eligibility(conn, scope, revision, now);
       // An obsolete request never creates an artificial reminder revision.
-      if (blocked === 'STALE_BOOKING' || blocked === 'BOOKING_STARTED')
+      if (['STALE_BOOKING', 'BOOKING_STARTED', 'ALREADY_CONFIRMED'].includes(blocked))
         return { id: null, state: 'suppressed', code: blocked };
       if (actor && blocked)
         throw fail('CONFLICT', 'Confira a situação do piloto e a elegibilidade do contato.');

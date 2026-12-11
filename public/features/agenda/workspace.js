@@ -778,6 +778,7 @@
     PERMISSION_REQUIRED: 'Permissão pendente',
     VERIFIED_LINK_REQUIRED: 'Vínculo a conferir',
     STALE_BOOKING: 'Revisão anterior',
+    ALREADY_CONFIRMED: 'Confirmação já registrada',
     SHARED_CONTACT: 'Contato compartilhado',
     LINK_CHANGED: 'Vínculo alterado',
     CLINIC_WINDOW_CLOSED: 'Fora da janela de envio',
@@ -820,7 +821,7 @@
           update('Acompanhamento atualizado.', async () => {}),
         ),
       );
-      if (data.canConfigure && (!data.paused || window.LMRuntime?.localTestMode)) {
+      if (data.canConfigure && (!data.paused || data.canResume)) {
         content.append(
           button(data.paused ? 'Retomar ensaio' : 'Pausar lembretes', () =>
             update(data.paused ? 'Ensaio retomado.' : 'Lembretes pausados.', () =>
@@ -901,7 +902,7 @@
             }
             if (
               !data.paused &&
-              !row.reminderId &&
+              !row.reminderPrepared &&
               row.eligibility === 'allowed' &&
               row.status === 'scheduled' &&
               !row.confirmed &&
