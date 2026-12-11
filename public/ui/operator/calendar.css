@@ -112,8 +112,8 @@
   border-color: var(--lm-primary);
 }
 .lm-calendar .flatpickr-day.selected {
-  background: #315a9c;
-  border-color: #315a9c;
+  background: var(--retorna-action);
+  border-color: var(--retorna-action);
   color: white;
 }
 .lm-calendar-footer {

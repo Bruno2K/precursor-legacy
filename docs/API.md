@@ -31,7 +31,7 @@ Texto usa `clientMessageId` para idempotência. A mesma intenção repetida não
 
 - `bi-callinput`: telefone e código do modelo são validados no servidor; identidade deriva da sessão. O ACK `{ok:true,status:"200"}` indica transação confirmada e intenção durável de envio, não entrega do provedor. Códigos de situação anteriores continuam disponíveis no ACK/evento de resposta. `400` representa telefone já na fila/em atendimento, `70` capacidade atingida.
 - `bi-atendemail`: usa o mesmo serviço transacional, preservando as regras existentes de capacidade e janela da abordagem ativa.
-- `upd_cliInfo`: nome (até 100 caracteres) e código do doador (até 50) são revalidados; a pessoa responsável é verificada novamente dentro da transação. Uma transferência concorrente não autoriza sobrescrever os dados de outra carteira.
+- `upd_cliInfo`: nome (até 100 caracteres) e código do cliente (até 50) são revalidados; a pessoa responsável é verificada novamente dentro da transação. Uma transferência concorrente não autoriza sobrescrever os dados de outra carteira.
 - `del_mailing`: cancela somente contato ainda pendente. Registro já processado/cancelado retorna conflito; não confirma uma exclusão física.
 - `unblock_agent`: o registro de bloqueio e a identidade do atendente devem corresponder. Desbloqueio e auditoria são atômicos; a identidade do supervisor vem da sessão.
 

@@ -1,16 +1,44 @@
-/* Approved palette. Components use semantic aliases; light and dark colors have one owner. */
+/* Retorna brand colors and the theme surfaces used by both workspaces. */
+@font-face {
+  font-family: Inter;
+  src: url('/brand/InterVariable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
 :root {
-  --palette-dark-canvas: #111418;
-  --palette-dark-surface: #1b1f25;
-  --palette-dark-raised: #242a33;
-  --palette-dark-line: #343d49;
-  --palette-dark-muted: #a8b2c0;
-  --palette-dark-text: #e6eaf0;
-  --palette-light-canvas: #e2e1db;
-  --palette-light-surface: #eeede8;
-  --palette-light-overlay: #f3f2ee;
-  --palette-light-field: #f6f5f1;
-  --palette-light-sidebar: #d7d9d5;
-  --palette-light-table-head: #dddfda;
-  --palette-light-row-alt: #e7e8e2;
+  --retorna-font: 'Inter', system-ui, sans-serif;
+  --retorna-green: #11d18b;
+  --retorna-blue: #2997ff;
+  --retorna-graphite: #0f1713;
+  --retorna-action: #05764f;
+  --retorna-action-hover: #045e3f;
+  --retorna-link: #0a66c2;
+  --retorna-mint: #e6fbf3;
+  --retorna-amber: #ffb020;
+  --retorna-coral: #ff5a5f;
+  --palette-light-text: var(--retorna-graphite);
+  --palette-light-muted: #43524b;
+  --palette-light-line: #dce7e2;
+  --palette-light-control: #788e83;
+  --palette-light-canvas: #f6fbf9;
+  --palette-light-surface: #fff;
+  --palette-light-overlay: #fff;
+  --palette-light-field: #fff;
+  --palette-light-sidebar: #f2faf6;
+  --palette-light-table-head: var(--retorna-mint);
+  --palette-light-row-alt: #f6fbf9;
+  --palette-dark-canvas: #0b120f;
+  --palette-dark-surface: #131c18;
+  --palette-dark-raised: #1d2a23;
+  --palette-dark-line: #34463d;
+  --palette-dark-control: #5c7669;
+  --palette-dark-muted: #b5c4bc;
+  --palette-dark-text: #f2f7f5;
+  --palette-dark-selected: #1c3a2e;
+  --palette-dark-link: #9acfff;
+  --retorna-focus: var(--retorna-link);
+}
+html:is([data-theme='dark'], [data-entry-theme='dark']) {
+  --retorna-focus: var(--retorna-blue);
 }

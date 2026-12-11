@@ -4,7 +4,7 @@ A aplicação usa um processo Node.js, Express, Socket.IO e MariaDB. A unidade d
 
 ## Composição e ciclo de vida
 
-`appMaria.js` preserva o comando de inicialização. Ao ser importado, oferece `createRuntime`, sem abrir listener ou importar um pool global. `src/start.js` carrega e valida a configuração antes de criar os pools, compõe o runtime e trata sinais/falhas fatais. `src/runtime.js` recebe banco, configuração e encerramento do banco; cria HTTP/Socket.IO, monta os adaptadores e coordena o worker. Start e stop são idempotentes. O diretório de exportação é uma dependência explícita; a criação e a verificação de escrita ocorrem em start, antes de aceitar tráfego. A fábrica não cria diretórios nem grava configuração global de exportação.
+`npm start` chama `app.js`. Ao ser importado, oferece `createRuntime`, sem abrir listener ou importar um pool global. `src/start.js` carrega e valida a configuração antes de criar os pools, compõe o runtime e trata sinais/falhas fatais. `src/runtime.js` recebe banco, configuração e encerramento do banco; cria HTTP/Socket.IO, monta os adaptadores e coordena o worker. Start e stop são idempotentes. O diretório de exportação é uma dependência explícita; a criação e a verificação de escrita ocorrem em start, antes de aceitar tráfego. A fábrica não cria diretórios nem grava configuração global de exportação.
 
 `src/composition.js` é o ponto explícito de montagem dos casos de uso. Os adaptadores recebem essas APIs; não criam repositórios ou conexões próprios. A configuração de canal é compartilhada por referência, para a atualização autorizada do número não criar uma cópia desatualizada em cada módulo.
 

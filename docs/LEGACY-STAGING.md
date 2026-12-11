@@ -25,7 +25,7 @@ Configurações, templates, mailing, auditoria, sessões, inbox/outbox e outras 
 Usar cópia restaurada e credencial de leitura. O processo exige as tabelas do contrato em InnoDB, leitura consistente numa única conexão e offset explícito para os timestamps SQL. Não converte datas nem completa dígitos de telefone.
 
 ```powershell
-npm run legacy:stage -- --organization lar-de-maria --source copia-restaurada --time-zone +00:00
+npm run legacy:stage -- --organization clinica-exemplo --source copia-restaurada --time-zone +00:00
 npm run legacy:verify -- --directory .local/legacy-staging/DIRETORIO-GERADO
 ```
 

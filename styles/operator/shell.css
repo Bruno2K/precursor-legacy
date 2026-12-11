@@ -1,11 +1,11 @@
 /* Operator workspace; navigation is owned by ui/shared/sidebar. */
 .lm-operator {
   margin: 0px;
-  color: rgb(38, 52, 73);
-  background: rgb(244, 246, 249);
+  color: var(--lm-ink);
+  background: var(--lm-canvas);
   font-size: 14px;
-  --op-border: #e2e7ef;
-  --op-muted: #657389;
+  --op-border: var(--lm-line);
+  --op-muted: var(--palette-light-muted);
 }
 .lm-operator [hidden],
 .lm-operator .closedChat {
@@ -83,7 +83,7 @@
 }
 .op-account small {
   font-size: 11px;
-  color: rgb(101, 115, 137);
+  color: var(--palette-light-muted);
 }
 .op-account strong {
   font-size: 13px;
@@ -101,7 +101,7 @@
   left: 98px;
   width: 256px;
   padding: 18px;
-  border: 1px solid rgb(220, 227, 238);
+  border: 1px solid var(--palette-light-line);
   border-radius: 12px;
   background: white;
   box-shadow: 0 12px 40px #23334c20;
@@ -118,7 +118,7 @@
 }
 .op-settings-heading button {
   border: 0px;
-  background: rgb(241, 244, 249);
+  background: var(--palette-light-canvas);
   width: 28px;
   height: 28px;
   border-radius: 6px;
@@ -131,14 +131,14 @@
 .op-preference-content > button {
   border: 0px;
   background: transparent;
-  color: rgb(67, 82, 106);
+  color: var(--palette-light-muted);
   padding: 11px 8px;
   border-radius: 6px;
   text-align: left;
   font-size: 13px;
 }
 .op-preference-content > button:hover {
-  background: rgb(241, 244, 249);
+  background: var(--palette-light-canvas);
 }
 .op-preference-content > button i {
   width: 22px;

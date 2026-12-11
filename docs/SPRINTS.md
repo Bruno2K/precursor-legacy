@@ -22,7 +22,7 @@ Sem alteração de schema ou implementação nesta sprint atual.
 
 ## Sprint 03 — Proxy e autorização (planejada)
 
-Definir spec com topologia e proxies confiáveis antes de alterar o login. Testar clientes independentes, cabeçalhos forjados e acesso direto. Corrigir teste de inventário que procura socket.on na entrada appMaria.js, exigindo conjunto não vazio de handlers reais.
+Definir spec com topologia e proxies confiáveis antes de alterar o login. Testar clientes independentes, cabeçalhos forjados e acesso direto. Corrigir teste de inventário que procura socket.on na entrada app.js, exigindo conjunto não vazio de handlers reais.
 Gate proposto: limites coerentes com topologia suportada e inventário verificável de comandos. Decisões de autenticação e rollout devem ser explícitas.
 
 ## Sprint 04 — Operação e capacidade (planejada)

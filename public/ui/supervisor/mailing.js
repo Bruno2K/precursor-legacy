@@ -140,7 +140,7 @@
               ['Modelo', item.codigo_template],
               ['Telefone', item.mobile],
               ['Nome', item.nome],
-              ['Código do doador', item.codigoDoador],
+              ['Código do cliente', item.codigoDoador],
               ['Banco', item.banco],
               ['Data da abordagem', date(item.dtdisp)],
               ['Situação', statuses[Number(item.status)] || 'Não informada'],

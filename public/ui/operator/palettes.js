@@ -6,11 +6,11 @@
     { id: 'THM-3', name: 'Terracota', light: ['#f7e9e3', '#503126'], dark: ['#533a31', '#fff0e8'] },
     { id: 'THM-4', name: 'Azul', light: ['#e4eefb', '#203d64'], dark: ['#294566', '#e7f0ff'] },
     { id: 'THM-5', name: 'Rosé', light: ['#f7e6ee', '#54283c'], dark: ['#523344', '#ffedf5'] },
-    { id: 'THM-6', name: 'Verde', light: ['#e2f2ec', '#21483b'], dark: ['#264b40', '#e4fff3'] },
+    { id: 'THM-6', name: 'Verde', light: ['#e6fbf3', '#0f1713'], dark: ['#1c3a2e', '#f2f7f5'] },
   ];
   let current;
   function tokens(node, id) {
-    const item = palettes.find((item) => item.id === id) || palettes[3];
+    const item = palettes.find((item) => item.id === id) || palettes[5];
     for (const mode of ['light', 'dark']) {
       node.style.setProperty('--bubble-' + mode + '-bg', item[mode][0]);
       node.style.setProperty('--bubble-' + mode + '-fg', item[mode][1]);

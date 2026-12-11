@@ -53,7 +53,8 @@
   opacity: 0.55;
 }
 .crm-panel :is(#crm-save, .crm-search-row button) {
-  background: var(--ui-accent, #315a9c);
+  background: var(--retorna-action);
+  border-color: var(--retorna-action);
   color: white;
 }
 .crm-panel .crm-search-row {
@@ -78,7 +79,8 @@
   gap: 4px;
 }
 #crm-results li button[aria-current='true'] {
-  outline: 2px solid var(--ui-accent, #315a9c);
+  border-color: var(--ui-accent);
+  background: var(--ui-selected);
 }
 #crm-results small,
 .crm-help,

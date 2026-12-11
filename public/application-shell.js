@@ -87,7 +87,7 @@
       container.append(table);
     });
     document.querySelectorAll('.px-footer').forEach(function (footer) {
-      footer.textContent = 'Emprelo · Central de relacionamento';
+      footer.textContent = 'Retorna · Atendimento e gestão';
     });
   }
   if (document.readyState === 'loading')

@@ -383,7 +383,7 @@
           columns: [
             { title: 'Nome' },
             { title: 'Banco' },
-            { title: 'codigoDoador' },
+            { title: 'Código do cliente' },
             { title: 'Numero' },
             { title: 'Chamar' },
           ],

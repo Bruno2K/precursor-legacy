@@ -1,10 +1,10 @@
 .lm-supervisor:is([data-supervisor-page='dashboard'], [data-supervisor-page='atendein']) {
-  --operation-muted: #52667e;
-  --operation-focus: #315a9c;
+  --operation-muted: var(--palette-light-muted);
+  --operation-focus: var(--retorna-action);
 }
 html[data-theme='dark'] .lm-supervisor {
-  --operation-muted: #b2bac7;
-  --operation-focus: #adc6fa;
+  --operation-muted: var(--palette-dark-muted);
+  --operation-focus: var(--retorna-green);
 }
 .lm-supervisor:is([data-supervisor-page='dashboard'], [data-supervisor-page='atendein'])
   :is(a, button, input, select, [tabindex]):focus-visible {

@@ -5,17 +5,17 @@
   --audio-muted: #52677e;
   --audio-line: #ccd7e5;
   --audio-soft: #f2f5fa;
-  --audio-action: #315a9c;
+  --audio-action: var(--retorna-action);
   --audio-action-ink: #fff;
   --audio-error: #a52d3c;
 }
 html[data-theme='dark'] :is(.lm-operator, .lm-conversation) {
   --audio-surface: var(--palette-dark-surface);
   --audio-ink: var(--palette-dark-text);
-  --audio-muted: #b2bac7;
-  --audio-line: #465160;
+  --audio-muted: var(--palette-dark-muted);
+  --audio-line: var(--palette-dark-control);
   --audio-soft: var(--palette-dark-raised);
-  --audio-action: #adc6fa;
+  --audio-action: var(--retorna-green);
   --audio-action-ink: #172b47;
   --audio-error: #ffbdc5;
 }
@@ -331,9 +331,9 @@ html[data-theme='dark'] :is(.lm-operator, .lm-conversation) {
   color: var(--audio-ink);
 }
 .lm-recorder-actions .lm-recorder-send {
-  background: #315a9c;
+  background: var(--retorna-action);
   color: white;
-  border-color: #315a9c;
+  border-color: var(--retorna-action);
 }
 .lm-recorder-actions svg {
   flex: 0 0 18px;

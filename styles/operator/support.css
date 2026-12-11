@@ -49,17 +49,17 @@
   gap: 8px;
   min-width: 0px;
   font-size: 13px;
-  color: rgb(101, 115, 137);
+  color: var(--palette-light-muted);
 }
 .op-history .filters input {
   width: 100%;
   min-width: 0px;
-  border: 1px solid rgb(220, 227, 238);
+  border: 1px solid var(--palette-light-line);
   padding: 10px 12px;
   border-radius: 6px;
   font-size: 13px;
-  color: rgb(67, 82, 106);
-  background: rgb(250, 251, 254);
+  color: var(--palette-light-muted);
+  background: var(--palette-light-canvas);
 }
 .op-eyebrow {
   display: block;

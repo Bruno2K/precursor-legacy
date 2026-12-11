@@ -157,7 +157,7 @@ function importPage() {
       opts.complete({
         errors: [],
         data: [
-          ['telefone', 'nome', 'codigodoador', 'banco'],
+          ['telefone', 'nome', 'codigocliente', 'banco'],
           ['11999999999', 'Exemplo', '', ''],
         ],
       });
@@ -182,7 +182,7 @@ test('CSV aceita BOM e espaços, rejeita linhas com instruções úteis', () => 
     () =>
       p.win.LMContactImport.parseRows(
         [
-          ['telefone', 'nome', 'codigodoador', 'banco'],
+          ['telefone', 'nome', 'codigocliente', 'banco'],
           ['123', 'Exemplo', '', ''],
         ],
         'teste.csv',

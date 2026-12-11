@@ -330,7 +330,7 @@
 }
 .lm-supervisor .lm-role-options input {
   margin: 0;
-  accent-color: #315a9c;
+  accent-color: var(--retorna-action);
 }
 .lm-supervisor .sup-template-preview img {
   display: block;

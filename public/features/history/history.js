@@ -228,7 +228,7 @@
         const node = window.LMRecords.details([
           ['Nome', item.nome],
           ['Celular', item.mobile],
-          ['Código do doador', item.codigoDoador],
+          ['Código do cliente', item.codigoDoador],
           ['Protocolo', item.protocolo],
           ['Data do encerramento', item.data],
           ['Hora do encerramento', item.hora],

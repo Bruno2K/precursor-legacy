@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const socket = window.LMTransport.getSocket();
-  const expected = ['telefone', 'nome', 'codigodoador', 'banco'];
+  const expected = ['telefone', 'nome', 'codigocliente', 'banco'];
   function parseRows(data, filename, template) {
     const header = (data[0] || []).map((value) =>
       String(value)
@@ -9,9 +9,11 @@
         .trim()
         .toLowerCase(),
     );
+    // Accept the previous CSV header as an alias for the current template.
+    if (header[2] === 'codigodoador') header[2] = 'codigocliente';
     if (header.length !== 4 || header.some((value, index) => value !== expected[index]))
       throw new Error(
-        'Cabeçalho inválido. Use as colunas telefone, nome, codigodoador, banco, nesta ordem.',
+        'Cabeçalho inválido. Use as colunas telefone, nome, codigocliente, banco, nesta ordem.',
       );
     if (filename.length > 50) throw new Error('Renomeie o arquivo para no máximo 50 caracteres.');
     const commandId = Array.from(window.crypto.getRandomValues(new Uint32Array(4)), (value) =>
@@ -30,7 +32,7 @@
       if (!name || name.length > 200)
         throw new Error(`Linha ${line}: informe nome com até 200 caracteres.`);
       if (donor.length > 50 || bank.length > 50)
-        throw new Error(`Linha ${line}: código do doador e banco aceitam até 50 caracteres.`);
+        throw new Error(`Linha ${line}: código do cliente e banco aceitam até 50 caracteres.`);
       rows.push({
         commandId,
         telefone: phone,

@@ -27,7 +27,7 @@ Os fluxos de abertura são diferentes. Na Ótima, uma abordagem ativa exige mode
 | 9     | Desvincular pelo celular e pela interface             | Sem reconexão indevida; novo vínculo exige QR                           |
 | 10    | Conferir tela em celular e temas claro/escuro         | Sem corte horizontal, botões operáveis e QR legível                     |
 
-Registrar horário, revisão do código, resultado de cada passo e falhas sem anexar sessões, tokens ou dados de doadores ao GitHub. Se surgir envio incerto, não repetir: conferir o telefone e a outbox primeiro. Em falha, desligar envios; preservar banco/volume e usar o rollback documentado.
+Registrar horário, revisão do código, resultado de cada passo e falhas sem anexar sessões, tokens ou dados de clientes ao GitHub. Se surgir envio incerto, não repetir: conferir o telefone e a outbox primeiro. Em falha, desligar envios; preservar banco/volume e usar o rollback documentado.
 
 ## Antes de anunciar compra com ativação automática
 

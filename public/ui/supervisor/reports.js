@@ -213,7 +213,7 @@
         window.LMRecords.details([
           ['Nome', item.nome],
           ['Celular', item.mobile],
-          ['Código do doador', item.codigoDoador],
+          ['Código do cliente', item.codigoDoador],
           ['Protocolo', item.protocolo],
           ['Atendente', item.atendente],
           ['Situação', item.situation],

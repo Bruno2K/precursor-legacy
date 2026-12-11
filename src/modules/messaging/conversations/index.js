@@ -210,7 +210,7 @@ async function editContact(db, user, payload) {
   const phone = mobile(payload.mobile),
     name = text(payload.name, 100).trim(),
     donor = text(payload.codigoDoador, 50).trim();
-  if (!name || !donor) throw fail('VALIDATION', 'Informe nome e código do doador.');
+  if (!name || !donor) throw fail('VALIDATION', 'Informe nome e código do cliente.');
   return transaction(db, async (conn) => {
     const [row] = await query(
       conn,

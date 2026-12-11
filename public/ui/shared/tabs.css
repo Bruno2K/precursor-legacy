@@ -16,10 +16,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--lm-muted);
-  font:
-    500 12px/1.4 'Segoe UI',
-    Arial,
-    sans-serif;
+  font: 500 12px/1.4 var(--retorna-font);
   cursor: pointer;
 }
 .lm-supervisor .lm-tabs > [aria-selected='true'] {

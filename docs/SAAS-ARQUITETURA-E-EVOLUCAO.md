@@ -2,7 +2,7 @@
 
 ## Contexto confirmado
 
-O chat “Pesquisa de mercado SaaS modular” descreve módulos independentes que se integram: comunicação, vendas, estoque, pagamentos, marketing e operação. Mensageria é o primeiro módulo, não o núcleo de todos os outros. Clientes, identidade, permissões e integrações são capacidades compartilhadas. A interface atual utiliza a marca Emprelo. A evolução para múltiplas organizações e marcas configuráveis ainda depende de implementação e validação.
+O chat “Pesquisa de mercado SaaS modular” descreve módulos independentes que se integram: comunicação, vendas, estoque, pagamentos, marketing e operação. Mensageria é o primeiro módulo, não o núcleo de todos os outros. Clientes, identidade, permissões e integrações são capacidades compartilhadas. A interface atual utiliza a marca Retorna. A evolução para múltiplas organizações e marcas configuráveis ainda depende de implementação e validação.
 
 ## Decisão atual
 

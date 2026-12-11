@@ -157,7 +157,7 @@ function createRuntime({
       worker.start();
     }
     global.console.info(
-      'Emprelo: serviço iniciado. Envios ' +
+      'Retorna: serviço iniciado. Envios ' +
         (process.env.ENABLE_PROVIDER_SENDS === 'true' ? 'habilitados' : 'desabilitados'),
     );
   }

@@ -12,7 +12,7 @@
   border: 0px !important;
 }
 .lm-supervisor table.table th {
-  background: rgb(247, 249, 252) !important;
+  background: var(--palette-light-canvas) !important;
   color: rgb(107, 125, 146) !important;
   font-size: 12px !important;
   font-weight: 600;
@@ -40,7 +40,7 @@
   border-bottom: 0px !important;
 }
 .lm-supervisor table.table tbody tr:hover td {
-  background: rgb(247, 249, 252) !important;
+  background: var(--palette-light-canvas) !important;
 }
 .lm-supervisor .label {
   border-radius: 5px;
@@ -60,7 +60,7 @@
 .sup-tabs {
   display: flex;
   gap: 24px;
-  border-bottom: 1px solid rgb(220, 227, 237);
+  border-bottom: 1px solid var(--palette-light-line);
   margin-bottom: 20px;
 }
 .sup-tabs button {
@@ -75,7 +75,7 @@
   cursor: pointer;
 }
 .sup-tabs button[aria-selected='true'] {
-  color: rgb(49, 90, 156);
+  color: var(--retorna-action);
   font-weight: 650;
-  border-bottom-color: rgb(49, 90, 156);
+  border-bottom-color: var(--retorna-action);
 }

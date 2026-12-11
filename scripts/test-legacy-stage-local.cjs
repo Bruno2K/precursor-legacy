@@ -51,7 +51,7 @@ const connection = mysql.createConnection({
     directory,
     source: createSource(connection, { batchSize: 1 }),
     context: {
-      organizationId: 'lar-de-maria-local',
+      organizationId: 'clinica-teste-local',
       sourceId: 'integration-fixtures',
       timeZone: '+00:00',
     },
