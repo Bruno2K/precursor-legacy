@@ -4,12 +4,7 @@
     if (!document.body.classList.contains('lm-supervisor')) return;
     const page = document.body.dataset.supervisorPage;
     const eyebrow = document.querySelector('.lm-eyebrow');
-    if (eyebrow)
-      eyebrow.textContent = ['dashboard', 'atendein'].includes(page)
-        ? 'Operação'
-        : page.startsWith('report')
-          ? 'Inteligência de atendimento'
-          : 'Administração';
+    if (eyebrow) eyebrow.textContent = window.LMSidebar?.activeSection() || 'Gestão';
     const subtitles = {
       dashboard: 'Uma visão do trabalho em andamento, da fila e da disponibilidade da equipe.',
       report1:

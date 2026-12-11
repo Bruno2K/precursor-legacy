@@ -416,6 +416,13 @@
   display: none;
 }
 
+.op-access-note {
+  margin: 6px 16px;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--retorna-action);
+  color: var(--lm-muted);
+}
+
 .chat-section,
 .chat-group,
 .chat-body {
@@ -992,6 +999,13 @@
 }
 .op-history .lm-environment {
   margin-bottom: 20px;
+}
+
+.op-history-windows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 10px;
 }
 
 @media (max-width: 1200px) {

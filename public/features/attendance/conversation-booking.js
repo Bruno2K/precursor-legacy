@@ -201,8 +201,10 @@
           ? ' · Representante verificado'
           : ' · Próprio paciente'),
     ]);
+    const counts = new Map();
+    for (const [, label] of choices) counts.set(label, (counts.get(label) || 0) + 1);
     for (const item of choices)
-      if (choices.filter(([, label]) => label === item[1]).length > 1)
+      if (counts.get(item[1]) > 1)
         item[1] += ' · ' + current.patients.get(item[0]).patientId.slice(-6);
     select(patient, choices, current.contextId || patient.value, 'Selecione o paciente');
     if (choices.length > 1 && !current.contextId) patient.value = '';

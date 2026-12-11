@@ -380,3 +380,9 @@
     display: none;
   }
 }
+
+@media (max-width: 767px) {
+  .lm-supervisor .lm-topbar .lm-sidebar-mobile {
+    position: static;
+  }
+}

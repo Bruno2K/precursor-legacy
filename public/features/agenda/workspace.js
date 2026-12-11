@@ -311,6 +311,7 @@
       return availability;
     }
 
+    const canReserve = linked ? linkChecked : task === 'standalone';
     const choices = element('div');
     const review = element('section', '', { hidden: true });
     availability.append(choices, review);
@@ -318,12 +319,14 @@
       heading,
       element(
         'p',
-        linkChecked
+        canReserve
           ? data.offers.length +
               ' opções de início para ' +
               selectedService.displayName +
               '. Escolha um horário para revisar a reserva.'
-          : 'Abra um vínculo vigente na conversa para reservar neste contexto.',
+          : linked
+            ? 'Confira um vínculo vigente na conversa para reservar.'
+            : data.offers.length + ' opções abertas para ' + selectedService.displayName + '.',
       ),
     );
     const timeOptions = {
@@ -347,7 +350,7 @@
       for (const offer of offers) {
         const time = format.format(offer.startMs) + ' – ' + format.format(offer.endMs);
         const row = element('li');
-        if (linkChecked)
+        if (canReserve)
           row.append(button(time, (event) => reviewOffer(offer, event.currentTarget)));
         else row.textContent = time;
         list.append(row);
@@ -758,7 +761,6 @@
       'Nenhum serviço',
     );
     const availability = availabilityFor(data, label);
-    availability.id = 'agenda-availability';
     const managed = group(
       'Gerenciar reservas',
       data.manageableBookings,
@@ -1332,12 +1334,18 @@
 
   function showTask(next, focus = false) {
     task = next;
-    const dailyTask = ['calendar', 'managed-day', 'configuration'].includes(task);
+    const dailyTask = ['calendar', 'managed-day', 'standalone', 'configuration'].includes(task);
     day.hidden = task === 'configuration';
     calendar.hidden = !dailyTask || !catalog?.professionals.length;
     for (const id of ['availability', 'occupied', 'exceptions', 'managed-day']) {
       const panel = byId(id);
-      if (panel) panel.hidden = id === 'managed-day' ? task !== id : task !== 'calendar';
+      if (panel)
+        panel.hidden =
+          id === 'managed-day'
+            ? task !== id
+            : id === 'availability'
+              ? !['calendar', 'standalone'].includes(task)
+              : task !== 'calendar';
     }
     for (const [id, panel] of [
       ['recovery', byId('recovery')],
@@ -1349,15 +1357,17 @@
     configuration.hidden = task !== 'configuration' || !configuration.childElementCount;
     setup.hidden =
       !catalog?.canConfigure || (task !== 'configuration' && !!catalog.professionals.length);
-    byId('booking-receipt').hidden = !receiptBooking || !['calendar', 'managed-day'].includes(task);
+    byId('booking-receipt').hidden =
+      !receiptBooking || !['calendar', 'managed-day', 'standalone'].includes(task);
     for (const control of taskLinks.querySelectorAll('[data-agenda-jump]')) {
       const key = control.dataset.agendaJump;
       control.setAttribute('aria-pressed', String(key === task));
       if (key === 'configuration') control.hidden = !catalog?.canConfigure;
       if (key === 'managed-day') control.hidden = !catalog?.professionals.length;
+      if (key === 'standalone') control.hidden = linked || !catalog?.professionals.length;
     }
     if (focus) {
-      const target = byId(task);
+      const target = byId(task === 'standalone' ? 'availability' : task);
       const heading = target?.querySelector('summary, h3, h2');
       if (heading) {
         if (heading.tagName !== 'SUMMARY') heading.tabIndex = -1;
@@ -1366,7 +1376,15 @@
     }
   }
   for (const control of taskLinks.querySelectorAll('[data-agenda-jump]'))
-    control.addEventListener('click', () => showTask(control.dataset.agendaJump, true));
+    control.addEventListener('click', () => {
+      const next = control.dataset.agendaJump;
+      const currentAvailability = byId('availability');
+      if (daily && currentAvailability && (next === 'standalone' || task === 'standalone')) {
+        task = next;
+        currentAvailability.replaceWith(availabilityFor(daily, formatRange(daily.timeZone)));
+      }
+      showTask(next, true);
+    });
   for (const [name, offset] of [
     ['previous', -1],
     ['today', 0],

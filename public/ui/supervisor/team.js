@@ -30,6 +30,7 @@
       button.type = 'button';
       button.disabled = !online;
       button.className = 'sup-team-action';
+      if (['edit', 'password', 'deactivate'].includes(handler)) button.dataset.managerOnly = '';
       if (label === 'Excluir') button.dataset.destructive = '';
       button.setAttribute('aria-label', label + ': ' + name);
       button.addEventListener('click', () => actions[handler]?.(index));

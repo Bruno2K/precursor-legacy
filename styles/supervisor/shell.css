@@ -168,3 +168,7 @@
 .sup-live[data-connected='true'] .sup-live-dot {
   background: rgb(67, 129, 109);
 }
+
+.lm-supervisor[data-lm-profile='2'] [data-manager-only] {
+  display: none !important;
+}

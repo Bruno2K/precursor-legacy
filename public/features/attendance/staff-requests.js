@@ -121,6 +121,7 @@
       dock = settings.host || null;
       (dock || document.body).append(dialog);
       close.hidden = !!dock;
+      title.textContent = dock ? 'Pendências da recepção' : 'Solicitações da recepção';
       if (dock) dialog.show();
       else dialog.showModal();
     }
@@ -364,7 +365,7 @@
     content.append(button('Atualizar pendências', () => openReview(), state));
     run(state, null, async () => {
       const data = await api(state, path);
-      const queue = section('Pendências da recepção');
+      const queue = section(dock ? 'Solicitações a revisar' : 'Pendências da recepção');
       await repeatedPage(
         queue,
         state,

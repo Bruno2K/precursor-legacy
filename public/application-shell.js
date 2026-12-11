@@ -1,5 +1,30 @@
 (function () {
   'use strict';
+  function checkManagementAccess() {
+    if (typeof window.fetch !== 'function') return;
+    window
+      .fetch('/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+      .then(async (response) => {
+        if (response.status === 401) {
+          location.replace('/supervisor/');
+          return;
+        }
+        if (!response.ok) return;
+        const account = await response.json();
+        const profile = Number(account.perfil);
+        if (profile === 3) {
+          location.replace('/atendente/chat.html?aviso=gestao');
+          return;
+        }
+        if ([1, 2].includes(profile)) {
+          sessionStorage.setItem('perfil', profile);
+          document.body.dataset.lmProfile = String(profile);
+          const label = document.querySelector('.op-account-identity small');
+          if (label) label.textContent = profile === 1 ? 'Gestor' : 'Supervisor';
+        }
+      })
+      .catch(() => {});
+  }
   function initialize() {
     var main = document.querySelector('.px-content, .mainContent, .chat-section, main');
     if (main) {
@@ -48,8 +73,18 @@
       if (!input.labels?.length && !input.hasAttribute('aria-label'))
         input.setAttribute('aria-label', input.placeholder || input.name || input.id || 'Campo');
     });
-    if (document.body.classList.contains('lm-supervisor'))
+    if (document.body.classList.contains('lm-supervisor')) {
       window.LMSidebar?.mount(document.querySelector('[data-lm-sidebar]'), 'supervisor');
+      checkManagementAccess();
+    }
+    if (new URLSearchParams(location.search).get('aviso') === 'gestao') {
+      const note = document.createElement('p');
+      note.className = 'op-access-note';
+      note.setAttribute('role', 'status');
+      note.textContent =
+        'Seu perfil tem acesso à área de atendimento. A gestão exige outro perfil.';
+      document.querySelector('.op-inbox-heading')?.after(note);
+    }
     var subtitles = {
       'dashboard.html':
         'Acompanhe a fila, a distribuição dos atendimentos e a atividade da equipe.',

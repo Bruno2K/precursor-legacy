@@ -255,3 +255,10 @@
 .op-inbox-tabs[hidden] {
   display: none;
 }
+
+.op-access-note {
+  margin: 6px 16px;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--retorna-action);
+  color: var(--lm-muted);
+}
