@@ -84,3 +84,38 @@
 .lm-staff-requests form > * {
   min-width: 0;
 }
+
+.lm-staff-requests [role='status']:empty {
+  margin: 0;
+}
+
+.lm-staff-requests .lm-request-list {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.lm-staff-requests .lm-request-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding-block: 0.7rem;
+}
+
+.lm-staff-requests .lm-request-list > li + li {
+  border-top: 1px solid var(--lm-line, #cbd5e1);
+}
+
+.lm-staff-requests .lm-request-list p {
+  margin: 0;
+}
+
+@media (max-width: 520px) {
+  .lm-staff-requests .lm-request-list > li {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
