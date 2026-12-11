@@ -1,0 +1,7 @@
+# Política de lembretes da agenda Retorna
+
+A instalação nasce com o piloto pausado. A configuração prevê um lembrete por revisão da reserva, antecedência e uma janela diária no fuso da clínica. Alterações de configuração, autorização de contato e oposição exigem supervisão ou gerência. O registro de autorização fica no vínculo vigente e exige origem categorizada e revisão explícita. A oposição vale para o contato inteiro, inclusive quando o mesmo contato representa dois pacientes. Corrigir um vínculo exige uma nova decisão de autorização para o novo vínculo. Oposição e revogação são decisões administrativas e ficam registradas na auditoria com ator, entidade e horário.
+
+O texto discreto proposto pede contato com a recepção. Ele não inclui nome, procedimento, especialidade, horário ou dados clínicos. A autorização administrativa de envio é independente do vínculo de identidade, do estado da consulta e da aceitação da mensagem pelo provedor.
+
+O caminho desta entrega é simulado, com envios externos desabilitados. A homologação real depende da aprovação e teste do template pela clínica, da conta oficial e de um destinatário de teste autorizado. Também depende de uma jornada padrão testada no canal escolhido com transferência humana e pausa. A integração futura deve consumir eventos de entrada da inbox, preservar a conta de destino e classificar separadamente respostas correlacionadas ao lembrete e novos contatos para triagem. A jornada configurável fica na Sprint 2A. Os fluxos legados de automação e envio exigem isolamento antes de ativar o piloto real.
