@@ -9,7 +9,7 @@ O checkout usado é `/srv/apps/precursor-legacy`. O script usa o projeto
 O Compose lê os arquivos locais da VPS, incluindo o `.env`. Somente o
 serviço `app` é reconstruído e atualizado. O comando preserva
 volumes e redes existentes e não recria dependências nem altera o Caddy.
-O banco continua rodando. A recriação do app pode interromper requisições e a sessão do Baileys durante a inicialização.
+O banco continua rodando. A recriação do app pode interromper requisições e a sessão do Baileys durante a inicialização. Para a primeira publicação com 008 a 010, siga a [janela de corte da agenda](PREC-204-CORTE-DA-AGENDA.md) antes de permitir que a automação recrie o app.
 
 
 ## Preparar o acesso

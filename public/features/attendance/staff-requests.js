@@ -221,6 +221,12 @@
     });
   }
 
+  function bookingLink(state, contextId, requestId) {
+    const scope = new URLSearchParams({ sessionId: state.sessionId, contextId });
+    if (requestId) scope.set('requestId', requestId);
+    return node('a', 'Abrir agenda para reservar', { href: '/atendente/agenda.html#' + scope });
+  }
+
   async function examine(state, requestId, target, scroll = false) {
     target.replaceChildren();
     const request = await api(state, state.requests + '/' + requestId);
@@ -239,6 +245,11 @@
             const info = await api(state, state.contexts + '/' + request.contextId);
             if (info?.status === 'verified') {
               name.textContent = info.displayName + ' · ' + relationships[info.relationship];
+              if (
+                request.state === 'open' &&
+                ['first_appointment', 'follow_up'].includes(request.intent)
+              )
+                name.append(' ', bookingLink(state, info.contextId, request.id));
             } else {
               name.textContent = 'Vínculo indisponível para conferência.';
             }
@@ -422,6 +433,8 @@
     state.chosen = info;
     state.contextInfo.append(
       node('p', info.displayName + ' · ' + relationships[info.relationship]),
+      node('p', 'ID administrativo do paciente: ' + info.patientId),
+      bookingLink(state, info.contextId),
     );
     if (state.review) state.contextInfo.append(correctContext(state, info));
   }

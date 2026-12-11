@@ -1,0 +1,66 @@
+.lm-agenda {
+  min-width: 0;
+  overflow: auto;
+  padding: 1.25rem;
+}
+
+.lm-agenda :is(h2, h3, p) {
+  margin: 0 0 0.75rem;
+}
+
+.lm-agenda > section {
+  margin-block: 0.75rem;
+}
+
+.lm-agenda :is(details, #agenda-day > section) {
+  padding-block: 0.8rem;
+  border-top: 1px solid var(--lm-line);
+}
+
+.lm-agenda summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lm-agenda details form {
+  margin-top: 0.8rem;
+}
+
+.lm-agenda-fields {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 0.7rem;
+}
+
+.lm-agenda-fields label {
+  display: grid;
+  gap: 0.2rem;
+  max-width: 100%;
+}
+
+.lm-agenda-fields :is(input, select) {
+  max-width: 100%;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 5px;
+  border: 1px solid var(--lm-line);
+  background: var(--lm-surface);
+  color: var(--lm-ink);
+}
+
+.lm-agenda .agenda-offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.lm-agenda .agenda-offers li {
+  padding: 0.5rem;
+  border: 1px solid var(--lm-line);
+  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+}

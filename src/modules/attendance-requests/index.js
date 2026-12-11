@@ -293,4 +293,12 @@ async function reviewQueue(db, actor, after) {
   });
 }
 
-module.exports = { create, get, update, list, pendingClosed, reviewQueue };
+// The caller locks the active conversation before checking this request.
+async function lockLinkedRequest(conn, conversation, requestId, contextId) {
+  const row = await lockedRequest(conn, conversation, requestId);
+  if (row.context_id !== contextId)
+    throw fail('CONFLICT', 'A solicitação pertence a outro contexto.');
+  return { id: row.id, state: row.state, intent: row.intent };
+}
+
+module.exports = { create, get, update, list, pendingClosed, reviewQueue, lockLinkedRequest };
