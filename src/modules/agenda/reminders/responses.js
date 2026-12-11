@@ -48,6 +48,21 @@ async function targetFor(conn, value) {
   return { target: candidates[0] };
 }
 
+// Inbox routing only needs a classification. The simulator remains the sole automatic
+// reminder response writer and applies the full booking/authority checks separately.
+async function classifyInboxReference(conn, { clinic, reference, sender }) {
+  if (!validReference(reference) || !/^\d{8,15}$/.test(clinic)) return 'reply_reference';
+  const match = await targetFor(conn, { clinic, reference });
+  if (!match.target) return 'reply_reference';
+  const [link] = await query(
+    conn,
+    `SELECT c.mobile FROM app_patient_contact_links l
+    JOIN app_patient_contacts c ON c.id=l.contact_id WHERE l.id=? AND l.revoked_at IS NULL`,
+    [match.target.contact_link_id],
+  );
+  return link?.mobile === sender ? 'reminder_reply' : 'reply_reference';
+}
+
 async function applyCorrelation(conn, value, now, lockScope) {
   if (!value.authenticated) return { code: 'AUTHENTICITY_REQUIRED' };
   if (value.channel !== channel) return { code: 'CHANNEL_MISMATCH' };
@@ -154,4 +169,4 @@ function createResponseSimulator(db, { now = Date.now, lockScope }) {
   };
 }
 
-module.exports = { createResponseSimulator, recordTarget, confirm };
+module.exports = { createResponseSimulator, recordTarget, confirm, classifyInboxReference };

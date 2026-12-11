@@ -57,6 +57,13 @@ function normalizeBatch(body, kind, account, { trustedMedia = false } = {}) {
       type,
       body: content,
       date: item.date || null,
+      ...((item.reply_to != null || payload.reply_to != null) && {
+        replyTo:
+          [item.reply_to, payload.reply_to].find(
+            (reference) =>
+              typeof reference === 'string' && /^[A-Za-z0-9._:-]{1,512}$/.test(reference),
+          ) || true,
+      }),
     };
   });
 }
@@ -106,7 +113,7 @@ async function applyInbox(db) {
     async () => {
       const pending = await query(
         db,
-        "SELECT id FROM app_inbox WHERE state='pending' ORDER BY created_at,id LIMIT 100",
+        "SELECT id FROM app_inbox WHERE state='pending' ORDER BY arrival_seq LIMIT 100",
       );
       for (const entry of pending) {
         await transaction(db, async (conn) => {
@@ -169,21 +176,24 @@ async function applyInbox(db) {
     0,
   );
 }
-async function processIncoming(db, notify) {
+async function processIncoming(db, notify, { journey } = {}) {
   const availability = require('../availability').createAvailability({ enqueue });
   const baileys = process.env.MESSAGING_PROVIDER === 'baileys';
   const channelState = require('../../../integrations/channel-state');
   const identity = channelState.currentAccount();
-  if (baileys && !identity) return;
   return withLock(
     db,
     'lm:sentinel',
     async () => {
+      if (journey && (await journey.expire(db))) await notify({ queueChanged: true });
+      if (baileys && !identity) return;
       const rows = await query(
         db,
         "SELECT id FROM tab_waboxappin WHERE status=0 AND message_dir='i' AND contact_type='User'" +
           (baileys ? ' AND uid=?' : " AND (uid IS NULL OR uid NOT LIKE 'baileys:%')") +
-          ' ORDER BY dtin,id LIMIT 100',
+          (journey
+            ? ' ORDER BY dtin,(SELECT arrival_seq FROM app_inbox WHERE app_inbox.id=tab_waboxappin.id),id LIMIT 100'
+            : ' ORDER BY dtin,id LIMIT 100'),
         baileys ? [identity] : [],
       );
       const config = rows.length
@@ -290,16 +300,22 @@ async function processIncoming(db, notify) {
               channelState.currentNumber(),
             ],
           );
-          const absence = await availability.respond(conn, config, {
-            sessionid,
-            mobile: number,
-            name: msg.contact_name,
-          });
+          const guidance =
+            journey &&
+            (await journey.respond(conn, { msg, active, sessionid, created, config, number }));
+          const absence = guidance?.handled
+            ? null
+            : await availability.respond(conn, config, {
+                sessionid,
+                mobile: number,
+                name: msg.contact_name,
+              });
           if (absence?.newReply)
             await observeMessage(conn, sessionid, absence.id, 'automatic', !active);
           await query(conn, 'UPDATE tab_waboxappin SET status=1 WHERE id=?', [msg.id]);
           return {
             absence,
+            ...(guidance && { guidance }),
             active,
             created,
             id: msg.id,
@@ -346,6 +362,22 @@ async function enqueuePayload(db, endpoint, payload, clientId) {
   const [row] = await query(db, 'SELECT id,payload_hash FROM app_outbox WHERE client_key=?', [key]);
   if (row.payload_hash !== hash) throw fail('CONFLICT', 'Identificador de mensagem já utilizado');
   return { status: 200, queued: true, body: JSON.stringify([{ message_id: row.id }]) };
+}
+async function enqueueJourneyReply(conn, { key, text, mode }) {
+  const state =
+    mode === 'simulated' &&
+    process.env.LOCAL_TEST_MODE === 'true' &&
+    process.env.ENABLE_PROVIDER_SENDS === 'false'
+      ? 'simulated'
+      : 'blocked';
+  const result = await enqueuePayload(conn, 'INBOX_JOURNEY', { text }, key);
+  const id = JSON.parse(result.body)[0].message_id;
+  await query(
+    conn,
+    "UPDATE app_outbox SET state=?,finished_at=UTC_TIMESTAMP(3) WHERE id=? AND state='pending'",
+    [state, id],
+  );
+  return state;
 }
 const reminderEndpoint = 'AGENDA_REMINDER';
 function enqueueAgendaReminder(db, bookingId, revision) {
@@ -439,7 +471,7 @@ async function deliverOutbox(
       // Reconcile logs inserted after provider acceptance and receipts that arrived first.
       await query(
         db,
-        "UPDATE tab_logs l JOIN app_outbox o ON l.serialized=o.id SET l.serialized=o.provider_id WHERE o.state='accepted' AND o.provider_id IS NOT NULL AND o.endpoint<>?",
+        "UPDATE tab_logs l JOIN app_outbox o ON l.serialized=o.id SET l.serialized=o.provider_id WHERE o.state='accepted' AND o.provider_id IS NOT NULL AND o.endpoint NOT IN (?, 'INBOX_JOURNEY')",
         [reminderEndpoint],
       );
       await query(
@@ -459,6 +491,7 @@ module.exports = {
   processIncoming,
   enqueue,
   enqueueAgendaReminder,
+  enqueueJourneyReply,
   reminderEndpoint,
   deliverOutbox,
 };

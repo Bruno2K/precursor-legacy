@@ -1,6 +1,8 @@
 -- One configuration per channel account in the clinic's database.
 ALTER TABLE app_inbox ADD COLUMN IF NOT EXISTS arrival_seq BIGINT UNSIGNED NOT NULL AUTO_INCREMENT UNIQUE;
 
+ALTER TABLE tab_filain ADD INDEX IF NOT EXISTS idx_queue_intake (sessionBotCcs);
+
 CREATE TABLE IF NOT EXISTS app_journey_channels (
   scope CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
   revision INT UNSIGNED NOT NULL DEFAULT 0,

@@ -1,5 +1,7 @@
 'use strict';
 module.exports = {
+  createJourneyEngine: require('./journeys/engine').createEngine,
+  journeyAdmin: require('./journeys/admin'),
   catalogValidation: require('./catalog/validation'),
   delivery: require('./delivery'),
   conversations: require('./conversations'),
