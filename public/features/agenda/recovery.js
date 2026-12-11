@@ -13,6 +13,7 @@
   let selectedSlot = fragment.get('releasedSlot');
   let releasedDate = fragment.get('releasedDate') || '';
   let operation;
+  let profileChoice = selectedContext;
   let data;
 
   const taskLabels = { no_show: 'Recuperação após falta', follow_up: 'Retorno administrativo' };
@@ -150,6 +151,7 @@
   async function run(action) {
     if (busy) return;
     busy = true;
+    const focus = document.activeElement;
     panel.setAttribute('aria-busy', 'true');
     filters.inert = true;
     content.inert = true;
@@ -164,6 +166,7 @@
       filters.inert = false;
       content.inert = false;
       busy = false;
+      if (document.activeElement === document.body && focus?.isConnected) focus.focus();
     }
   }
 
@@ -228,8 +231,11 @@
             : label + ' · vinculado em ' + when(new Date(context.linkedAt).getTime()),
         ];
       }),
-      selectedContext,
+      profileChoice,
     );
+    selected.addEventListener('change', () => {
+      profileChoice = selected.value;
+    });
     const profile = el('div');
     profile.dataset.profile = '';
     item.append(

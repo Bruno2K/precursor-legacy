@@ -26,7 +26,7 @@
       }
     : null;
   let linkChecked = !linked;
-  let requestIntent;
+  let requestIntent, patientName;
   let attempt, receiptBooking;
   let catalog,
     daily,
@@ -177,7 +177,7 @@
     options(professional, catalog.professionals, prior, 'Nenhum profissional');
     date.value ||= catalog.date;
     calendar.hidden = !catalog.professionals.length;
-    for (const name of ['calendar', 'managed-day'])
+    for (const name of ['availability', 'managed-day'])
       document.querySelector('[data-agenda-jump="' + name + '"]').hidden = calendar.hidden;
     renderSetup();
     if (!calendar.hidden) {
@@ -221,6 +221,7 @@
   async function checkLinkedScope() {
     linkChecked = false;
     requestIntent = null;
+    patientName = null;
     const patient = byId('linked-patient');
     patient.textContent =
       'Vínculo indisponível para reserva. Volte ao atendimento e confira o paciente.';
@@ -241,6 +242,7 @@
         requestIntent = request.intent;
       }
       linkChecked = true;
+      patientName = context.displayName;
       patient.textContent =
         'Reserva para ' + context.displayName + ' · vínculo da conversa conferido';
       patient.hidden = false;
@@ -250,8 +252,11 @@
   }
 
   function availabilityFor(data, label) {
-    const availability = element('section', '', { className: 'lm-agenda-availability' });
-    const heading = element('h3', 'Horários disponíveis');
+    const availability = element('section', '', {
+      id: 'agenda-availability',
+      className: 'lm-agenda-availability',
+    });
+    const heading = element('h3', 'Horários disponíveis', { tabIndex: -1 });
     const selectedService = data.services.find(({ id }) => id === data.serviceId);
     const guidance = element('div');
     const serviceNotes = (target) => {
@@ -414,6 +419,7 @@
             label,
             serviceName: selectedService?.displayName,
             professionalName: data.professional.displayName,
+            patientName,
           };
           showBookingReceipt();
           byId('receipt-title').focus();
@@ -428,13 +434,8 @@
           [label(offer), data.professional.displayName, selectedService?.displayName].join(' · '),
         ),
         feedback,
-        button('Escolher outro horário', () => {
-          review.hidden = true;
-          choices.hidden = false;
-          selected.focus();
-        }),
       );
-      if (linked) review.append(bookingForm);
+      if (linked) review.append(element('p', 'Paciente: ' + patientName), bookingForm);
       else {
         const context = element('div', '', { className: 'lm-agenda-context' });
         context.append(
@@ -453,6 +454,13 @@
           bookingForm,
         );
       }
+      review.append(
+        button('Escolher outro horário', () => {
+          review.hidden = true;
+          choices.hidden = false;
+          selected.focus();
+        }),
+      );
       choices.hidden = true;
       review.hidden = false;
       heading.focus();
@@ -512,6 +520,7 @@
       booking.label(booking),
       booking.professionalName,
       booking.serviceName,
+      booking.patientName,
     ]
       .filter(Boolean)
       .join(' · ');

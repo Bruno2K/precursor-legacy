@@ -49,6 +49,9 @@
     if (busy) return;
     busy = true;
     status.textContent = '';
+    const focus = document.activeElement;
+    const controls = [...form.querySelectorAll('button'), ...results.querySelectorAll('button')];
+    for (const control of controls) control.disabled = true;
     results.setAttribute('aria-busy', 'true');
     try {
       await action();
@@ -56,6 +59,9 @@
       status.textContent = error.message;
     } finally {
       results.removeAttribute('aria-busy');
+      for (const control of controls) control.disabled = false;
+      if (document.activeElement === document.body && controls.includes(focus) && focus.isConnected)
+        focus.focus();
       busy = false;
     }
   }
