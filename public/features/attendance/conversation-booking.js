@@ -64,6 +64,8 @@
     const previous = state;
     state = null;
     previous.controller.abort();
+    for (const control of previous.disabledControls || []) control.disabled = false;
+    panel.removeAttribute('aria-busy');
     previous.trigger?.setAttribute('aria-expanded', 'false');
     panel.hidden = true;
     document.body.classList.remove('op-booking-open');
@@ -121,14 +123,14 @@
     return payload;
   }
 
-  async function act(operation) {
+  async function act(operation, committing = false) {
     const current = state;
     if (!current || current.busy) return;
     current.busy = true;
-    const controls = [...panel.querySelectorAll('button, input, select')].filter(
-      (control) => !control.disabled,
+    current.disabledControls = [...panel.querySelectorAll('button, input, select')].filter(
+      (control) => !control.disabled && (committing || control !== close),
     );
-    for (const control of controls) control.disabled = true;
+    for (const control of current.disabledControls) control.disabled = true;
     panel.setAttribute('aria-busy', 'true');
     try {
       await operation(current);
@@ -144,7 +146,8 @@
     } finally {
       if (state === current) {
         current.busy = false;
-        for (const control of controls) control.disabled = false;
+        for (const control of current.disabledControls) control.disabled = false;
+        current.disabledControls = [];
         panel.removeAttribute('aria-busy');
       }
     }
@@ -366,7 +369,7 @@
             node('p', summary(current, offer, serviceName, professionalName)),
             button(
               unchanged ? 'Confirmar remarcação' : 'Confirmar reserva',
-              () => act((active) => confirm(active, offer, serviceName, professionalName)),
+              () => act((active) => confirm(active, offer, serviceName, professionalName), true),
               true,
             ),
             button('Escolher outro horário', () => showResult('Horários disponíveis', choices)),
