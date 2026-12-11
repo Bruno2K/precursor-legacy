@@ -12,6 +12,17 @@
     configuration = byId('configuration');
   const weekdays = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
   const url = '/api/agenda';
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const linked = ['sessionId', 'contextId', 'requestId'].some((key) => fragment.has(key));
+  const scope = linked
+    ? {
+        sessionId: fragment.get('sessionId'),
+        contextId: fragment.get('contextId'),
+        requestId: fragment.get('requestId'),
+      }
+    : null;
+  let linkChecked = !linked;
+  let attempt;
   let catalog,
     daily,
     loadedProfessional,
@@ -144,6 +155,7 @@
 
   async function loadCatalog(notice = '', selected) {
     catalog = await api(url);
+    if (linked) await checkLinkedScope();
     const prior = selected ?? professional.value;
     options(professional, catalog.professionals, prior, 'Nenhum profissional');
     date.value ||= catalog.date;
@@ -183,6 +195,89 @@
       section.append(list);
     }
     return section;
+  }
+
+  async function checkLinkedScope() {
+    linkChecked = false;
+    if (!scope.sessionId || !scope.contextId) return;
+    const path = '/api/conversations/' + encodeURIComponent(scope.sessionId);
+    try {
+      const context = await api(path + '/patient-contexts/' + encodeURIComponent(scope.contextId));
+      if (context?.status !== 'verified') return;
+      if (scope.requestId) {
+        const request = await api(path + '/requests/' + encodeURIComponent(scope.requestId));
+        if (
+          request.state !== 'open' ||
+          request.contextId !== scope.contextId ||
+          !['first_appointment', 'follow_up'].includes(request.intent)
+        )
+          return;
+      }
+      linkChecked = true;
+    } catch (_) {
+      // Keep the agenda read-only for this link when it can no longer be verified.
+    }
+  }
+
+  function bookingForm(data, label) {
+    const body = element('section');
+    body.append(element('h3', 'Reservar horário'));
+    if (!linkChecked) {
+      body.append(
+        element('p', 'Abra um vínculo vigente na conversa para reservar neste contexto.'),
+      );
+      return body;
+    }
+    if (!data.offers.length) {
+      body.append(element('p', 'Consulte uma data e serviço com horários disponíveis.'));
+      return body;
+    }
+    const slot = element('select', '', { required: true });
+    slot.append(
+      element('option', 'Selecione uma oferta', { value: '' }),
+      ...data.offers.map((offer) => element('option', label(offer), { value: offer.startMs })),
+    );
+    const fields = [field('Horário ofertado', slot)];
+    const patient = element('input', '', { required: true, maxLength: 36, autocomplete: 'off' });
+    const confirmed = element('input', '', { required: true, type: 'checkbox' });
+    if (linked) body.append(element('p', 'Reserva vinculada à conversa selecionada.'));
+    else {
+      fields.push(
+        field('ID administrativo do paciente', patient),
+        field('Conferi a identidade do paciente', confirmed),
+      );
+    }
+    body.append(
+      form(fields, 'Confirmar reserva', async () => {
+        const offer = data.offers.find(({ startMs }) => startMs === Number(slot.value));
+        if (!offer) throw Error('Selecione um horário ofertado.');
+        const input = {
+          ...(linked
+            ? scope
+            : {
+                patientId: patient.value.trim().toLowerCase(),
+                confirmedPatient: confirmed.checked,
+              }),
+          professionalId: data.professional.id,
+          serviceId: data.serviceId,
+          durationMinutes: offer.durationMinutes,
+          startMs: offer.startMs,
+        };
+        const decision = JSON.stringify(input);
+        if (attempt?.decision !== decision)
+          attempt = { decision, operationId: crypto.randomUUID() };
+        const booking = await api(url + '/bookings', {
+          ...input,
+          operationId: attempt.operationId,
+        });
+        attempt = null;
+        const receipt = byId('booking-receipt');
+        receipt.textContent = 'Reserva confirmada · ' + booking.id + ' · ' + label(booking);
+        receipt.hidden = false;
+        await loadDay('Reserva registrada.');
+      }),
+    );
+    return body;
   }
 
   function revision() {
@@ -227,6 +322,9 @@
           );
         return item;
       }),
+      group('Horários reservados', data.bookings, 'Sem reservas nesta data.', (booking) =>
+        element('li', label(booking) + (booking.outsideHours ? ' · fora do expediente' : '')),
+      ),
       group(
         'Horários disponíveis',
         data.offers,
@@ -236,6 +334,7 @@
         (item) => element('li', label(item)),
         'agenda-offers',
       ),
+      bookingForm(data, label),
     );
     if (data.warnings.length)
       day.prepend(
@@ -308,7 +407,7 @@
         endMinute: minute(item.querySelector('[name="to"]').value),
       }));
       const result = await api(settingsPath() + '/hours', { revision: revision(), hours }, 'PUT');
-      await loadDay('Expediente atualizado.', result.conflicts);
+      await loadDay('Expediente atualizado.', result);
     });
     pane.append(editor);
   }
@@ -394,7 +493,7 @@
       item.open = expanded.has(item.dataset.section);
   }
 
-  async function loadDay(notice = '', conflicts = []) {
+  async function loadDay(notice = '', { conflicts = [], bookingConflicts = [] } = {}) {
     const turn = ++loading;
     const selected = professional.value;
     const expanded = new Set(
@@ -414,6 +513,14 @@
       day.prepend(
         group('Bloqueios afetados pela mudança de expediente', conflicts, '', (item) =>
           element('li', format(item) + ' · bloqueio mantido'),
+        ),
+      );
+    }
+    if (bookingConflicts.length) {
+      const format = formatRange(data.timeZone);
+      day.prepend(
+        group('Reservas afetadas pela mudança de expediente', bookingConflicts, '', (item) =>
+          element('li', format(item) + ' · reserva mantida'),
         ),
       );
     }

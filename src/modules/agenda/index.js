@@ -11,19 +11,20 @@ const {
   conflictsFor,
 } = require('./availability');
 
-function authorize(actor, write = false) {
-  if (!actor?.id || ![1, 2, 3].includes(Number(actor.perfil)) || (write && !isSupervisor(actor)))
-    throw fail('FORBIDDEN');
-}
-
-function id(value) {
-  if (
-    typeof value !== 'string' ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value)
-  )
-    throw fail('VALIDATION', 'Identificador inválido.');
-  return value;
-}
+const {
+  authorize,
+  id,
+  audit,
+  settings,
+  requireTimeZone,
+  professionalView,
+  lockProfessional,
+  weeklyHours,
+  readServices,
+  activeBlocks,
+  activeBookings,
+} = require('./repository');
+const { createBooking } = require('./bookings');
 
 function name(value) {
   const displayName = text(value, 100).trim();
@@ -35,78 +36,6 @@ function expectedRevision(professional, value) {
   if (!Number.isSafeInteger(value) || value < 1) throw fail('VALIDATION', 'Revisão inválida.');
   if (professional.revision !== value)
     throw fail('CONFLICT', 'A agenda mudou. Atualize antes de prosseguir.');
-}
-
-function audit(conn, actor, action, resource) {
-  return query(conn, 'INSERT INTO app_audit (actor_id,action,resource_id) VALUES (?,?,?)', [
-    actor.id,
-    action,
-    resource,
-  ]);
-}
-
-async function settings(conn, lock = false) {
-  const [row] = await query(
-    conn,
-    'SELECT time_zone FROM app_agenda_settings WHERE id=1' + (lock ? ' FOR UPDATE' : ''),
-  );
-  // A missing settings row means the versioned schema has not been installed correctly.
-  if (!row) throw Error('Agenda settings row missing');
-  return row.time_zone;
-}
-
-async function requireTimeZone(conn, lock = false) {
-  const zone = await settings(conn, lock);
-  if (!zone) throw fail('CONFLICT', 'Configure o fuso da agenda para continuar.');
-  return zone;
-}
-
-function professionalView(row) {
-  return { id: row.id, displayName: row.display_name, revision: row.revision };
-}
-
-// Shared capacity guard. The caller holds a pool transaction until all interval writes are committed.
-async function lockProfessional(conn, professionalId) {
-  const [row] = await query(
-    conn,
-    'SELECT id,display_name,revision FROM app_agenda_professionals WHERE id=? FOR UPDATE',
-    [id(professionalId)],
-  );
-  if (!row) throw fail('NOT_FOUND', 'Profissional indisponível.');
-  return professionalView(row);
-}
-
-async function weeklyHours(conn, professionalId) {
-  return query(
-    conn,
-    `SELECT weekday,start_minute AS startMinute,end_minute AS endMinute
-     FROM app_agenda_hours WHERE professional_id=? ORDER BY weekday,start_minute FOR UPDATE`,
-    [professionalId],
-  );
-}
-
-function readServices(conn, professionalId) {
-  return query(
-    conn,
-    `SELECT id,display_name AS displayName,duration_minutes AS durationMinutes
-     FROM app_agenda_services WHERE professional_id=? ORDER BY display_name,id FOR UPDATE`,
-    [professionalId],
-  );
-}
-
-async function activeBlocks(conn, professionalId, startMs, endMs) {
-  const rows = await query(
-    conn,
-    `SELECT id,start_ms,end_ms FROM app_agenda_blocks
-     WHERE professional_id=? AND released_at IS NULL AND end_ms>? AND start_ms<?
-     ORDER BY start_ms,id FOR UPDATE`,
-    [professionalId, startMs, endMs],
-  );
-  return rows.map((row) => ({
-    id: row.id,
-    startMs: Number(row.start_ms),
-    endMs: Number(row.end_ms),
-  }));
 }
 
 async function revise(conn, actor, professional, action, resource = professional.id) {
@@ -231,17 +160,19 @@ async function replaceHours(db, actor, professionalId, input) {
     const before = await weeklyHours(conn, professionalId);
     const now = Date.now();
     const blocks = await activeBlocks(conn, professionalId, now, Number.MAX_SAFE_INTEGER);
+    const bookings = await activeBookings(conn, professionalId, now, Number.MAX_SAFE_INTEGER);
     const affected = conflictsFor(
-      blocks.map((block) => ({
-        ...block,
-        startMs: Math.max(now, block.startMs),
+      [...blocks, ...bookings].map((interval) => ({
+        ...interval,
+        startMs: Math.max(now, interval.startMs),
       })),
       before,
       hours,
       zone,
     );
-    const affectedIds = new Set(affected.map((block) => block.id));
+    const affectedIds = new Set(affected.map((interval) => interval.id));
     const conflicts = blocks.filter((block) => affectedIds.has(block.id));
+    const bookingConflicts = bookings.filter((booking) => affectedIds.has(booking.id));
     await query(conn, 'DELETE FROM app_agenda_hours WHERE professional_id=?', [professionalId]);
     if (hours.length)
       await query(
@@ -257,7 +188,7 @@ async function replaceHours(db, actor, professionalId, input) {
         ],
       );
     const revision = await revise(conn, actor, professional, 'agenda.hours_revised');
-    return { hours, revision, conflicts };
+    return { hours, revision, conflicts, bookingConflicts };
   });
 }
 
@@ -273,6 +204,8 @@ async function createBlock(db, actor, professionalId, input) {
       throw fail('VALIDATION', 'O bloqueio deve ter fim posterior e duração de até 366 dias.');
     if ((await activeBlocks(conn, professionalId, startMs, endMs)).length)
       throw fail('CONFLICT', 'O período coincide com um bloqueio vigente.');
+    if ((await activeBookings(conn, professionalId, startMs, endMs)).length)
+      throw fail('CONFLICT', 'O período coincide com uma reserva existente.');
     const block = randomUUID();
     await query(
       conn,
@@ -315,29 +248,40 @@ async function day(db, actor, professionalId, input) {
       throw fail('NOT_FOUND', 'Serviço indisponível para este profissional.');
     const hours = await weeklyHours(conn, professionalId);
     const { bounds, windows, warnings } = clock.windowsFor(date, hours, timeZone);
-    const blocks =
-      bounds.startMs < bounds.endMs
-        ? await activeBlocks(conn, professionalId, bounds.startMs, bounds.endMs)
-        : [];
+    const hasDay = bounds.startMs < bounds.endMs;
+    const blocks = hasDay
+      ? await activeBlocks(conn, professionalId, bounds.startMs, bounds.endMs)
+      : [];
+    const bookings = hasDay
+      ? await activeBookings(conn, professionalId, bounds.startMs, bounds.endMs)
+      : [];
+    const outsideHours = (interval) =>
+      !intervalCovered(
+        {
+          startMs: Math.max(interval.startMs, bounds.startMs),
+          endMs: Math.min(interval.endMs, bounds.endMs),
+        },
+        windows,
+      );
     return {
       professional,
       date: date.toString(),
       timeZone,
       bounds,
       windows,
-      blocks: blocks.map((block) => ({
-        ...block,
-        outsideHours: !intervalCovered(
-          {
-            startMs: Math.max(block.startMs, bounds.startMs),
-            endMs: Math.min(block.endMs, bounds.endMs),
-          },
-          windows,
-        ),
+      blocks: blocks.map((block) => ({ ...block, outsideHours: outsideHours(block) })),
+      bookings: bookings.map(({ startMs, endMs }) => ({
+        startMs,
+        endMs,
+        outsideHours: outsideHours({ startMs, endMs }),
       })),
       services,
       serviceId: service?.id ?? null,
-      offers: service ? offersFor(windows, blocks, service.durationMinutes) : [],
+      offers: service
+        ? offersFor(windows, [...blocks, ...bookings], service.durationMinutes).filter(
+            (offer) => offer.startMs >= Date.now(),
+          )
+        : [],
       warnings,
     };
   });
@@ -352,6 +296,7 @@ module.exports = {
   saveService,
   replaceHours,
   createBlock,
+  createBooking,
   releaseBlock,
   day,
   lockProfessional,

@@ -27,6 +27,11 @@ function mount(app, { auth, db }) {
   };
   const path = '/api/agenda';
   const professional = path + '/professionals/:professionalId';
+  app.post(
+    path + '/bookings',
+    csrf,
+    handle((actor, req) => agenda.createBooking(db, actor, req.body)),
+  );
   app.get(
     path,
     handle((actor) => agenda.catalog(db, actor)),

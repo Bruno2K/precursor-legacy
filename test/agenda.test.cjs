@@ -138,9 +138,10 @@ test(
     });
     assert.deepEqual(await query(ddl, 'SHOW TABLES'), []);
     const databaseDir = path.resolve(__dirname, '../database');
-    const through008 = runner
+    const through009 = runner
       .loadMigrations(path.join(databaseDir, 'migrations'))
-      .filter(({ filename }) => filename <= '008_native_agenda.sql');
+      .filter(({ filename }) => filename <= '009_native_reservations.sql');
+    const through008 = through009.slice(0, -1);
     const prior = through008.slice(0, -1);
     await query(ddl, readFileSync(path.join(databaseDir, 'schema.sql'), 'utf8'));
     await runner.migrate(ddl, prior);
@@ -150,6 +151,7 @@ test(
     assert.deepEqual(history.slice(0, -1), before);
     assert.equal(history.at(-1).checksum, through008.at(-1).checksum);
     assert.deepEqual(await runner.migrate(ddl, through008), []);
+    assert.deepEqual(await runner.migrate(ddl, through009), ['009_native_reservations.sql']);
 
     async function account(role) {
       const id = randomUUID();
@@ -389,6 +391,6 @@ test(
       [supervisor.id],
     );
     assert.doesNotMatch(JSON.stringify(todayView), /patientId|contactId|requestId|sessionId/);
-    assert.deepEqual(await query(db, 'SHOW TABLES LIKE ?', ['app_agenda_bookings']), []);
+    assert.deepEqual(await query(db, 'SELECT id FROM app_agenda_bookings'), []);
   },
 );

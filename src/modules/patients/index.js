@@ -298,5 +298,6 @@ module.exports = {
   retireContext,
   lockActiveConversation,
   lockVerifiedContext,
+  lockPatient,
   listContexts,
 };
