@@ -163,7 +163,6 @@
     date.value ||= catalog.date;
     calendar.hidden = !catalog.professionals.length;
     renderSetup();
-    await loadPilot();
     if (!calendar.hidden) {
       if (prior !== professional.value) service.value = '';
       await loadDay(notice);
@@ -173,6 +172,7 @@
         (catalog.timeZone
           ? 'Nenhum profissional cadastrado.'
           : 'Agenda aguardando configuração do fuso.');
+    if (calendar.hidden && notice) await loadPilot();
   }
 
   function formatRange(zone) {
@@ -224,8 +224,7 @@
   }
 
   function bookingForm(data, label) {
-    const body = element('section');
-    body.append(element('h3', 'Reservar horário'));
+    const body = element('div');
     if (!linkChecked) {
       body.append(
         element('p', 'Abra um vínculo vigente na conversa para reservar neste contexto.'),
@@ -233,15 +232,14 @@
       return body;
     }
     if (!data.offers.length) {
-      body.append(element('p', 'Consulte uma data e serviço com horários disponíveis.'));
       return body;
     }
     const slot = element('select', '', { required: true });
     slot.append(
-      element('option', 'Selecione uma oferta', { value: '' }),
+      element('option', 'Selecione um horário disponível', { value: '' }),
       ...data.offers.map((offer) => element('option', label(offer), { value: offer.startMs })),
     );
-    const fields = [field('Horário ofertado', slot)];
+    const fields = [field('Horário disponível', slot)];
     const patient = element('input', '', { required: true, maxLength: 36, autocomplete: 'off' });
     const confirmed = element('input', '', { required: true, type: 'checkbox' });
     if (linked) body.append(element('p', 'Reserva vinculada à conversa selecionada.'));
@@ -254,7 +252,7 @@
     body.append(
       form(fields, 'Confirmar reserva', async () => {
         const offer = data.offers.find(({ startMs }) => startMs === Number(slot.value));
-        if (!offer) throw Error('Selecione um horário ofertado.');
+        if (!offer) throw Error('Selecione um horário disponível.');
         const input = {
           ...(linked
             ? scope
@@ -276,7 +274,7 @@
         });
         attempt = null;
         showBookingReceipt(booking, label);
-        await loadDay('Reserva consultada.');
+        await loadDay('Reserva registrada.');
       }),
     );
     return body;
@@ -511,11 +509,17 @@
       data.serviceId,
       'Nenhum serviço',
     );
-    day.replaceChildren(
-      element(
-        'p',
-        data.date.split('-').reverse().join('/') + ' · Fuso da clínica: ' + data.timeZone,
-      ),
+    const availability = group(
+      'Horários disponíveis',
+      data.offers,
+      data.serviceId
+        ? 'Sem horário disponível para o serviço nesta data.'
+        : 'Não há serviço disponível para este profissional.',
+      (item) => element('li', label(item)),
+      'agenda-offers',
+    );
+    availability.append(bookingForm(data, label));
+    const schedule = [
       group('Expediente', data.windows, 'Sem expediente nesta data.', (item) =>
         element('li', label(item)),
       ),
@@ -538,25 +542,23 @@
           );
         return item;
       }),
+    ];
+    day.replaceChildren(
+      element(
+        'p',
+        data.date.split('-').reverse().join('/') + ' · Fuso da clínica: ' + data.timeZone,
+      ),
+      availability,
       group('Horários reservados', data.bookings, 'Sem reservas nesta data.', (booking) =>
         element('li', label(booking) + (booking.outsideHours ? ' · fora do expediente' : '')),
       ),
-      group(
-        'Horários disponíveis',
-        data.offers,
-        data.serviceId
-          ? 'Sem horário disponível para o serviço.'
-          : 'Cadastre um serviço para consultar horários.',
-        (item) => element('li', label(item)),
-        'agenda-offers',
-      ),
-      bookingForm(data, label),
       group(
         'Gerenciar reservas',
         data.manageableBookings,
         'Nenhuma reserva disponível para sua equipe nesta data.',
         (booking) => manageBooking(booking, data, label),
       ),
+      ...schedule,
     );
     if (data.warnings.length)
       day.prepend(
@@ -722,9 +724,11 @@
       Array.from(configuration.querySelectorAll('details[open]'), (item) => item.dataset.section),
     );
     configuration.hidden = true;
+    status.textContent = 'Carregando horários do dia…';
     const path = `${url}/professionals/${encodeURIComponent(selected)}`;
     const input = new URLSearchParams({ date: date.value });
     if (service.value && loadedProfessional === selected) input.set('serviceId', service.value);
+    day.replaceChildren();
     const data = await api(path + '/day?' + input);
     if (turn !== loading) return;
     daily = data;
@@ -795,6 +799,7 @@
   async function loadPilot(notice = '') {
     if (!pilot) return;
     const feedback = byId('pilot-status');
+    feedback.textContent = 'Carregando acompanhamento…';
     const content = byId('pilot-content');
     try {
       const data = await api(url + '/pilot');
@@ -821,14 +826,13 @@
           target.open = true;
           target.querySelector('summary')?.focus();
         });
-      content.replaceChildren(
+      const management = element('section');
+      management.append(
+        element('h3', 'Gestão dos lembretes'),
         element('p', data.paused ? 'Piloto pausado' : 'Piloto ativo para ensaio'),
-        button('Atualizar acompanhamento', () =>
-          update('Acompanhamento atualizado.', async () => {}),
-        ),
       );
       if (data.canConfigure && (!data.paused || data.canResume)) {
-        content.append(
+        management.append(
           button(data.paused ? 'Retomar ensaio' : 'Pausar lembretes', () =>
             update(data.paused ? 'Ensaio retomado.' : 'Lembretes pausados.', () =>
               api(url + '/pilot/policy', { ...data.policy, paused: !data.paused }, 'PUT'),
@@ -836,7 +840,10 @@
           ),
         );
       }
-      content.append(
+      content.replaceChildren(
+        button('Atualizar acompanhamento', () =>
+          update('Acompanhamento atualizado.', async () => {}),
+        ),
         group(
           'Próximos horários · 7 dias',
           data.bookings,
@@ -927,7 +934,7 @@
           'lm-agenda-bookings',
         ),
         group(
-          'Exceções para a recepção',
+          'Exceções que exigem ação',
           data.exceptions,
           'Nenhuma exceção pendente no seu escopo.',
           (row) => {
@@ -978,6 +985,7 @@
           },
           'lm-agenda-bookings',
         ),
+        management,
       );
     } catch (error) {
       content.replaceChildren(button('Tentar novamente', () => write(loadPilot)));
@@ -989,6 +997,11 @@
     write(loadDay);
   }
 
+  byId('pilot-link').addEventListener('click', (event) => {
+    event.preventDefault();
+    pilot.focus();
+    pilot.scrollIntoView({ block: 'start' });
+  });
   filters.addEventListener('submit', (event) => {
     event.preventDefault();
     refresh();
@@ -1001,5 +1014,8 @@
   window.LMHeader.mount(document.querySelector('.op-topbar'), { title: 'Agenda' });
   window.LMSidebar.mount(document.getElementById('sidebar'), 'operator');
   document.getElementById('buttonLogout').addEventListener('click', () => window.LMLogout());
-  write(loadCatalog);
+  write(loadCatalog).then(() => {
+    if (catalog) return loadPilot();
+    byId('pilot-status').textContent = 'Acompanhamento indisponível.';
+  });
 })();
