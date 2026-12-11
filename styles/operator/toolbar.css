@@ -69,3 +69,7 @@ html[data-theme='dark'] :is(.op-welcome p, .op-no-matches, .op-history-timezone)
 html[data-theme='dark'] .calls-list-group:empty::after {
   color: var(--palette-dark-muted);
 }
+
+.chat-header #op-requests .op-command-label {
+  display: inline;
+}

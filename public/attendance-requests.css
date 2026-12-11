@@ -119,3 +119,45 @@
     justify-items: start;
   }
 }
+
+.lm-staff-requests .lm-request-context:not(:empty) {
+  padding: 0.6rem 0.75rem;
+  border-inline-start: 3px solid var(--lm-primary, var(--retorna-action));
+  margin: 0.5rem 0;
+}
+.lm-staff-requests .lm-request-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.6rem;
+  margin-block: 0.65rem;
+}
+.lm-staff-requests .lm-request-row-actions {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+}
+.lm-staff-requests .lm-request-list > li[hidden] {
+  display: none;
+}
+.lm-staff-requests :is(button, .lm-request-booking) {
+  min-height: 2.25rem;
+}
+.lm-staff-requests .lm-request-booking {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.65rem;
+  border-radius: 0.35rem;
+  background: var(--retorna-action);
+  color: white;
+  text-decoration: underline;
+}
+.lm-staff-requests :is(button, input:not([type='checkbox']), select) {
+  border-color: var(--palette-light-control);
+}
+html[data-theme='dark'] .lm-staff-requests :is(button, input:not([type='checkbox']), select) {
+  border-color: var(--palette-dark-control);
+}
+.lm-staff-requests :focus-visible {
+  outline: 2px solid var(--retorna-focus);
+  outline-offset: 2px;
+}
