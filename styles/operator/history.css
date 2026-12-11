@@ -81,3 +81,10 @@
 .op-history .lm-environment {
   margin-bottom: 20px;
 }
+
+.op-history-windows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 10px;
+}

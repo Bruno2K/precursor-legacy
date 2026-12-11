@@ -1,15 +1,47 @@
 (function () {
   'use strict';
+  function checkManagementAccess() {
+    if (typeof window.fetch !== 'function') return;
+    window
+      .fetch('/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+      .then(async (response) => {
+        if (response.status === 401) {
+          location.replace('/supervisor/');
+          return;
+        }
+        if (!response.ok) return;
+        const account = await response.json();
+        const profile = Number(account.perfil);
+        if (profile === 3) {
+          location.replace('/atendente/chat.html?aviso=gestao');
+          return;
+        }
+        if ([1, 2].includes(profile)) {
+          sessionStorage.setItem('perfil', profile);
+          document.body.dataset.lmProfile = String(profile);
+          const label = document.querySelector('.op-account-identity small');
+          if (label) label.textContent = profile === 1 ? 'Gestor' : 'Supervisor';
+        }
+      })
+      .catch(() => {});
+  }
   function initialize() {
     var main = document.querySelector('.px-content, .mainContent, .chat-section, main');
     if (main) {
       main.id = main.id || 'main-content';
       main.setAttribute('tabindex', '-1');
+      if (main.matches('.px-content')) main.setAttribute('role', 'main');
     }
     var skip = document.createElement('a');
     skip.className = 'lm-skip';
     skip.href = '#' + (main ? main.id : 'main-content');
     skip.textContent = 'Ir para o conteúdo';
+    if (main)
+      skip.addEventListener('click', (event) => {
+        event.preventDefault();
+        main.focus();
+        main.scrollIntoView?.({ block: 'start' });
+      });
     document.body.prepend(skip);
     document.querySelectorAll('.modal').forEach(function (dialog, index) {
       const title = dialog.querySelector('.modal-title');
@@ -41,8 +73,18 @@
       if (!input.labels?.length && !input.hasAttribute('aria-label'))
         input.setAttribute('aria-label', input.placeholder || input.name || input.id || 'Campo');
     });
-    if (document.body.classList.contains('lm-supervisor'))
+    if (document.body.classList.contains('lm-supervisor')) {
       window.LMSidebar?.mount(document.querySelector('[data-lm-sidebar]'), 'supervisor');
+      checkManagementAccess();
+    }
+    if (new URLSearchParams(location.search).get('aviso') === 'gestao') {
+      const note = document.createElement('p');
+      note.className = 'op-access-note';
+      note.setAttribute('role', 'status');
+      note.textContent =
+        'Seu perfil tem acesso à área de atendimento. A gestão exige outro perfil.';
+      document.querySelector('.op-inbox-heading')?.after(note);
+    }
     var subtitles = {
       'dashboard.html':
         'Acompanhe a fila, a distribuição dos atendimentos e a atividade da equipe.',
@@ -59,7 +101,7 @@
     if (header) {
       var eyebrow = document.createElement('div');
       eyebrow.className = 'lm-eyebrow';
-      eyebrow.textContent = 'Gestão de atendimento';
+      eyebrow.textContent = window.LMSidebar?.activeSection() || 'Gestão';
       header.prepend(eyebrow);
       var subtitle = document.createElement('p');
       subtitle.className = 'lm-subtitle';

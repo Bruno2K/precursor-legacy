@@ -403,6 +403,23 @@ test('auditoria aponta a data final e limpar filtros preserva o recorte da expor
   dom.window.close();
 });
 
+test('resultado do relatório preserva o foco quando a pessoa abre o menu da conta', () => {
+  const { dom, doc, calls, handlers } = report();
+  setPeriod(doc);
+  doc.getElementById('sup-report-form').dispatchEvent(new dom.window.Event('submit'));
+  const control = doc.createElement('button');
+  control.textContent = 'Menu da conta';
+  doc.body.append(control);
+  control.focus();
+  handlers['bi-report1']({
+    requestId: calls.at(-1).payload.requestId,
+    count: 0,
+    reportadata: [],
+  });
+  assert.equal(doc.activeElement, control);
+  dom.window.close();
+});
+
 test('atalhos preenchem datas sem consultar e mantêm a auditoria separada do relatório', () => {
   const { dom, doc, calls } = report();
   const before = calls.length;

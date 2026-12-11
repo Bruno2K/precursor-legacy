@@ -230,3 +230,35 @@
   color: rgb(107, 139, 124);
   font-size: 14px;
 }
+
+.op-inbox-task {
+  display: grid;
+  gap: 6px;
+}
+.op-inbox-task button {
+  min-height: 44px;
+  border: 1px solid var(--lm-line);
+  border-radius: 8px;
+  background: var(--lm-surface);
+  color: var(--lm-ink);
+  font: 650 14px/1.4 var(--retorna-font);
+  cursor: pointer;
+}
+.op-inbox-task button[aria-pressed='true'] {
+  border-color: var(--retorna-action);
+}
+.op-inbox-task p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--lm-muted);
+}
+.op-inbox-tabs[hidden] {
+  display: none;
+}
+
+.op-access-note {
+  margin: 6px 16px;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--retorna-action);
+  color: var(--lm-muted);
+}

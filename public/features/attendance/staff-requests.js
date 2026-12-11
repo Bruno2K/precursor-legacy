@@ -32,7 +32,7 @@
   };
   const relationships = { self: 'Próprio paciente', representative: 'Representante verificado' };
   const pending = new Map();
-  let dialog, title, context, content, status, view, trigger;
+  let dialog, title, context, content, status, view, trigger, dock, close;
 
   function node(tag, label, attributes = {}) {
     const element = document.createElement(tag);
@@ -88,7 +88,7 @@
       tabindex: '-1',
       autofocus: '',
     });
-    const close = node('button', 'Fechar', { type: 'button' });
+    close = node('button', 'Fechar', { type: 'button' });
     close.addEventListener('click', () => dialog.close());
     const header = node('header');
     header.append(title, close);
@@ -117,7 +117,14 @@
     context.replaceChildren();
     content.replaceChildren();
     status.textContent = 'Carregando solicitações…';
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      dock = settings.host || null;
+      (dock || document.body).append(dialog);
+      close.hidden = !!dock;
+      title.textContent = dock ? 'Pendências da recepção' : 'Solicitações da recepção';
+      if (dock) dialog.show();
+      else dialog.showModal();
+    }
     title.focus();
     return view;
   }
@@ -351,14 +358,14 @@
     }
   }
 
-  function openReview(from, activeRequest) {
-    const state = begin({ trigger: from });
+  function openReview(from, activeRequest, host = dock) {
+    const state = begin({ trigger: from, host });
     const path = '/api/attendance-requests/review';
     state.contextLabels = new Map();
     content.append(button('Atualizar pendências', () => openReview(), state));
     run(state, null, async () => {
       const data = await api(state, path);
-      const queue = section('Pendências da recepção');
+      const queue = section(dock ? 'Solicitações a revisar' : 'Pendências da recepção');
       await repeatedPage(
         queue,
         state,
@@ -388,14 +395,23 @@
   }
 
   function bookingLink(state, contextId, requestId) {
+    if (state.onBooking) {
+      const openBooking = state.onBooking;
+      const control = node('button', 'Agendar na conversa', { type: 'button' });
+      control.addEventListener('click', () => {
+        dialog.addEventListener('close', () => openBooking({ contextId, requestId }), {
+          once: true,
+        });
+        dialog.close();
+      });
+      return control;
+    }
     const returnTo = location.pathname.startsWith('/supervisor/') ? 'supervision' : 'attendance';
     const scope = new URLSearchParams({ sessionId: state.sessionId, contextId, returnTo });
     if (requestId) scope.set('requestId', requestId);
-    return node('a', 'Reservar na Agenda (nova aba)', {
+    return node('a', 'Reservar na Agenda', {
       class: 'lm-request-booking',
       href: '/atendente/agenda.html#' + scope,
-      target: '_blank',
-      rel: 'opener',
     });
   }
 
@@ -737,6 +753,7 @@
       protocol: settings.protocol,
       requestId: settings.requestId,
       fromReview: settings.fromReview,
+      onBooking: settings.onBooking,
       trigger: settings.trigger,
     });
     const path = '/api/conversations/' + encodeURIComponent(state.sessionId);
@@ -838,5 +855,17 @@
     if (dialog?.open && view) invalidate();
   }
 
-  window.LMStaffRequests = Object.freeze({ open, openReview, revoke, suspend });
+  window.LMStaffRequests = Object.freeze({
+    open,
+    openReview,
+    revoke,
+    suspend,
+    closeReview() {
+      if (dock && dialog?.open) {
+        dock = null;
+        trigger = null;
+        dialog.close();
+      }
+    },
+  });
 })();

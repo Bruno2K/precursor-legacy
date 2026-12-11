@@ -82,7 +82,7 @@
       return socket;
     };
   }
-  root.LMLogout = async function () {
+  root.LMLogout = async function (loginPath) {
     try {
       await root.fetch('/auth/logout', { method: 'POST', credentials: 'same-origin' });
     } finally {
@@ -95,7 +95,7 @@
         /* Storage may be unavailable. */
       }
       root.sessionStorage.clear();
-      root.location.assign('index.html');
+      root.location.assign(typeof loginPath === 'string' ? loginPath : 'index.html');
     }
   };
 })(window);

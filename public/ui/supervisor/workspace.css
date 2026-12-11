@@ -550,6 +550,10 @@
   background: rgb(67, 129, 109);
 }
 
+.lm-supervisor[data-lm-profile='2'] [data-manager-only] {
+  display: none !important;
+}
+
 .sup-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -682,6 +686,37 @@
   font-size: 25px;
   color: var(--lm-ink);
   font-weight: 650;
+}
+
+.sup-task-panel {
+  margin-bottom: 16px;
+}
+.sup-task-panel h2 {
+  margin-top: 0;
+}
+.sup-task-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 10px;
+}
+.sup-task-links a {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--lm-line);
+  border-radius: 8px;
+  color: var(--retorna-link);
+}
+.sup-task-links a:hover {
+  background: var(--ui-hover);
+}
+.sup-task-links a span {
+  color: var(--lm-muted);
+}
+html[data-theme='dark'] .sup-task-links a {
+  color: var(--palette-dark-link);
 }
 
 .lm-supervisor .sup-table-scroll,

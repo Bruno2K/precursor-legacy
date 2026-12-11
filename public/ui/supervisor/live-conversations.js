@@ -11,7 +11,8 @@
     transferRecord,
     closeRecord,
     historySession;
-  let requestedSession = new URLSearchParams(location.hash.slice(1)).get('focusSession');
+  const route = new URLSearchParams(location.hash.slice(1));
+  let requestedSession = route.get('focusSession');
   const parse = (value) => (typeof value === 'string' ? JSON.parse(value) : value);
   const refresh = () => socket.emit('bi-getatendein', { presence: scope });
   const context = (record) =>
@@ -129,9 +130,33 @@
       window.LMFeedback.notice('Não foi possível exibir a conversa.');
     }
   });
-  document.getElementById('sup-request-review')?.addEventListener('click', (event) => {
-    window.LMStaffRequests.openReview(event.currentTarget);
-  });
+  const review = document.getElementById('sup-review-link');
+  const reviewPanel = document.getElementById('sup-review-panel');
+  const carteira = document.getElementById('sup-carteira-panel');
+  const carteiraLink = document.getElementById('sup-carteira-link');
+  function showArea(focus = false) {
+    if (!reviewPanel) return;
+    const pendingView = new URLSearchParams(location.search).get('visao') === 'pendencias';
+    reviewPanel.hidden = !pendingView;
+    carteira.hidden = pendingView;
+    (pendingView ? review : carteiraLink).setAttribute('aria-current', 'page');
+    (pendingView ? carteiraLink : review).removeAttribute('aria-current');
+    if (pendingView) {
+      window.LMStaffRequests.openReview(review, null, reviewPanel);
+    } else {
+      window.LMStaffRequests.closeReview();
+      if (focus) carteiraLink.focus();
+    }
+  }
+  for (const link of [review, carteiraLink])
+    link?.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.pushState(history.state, '', link.href);
+      showArea(true);
+    });
+  window.addEventListener('popstate', () => showArea(true));
+  document.addEventListener('DOMContentLoaded', () => showArea(), { once: true });
   element.addEventListener('click', (event) => {
     const button = event.target.closest('[data-conversation-action]');
     if (!button || !socket.connected || pending) return;
@@ -157,10 +182,24 @@
     }
   });
   function render(records) {
-    if (requestedSession && records.some(({ sessionid }) => sessionid === requestedSession)) {
-      historySession = requestedSession;
+    const requested =
+      requestedSession && records.find(({ sessionid }) => sessionid === requestedSession);
+    if (requested) {
       requestedSession = null;
-      socket.emit('bi-livehistory', { sessionid: historySession });
+      const requestId = route.get('solicitacao');
+      if (requestId) {
+        window.LMStaffRequests.open({
+          sessionId: requested.sessionid,
+          mobile: requested.mobile,
+          contact: requested.name,
+          protocol: requested.protocolo,
+          requestId,
+          trigger: review,
+        });
+      } else {
+        historySession = requested.sessionid;
+        socket.emit('bi-livehistory', { sessionid: historySession });
+      }
     }
     if (table) {
       table.clear().rows.add(records).draw(false);

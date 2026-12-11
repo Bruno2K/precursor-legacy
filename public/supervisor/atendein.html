@@ -78,14 +78,20 @@
         <h1 class="ion-ios-paper">Atendimentos em andamento</h1>
       </div>
 
+      <nav class="sup-work-views" aria-label="Acompanhamento da recepção">
+        <a id="sup-carteira-link" href="/supervisor/atendein.html" aria-current="page"
+          >Carteira em andamento</a
+        >
+        <a id="sup-review-link" href="/supervisor/atendein.html?visao=pendencias"
+          >Pendências da recepção</a
+        >
+      </nav>
+      <div id="sup-review-panel" hidden></div>
       <div class="col-md-12" style="padding: 0px !important">
-        <section class="sup-card sup-register-card">
+        <section class="sup-card sup-register-card" id="sup-carteira-panel">
           <div class="sup-section-heading">
             <div>
               <h2>Carteira em andamento</h2>
-              <button type="button" id="sup-request-review" class="btn btn-default">
-                Pendências da recepção
-              </button>
             </div>
           </div>
           <div class="sup-list-toolbar">

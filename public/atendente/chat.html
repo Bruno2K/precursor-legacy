@@ -87,6 +87,14 @@
               </button>
             </div>
           </div>
+          <div class="op-inbox-task">
+            <button type="button" id="op-inbox-requests" aria-pressed="false">
+              Tratar solicitações
+            </button>
+            <p id="op-inbox-request-guide" role="status" hidden>
+              Selecione a conversa da pessoa na sua carteira para ver as solicitações.
+            </p>
+          </div>
           <label class="op-search"
             ><i class="fas fa-search"></i
             ><input
@@ -115,7 +123,7 @@
               data-inbox-tab="received"
               tabindex="-1"
             >
-              Receptivo <span data-count="userRecList">0</span></button
+              Recebidas <span data-count="userRecList">0</span></button
             ><button
               type="button"
               role="tab"
@@ -125,7 +133,7 @@
               data-inbox-tab="outbound"
               tabindex="-1"
             >
-              Ativo <span data-count="userAtvList">0</span>
+              Iniciadas <span data-count="userAtvList">0</span>
             </button>
           </div>
           <div class="op-inbox-scroll">
@@ -195,6 +203,16 @@
                 ><span id="op-conversation-caption">Escolha um contato na caixa de entrada</span>
               </div>
               <div class="op-conversation-actions" role="group" aria-label="Ações da conversa">
+                <button
+                  type="button"
+                  id="op-booking-trigger"
+                  class="op-button op-booking-primary"
+                  aria-controls="op-booking-panel"
+                  aria-expanded="false"
+                  disabled
+                >
+                  <i class="far fa-calendar-alt" aria-hidden="true"></i> Agendar
+                </button>
                 <button
                   type="button"
                   id="historyButton"
@@ -351,6 +369,36 @@
             </div>
           </div>
         </main>
+        <aside id="op-booking-panel" class="op-booking" aria-labelledby="op-booking-title" hidden>
+          <header class="op-booking-header">
+            <div>
+              <h2 id="op-booking-title" tabindex="-1">Agendar na conversa</h2>
+              <p id="op-booking-contact"></p>
+            </div>
+            <button type="button" id="op-booking-close" class="op-button">Fechar agenda</button>
+          </header>
+          <div class="op-booking-body">
+            <p id="op-booking-status" role="status"></p>
+            <button type="button" id="op-booking-verify" class="op-button" hidden>
+              Conferir vínculo em Solicitações
+            </button>
+            <form id="op-booking-filters" class="op-booking-filters" hidden>
+              <label>Paciente com vínculo conferido<select id="op-booking-patient"></select></label>
+              <button type="button" id="op-booking-more" class="op-button" hidden>
+                Carregar mais vínculos
+              </button>
+              <label>Profissional<select id="op-booking-professional" required></select></label>
+              <label>Serviço<select id="op-booking-service"></select></label>
+              <div class="op-booking-date">
+                <label>Data<input id="op-booking-date" type="date" required /></label>
+                <label>A partir de<input id="op-booking-after" type="time" /></label>
+              </div>
+              <button type="submit" class="op-button op-booking-primary">Consultar horários</button>
+            </form>
+            <section id="op-booking-results"></section>
+          </div>
+        </aside>
+        <div id="op-booking-scrim" aria-hidden="true" hidden></div>
         <aside
           class="chat-options-lists op-support"
           id="op-support"
@@ -1044,6 +1092,7 @@
     <script src="/application-shell.js"></script>
     <script src="/ui/shared/icons.js"></script>
     <script src="/features/attendance/staff-requests.js"></script>
+    <script src="/features/attendance/conversation-booking.js"></script>
     <script src="/features/attendance/workspace.js"></script>
     <script src="/features/attendance/application.js"></script>
   </body>

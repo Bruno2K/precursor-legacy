@@ -150,6 +150,9 @@
   }
   function render(payload) {
     if (!applied || payload.requestId !== currentRequest) return;
+    const focus = document.activeElement;
+    const moveFocus =
+      focus === document.body || form.contains(focus) || get('sup-report-results').contains(focus);
     complete();
     renderedOffset = offset;
     count = Number(payload.count) || 0;
@@ -264,7 +267,7 @@
       get('sup-filter-toggle').setAttribute('aria-expanded', 'false');
       get('sup-filter-toggle').textContent = 'Editar filtros';
     }
-    get('sup-results-title').focus();
+    if (moveFocus) get('sup-results-title').focus();
     controls();
   }
   get('sup-filter-toggle').addEventListener('click', () => {

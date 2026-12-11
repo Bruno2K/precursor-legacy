@@ -125,6 +125,23 @@
   form.addEventListener('change', () => {
     if (applied) get('op-history-dirty').hidden = false;
   });
+  for (const control of document.querySelectorAll('[data-history-days]'))
+    control.addEventListener('click', () => {
+      if (submit.disabled) return;
+      const through = new Date();
+      const from = new Date(through);
+      from.setUTCDate(from.getUTCDate() - Number(control.dataset.historyDays) + 1);
+      for (const [id, date] of [
+        ['dateSearch', from],
+        ['dateSearchEnd', through],
+      ]) {
+        const input = get(id);
+        const value = date.toISOString().slice(0, 10);
+        if (input._flatpickr) input._flatpickr.setDate(value);
+        else input.value = value;
+      }
+      form.requestSubmit();
+    });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (submit.disabled) return;

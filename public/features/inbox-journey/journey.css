@@ -27,25 +27,49 @@ body {
   background: var(--journey-canvas);
   font: 1rem/1.5 var(--retorna-font);
 }
-main {
+.lm-journey {
+  padding: var(--lm-header-height) 0 0 var(--lm-sidebar-width);
+}
+.lm-journey > .lm-topbar {
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--lm-header-height);
+  z-index: 1030;
+}
+.lm-journey-main {
   width: min(74rem, 100% - 2rem);
-  margin: 2rem auto;
+  margin-inline: auto;
+  min-width: 0;
+}
+.journey-page-heading {
+  padding: clamp(1rem, 2.5vw, 2rem);
+  background: var(--journey-surface);
+  border: 1px solid var(--journey-line);
+  border-radius: 0.75rem;
+}
+.journey-page-heading a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.journey-page-heading h1 {
+  font-size: clamp(1.45rem, 3vw, 2.1rem);
 }
 h1,
 h2 {
   line-height: 1.2;
 }
-a {
+.lm-journey-main a {
   color: var(--journey-link);
 }
-section {
+.lm-journey-main section {
   padding: 1.25rem;
   margin-block: 1rem;
   background: var(--journey-surface);
   border: 1px solid var(--journey-line);
   border-radius: 0.75rem;
 }
-section > h2 {
+.lm-journey-main section > h2 {
   margin-top: 0;
 }
 fieldset {
@@ -65,15 +89,12 @@ fieldset {
 .fields > label {
   flex: 1 1 12rem;
 }
-label {
+.lm-journey-main label {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
 }
-input,
-select,
-textarea,
-button {
+.lm-journey-main :is(input, select, textarea, button) {
   max-width: 100%;
   min-height: 2.5rem;
   padding: 0.4rem 0.65rem;
@@ -83,19 +104,19 @@ button {
   color: inherit;
   font: inherit;
 }
-input[type='checkbox'] {
+.lm-journey-main input[type='checkbox'] {
   min-height: unset;
 }
-button {
+.lm-journey-main button {
   cursor: pointer;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-button:disabled {
+.lm-journey-main button:disabled {
   opacity: 0.55;
   cursor: default;
 }
-button.primary {
+.lm-journey-main button.primary {
   background: var(--retorna-action);
   color: white;
 }
@@ -121,10 +142,10 @@ td {
   border-bottom: 1px solid var(--journey-line);
 }
 
-main {
+.lm-journey-main {
   margin-block: clamp(0.8rem, 3vw, 2rem);
 }
-main > header h1 {
+.journey-page-heading h1 {
   margin-block: 0.65rem;
 }
 #notice:empty {
@@ -188,10 +209,10 @@ summary {
   overflow-wrap: anywhere;
 }
 @media (max-width: 36rem) {
-  section {
+  .lm-journey-main section {
     padding: 0.85rem;
   }
-  #journey-nav button {
+  #journey-nav .lm-journey-main button {
     flex: 1 1 8rem;
   }
   .fields > label {
