@@ -76,3 +76,11 @@
 .lm-staff-requests summary {
   cursor: pointer;
 }
+
+.lm-staff-requests :is(p, li, label, button) {
+  overflow-wrap: anywhere;
+}
+
+.lm-staff-requests form > * {
+  min-width: 0;
+}

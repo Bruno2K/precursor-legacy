@@ -159,12 +159,16 @@
     const requests = document.getElementById('op-requests');
     requests?.addEventListener('click', () => {
       const active = chat.querySelector('.chat-body-messages:not(.closedChat):not(#chatDefault)');
-      if (active?.dataset.sessionId)
+      if (active?.dataset.sessionId) {
+        const mobile = active.id.slice(4);
         window.LMStaffRequests.open({
           sessionId: active.dataset.sessionId,
-          mobile: active.id.slice(4),
+          mobile,
+          contact: document.getElementById('userMobileSpan')?.textContent.trim(),
+          protocol: document.getElementById('protocol' + mobile)?.textContent.trim(),
           trigger: requests,
         });
+      }
     });
     let previousMobile;
     function synchronizeSelection() {
