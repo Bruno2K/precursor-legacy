@@ -99,25 +99,27 @@ async function destinationState(conn, destination) {
     'SELECT 1 FROM app_agenda_reminder_opposition WHERE contact_id=? FOR UPDATE',
     [destination.contactId],
   );
-  if (opposition) return 'opposed';
+  if (opposition) return { state: 'opposed' };
   const [permission] = await query(
     conn,
-    'SELECT allowed FROM app_agenda_reminder_permissions WHERE contact_link_id=? FOR UPDATE',
+    'SELECT allowed,revision FROM app_agenda_reminder_permissions WHERE contact_link_id=? FOR UPDATE',
     [destination.linkId],
   );
-  return permission?.allowed ? 'allowed' : 'permission_missing';
+  return permission?.allowed
+    ? { state: 'allowed', revision: Number(permission.revision) }
+    : { state: 'permission_missing' };
 }
 
 async function setPermission(db, actor, input) {
   if (typeof input?.allowed !== 'boolean' || !origins.includes(input.origin))
     throw fail('VALIDATION', 'Informe a decisão e a origem da autorização.');
   return changeDestination(db, actor, input, async (conn, destination) => {
-    if (input.allowed && (await destinationState(conn, destination)) === 'opposed')
+    if (input.allowed && (await destinationState(conn, destination)).state === 'opposed')
       throw fail('CONFLICT', 'Há oposição vigente para este contato.');
     await query(
       conn,
       `INSERT INTO app_agenda_reminder_permissions (contact_link_id,allowed,origin,actor_id)
-       VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE allowed=VALUES(allowed),origin=VALUES(origin),actor_id=VALUES(actor_id)`,
+       VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE allowed=VALUES(allowed),origin=VALUES(origin),actor_id=VALUES(actor_id),revision=revision+1`,
       [destination.linkId, input.allowed, input.origin, actor.id],
     );
     await audit(
@@ -126,7 +128,7 @@ async function setPermission(db, actor, input) {
       input.allowed ? 'reminder.permission_granted' : 'reminder.permission_revoked',
       destination.linkId,
     );
-    return destinationState(conn, destination);
+    return (await destinationState(conn, destination)).state;
   });
 }
 
