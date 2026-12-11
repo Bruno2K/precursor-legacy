@@ -127,3 +127,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.crm-layout:not(.crm-editing) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.crm-layout[hidden],
+.crm-layout [hidden] {
+  display: none !important;
+}
+@media (max-width: 800px) {
+  .crm-editing > :first-child {
+    display: none;
+  }
+}

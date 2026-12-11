@@ -111,10 +111,20 @@
     }
     return data;
   }
-  function fresh() {
+  const editor = get('crm-editor-panel');
+  let opener;
+  function reveal(from) {
+    if (from) opener = from;
+    editor.hidden = false;
+    editor.parentElement.classList.add('crm-editing');
+    get('crm-editor-title').focus();
+  }
+  function fresh(from) {
+    if (form.dataset.pending === 'true') return;
     detailRequest++;
     currentMobile = '';
     form.reset();
+    form.hidden = false;
     controls.get('mobile').disabled = false;
     get('crm-editor-title').textContent = 'Novo cliente';
     status('crm-form-status', '');
@@ -122,10 +132,24 @@
     get('crm-results')
       .querySelectorAll('[aria-current]')
       .forEach((node) => node.removeAttribute('aria-current'));
-    controls.get('mobile').focus();
+    reveal(from);
   }
-  async function show(phone) {
+  function back() {
+    if (form.dataset.pending === 'true') return;
+    detailRequest++;
+    editor.hidden = true;
+    editor.parentElement.classList.remove('crm-editing');
+    (opener?.isConnected ? opener : get('crm-search')).focus();
+  }
+  async function show(phone, from, notice = '') {
+    if (from && form.dataset.pending === 'true') return;
     const ticket = ++detailRequest;
+    if (from) {
+      currentMobile = '';
+      form.hidden = true;
+      get('crm-editor-title').textContent = 'Cadastro do cliente';
+      reveal(from);
+    }
     status('crm-form-status', 'Carregando cadastro…');
     try {
       const data = await request('/api/customers/' + encodeURIComponent(phone));
@@ -133,14 +157,15 @@
       currentMobile = data.mobile;
       for (const [key, input] of controls) input.value = data[key] ?? '';
       controls.get('mobile').disabled = true;
-      get('crm-editor-title').textContent = 'Editar cliente';
+      get('crm-editor-title').textContent = data.fullName;
       get('crm-results')
         .querySelectorAll('button')
         .forEach((button) => {
           button.setAttribute('aria-current', String(button.dataset.mobile === currentMobile));
         });
+      form.hidden = false;
       updateAge();
-      status('crm-form-status', '');
+      status('crm-form-status', notice);
     } catch (error) {
       if (ticket === detailRequest) status('crm-form-status', error.message);
     }
@@ -168,7 +193,7 @@
         const detail = document.createElement('small');
         detail.textContent = '+' + customer.mobile + (customer.email ? ' · ' + customer.email : '');
         button.append(title, detail);
-        button.addEventListener('click', () => show(customer.mobile));
+        button.addEventListener('click', () => show(customer.mobile, button));
         item.append(button);
         list.append(item);
       }
@@ -193,7 +218,8 @@
     page++;
     refresh();
   });
-  get('crm-new').addEventListener('click', fresh);
+  get('crm-new').addEventListener('click', (event) => fresh(event.currentTarget));
+  get('crm-back').addEventListener('click', back);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!form.reportValidity() || form.dataset.pending === 'true') return;
@@ -210,9 +236,8 @@
         original ? '/api/customers/' + encodeURIComponent(original) : '/api/customers',
         { method: original ? 'PUT' : 'POST', body: JSON.stringify(values) },
       );
-      status('crm-form-status', 'Cadastro salvo.');
       await refresh();
-      await show(result.mobile);
+      await show(result.mobile, null, 'Cadastro salvo.');
     } catch (error) {
       status('crm-form-status', error.message);
     } finally {
@@ -220,6 +245,5 @@
       button.disabled = false;
     }
   });
-  fresh();
   refresh();
 })();

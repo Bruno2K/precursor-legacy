@@ -161,3 +161,35 @@ html[data-theme='dark'] .lm-staff-requests :is(button, input:not([type='checkbox
   outline: 2px solid var(--retorna-focus);
   outline-offset: 2px;
 }
+
+#sup-review-panel .lm-staff-requests {
+  position: static;
+  width: min(100%, 58rem);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+}
+.sup-work-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 12px;
+}
+.sup-work-views a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--lm-line);
+  border-radius: 8px;
+  color: var(--retorna-link);
+}
+.sup-work-views a[aria-current='page'] {
+  color: var(--lm-ink);
+  background: var(--ui-selected);
+  border-color: var(--ui-accent);
+  font-weight: 650;
+}
+html[data-theme='dark'] .sup-work-views a:not([aria-current]) {
+  color: var(--palette-dark-link);
+}

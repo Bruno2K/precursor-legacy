@@ -130,11 +130,33 @@
       window.LMFeedback.notice('Não foi possível exibir a conversa.');
     }
   });
-  const review = document.getElementById('sup-request-review');
-  review?.addEventListener('click', () => window.LMStaffRequests.openReview(review));
-  if (new URLSearchParams(location.search).get('visao') === 'pendencias') {
-    document.addEventListener('DOMContentLoaded', () => review?.click(), { once: true });
+  const review = document.getElementById('sup-review-link');
+  const reviewPanel = document.getElementById('sup-review-panel');
+  const carteira = document.getElementById('sup-carteira-panel');
+  const carteiraLink = document.getElementById('sup-carteira-link');
+  function showArea(focus = false) {
+    if (!reviewPanel) return;
+    const pendingView = new URLSearchParams(location.search).get('visao') === 'pendencias';
+    reviewPanel.hidden = !pendingView;
+    carteira.hidden = pendingView;
+    (pendingView ? review : carteiraLink).setAttribute('aria-current', 'page');
+    (pendingView ? carteiraLink : review).removeAttribute('aria-current');
+    if (pendingView) {
+      window.LMStaffRequests.openReview(review, null, reviewPanel);
+    } else {
+      window.LMStaffRequests.closeReview();
+      if (focus) carteiraLink.focus();
+    }
   }
+  for (const link of [review, carteiraLink])
+    link?.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.pushState(history.state, '', link.href);
+      showArea(true);
+    });
+  window.addEventListener('popstate', () => showArea(true));
+  document.addEventListener('DOMContentLoaded', () => showArea(), { once: true });
   element.addEventListener('click', (event) => {
     const button = event.target.closest('[data-conversation-action]');
     if (!button || !socket.connected || pending) return;

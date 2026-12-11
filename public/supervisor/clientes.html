@@ -26,6 +26,7 @@
     <main class="px-content">
       <div class="page-header">
         <h1>Clientes</h1>
+        <button id="crm-new" type="button" class="btn btn-primary">Novo cliente</button>
       </div>
       <div class="crm-layout">
         <section class="crm-panel" aria-labelledby="crm-list-title">
@@ -45,10 +46,10 @@
             <button id="crm-next" type="button" disabled>Próxima</button>
           </div>
         </section>
-        <section class="crm-panel" aria-labelledby="crm-editor-title">
+        <section class="crm-panel" id="crm-editor-panel" aria-labelledby="crm-editor-title" hidden>
           <div class="crm-panel-heading">
-            <h2 id="crm-editor-title">Novo cliente</h2>
-            <button id="crm-new" type="button">Novo cadastro</button>
+            <h2 id="crm-editor-title" tabindex="-1">Novo cliente</h2>
+            <button id="crm-back" type="button">Voltar à lista</button>
           </div>
           <form id="crm-editor">
             <div id="crm-fields" class="crm-form-grid"></div>
