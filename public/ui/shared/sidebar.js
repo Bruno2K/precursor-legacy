@@ -39,6 +39,7 @@
         'Atendimento',
         [
           ['chat', 'Conversas', 'chat'],
+          ['jornada', 'Jornada de atendimento', 'list'],
           ['agenda', 'Agenda', 'list'],
           ['indicadores', 'Indicadores', 'reports'],
           ['consulta', 'Histórico', 'history'],
@@ -189,7 +190,7 @@
           const area = ['chat', 'consulta', 'agenda', 'indicadores'].includes(page)
             ? 'atendente'
             : 'supervisor';
-          link.href = `/${area}/${page}.html`;
+          link.href = page === 'jornada' ? '/jornada' : `/${area}/${page}.html`;
           link.title = text;
           link.setAttribute('aria-label', text);
           if (

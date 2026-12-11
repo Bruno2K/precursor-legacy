@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jornada de atendimento · Retorna</title>
+    <link rel="icon" href="/brand/retorna-favicon.svg" />
+    <link rel="stylesheet" href="/ui/shared/palette.css" />
+    <link rel="stylesheet" href="/features/inbox-journey/journey.css" />
+    <script defer src="/features/inbox-journey/journey.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="/atendente/chat.html">Voltar às conversas</a>
+        <h1>Jornada de atendimento</h1>
+        <p id="notice" role="status" aria-live="polite">Carregando…</p>
+      </header>
+      <section id="assignment" hidden>
+        <h2>Meus atendimentos encaminhados</h2>
+        <div id="assigned"></div>
+      </section>
+      <div id="management" hidden>
+        <section aria-labelledby="channel-title">
+          <h2 id="channel-title">Canal da clínica</h2>
+          <p id="channel-state"></p>
+          <div class="actions">
+            <button id="pause" type="button">Pausar jornada</button>
+            <label
+              >Versão publicada anteriormente
+              <select id="versions"></select
+            ></label>
+            <button id="restore" type="button">Restaurar para novas entradas</button>
+          </div>
+        </section>
+        <section aria-labelledby="sectors-title">
+          <h2 id="sectors-title">Setores da recepção</h2>
+          <p>A recepção geral assume quando o setor está indisponível.</p>
+          <div id="sectors"></div>
+          <div class="actions">
+            <button id="add-sector" type="button">Adicionar setor</button>
+            <button id="save-sectors" type="button">Salvar setores</button>
+          </div>
+        </section>
+        <section aria-labelledby="draft-title">
+          <h2 id="draft-title">Rascunho da jornada</h2>
+          <form id="draft">
+            <div class="fields">
+              <label>Saudação <input id="greeting" maxlength="320" required /></label>
+              <label
+                >Resposta quando a opção não existe <input id="unknown" maxlength="320" required
+              /></label>
+              <label
+                >Pergunta inicial
+                <select id="start" required></select
+              ></label>
+              <label
+                >Tentativas por etapa <input id="attempts" type="number" min="1" max="5" required
+              /></label>
+              <label
+                >Limite de etapas <input id="steps" type="number" min="2" max="15" required
+              /></label>
+              <label
+                >Inatividade em minutos
+                <input id="idleMinutes" type="number" min="1" max="1440" required
+              /></label>
+            </div>
+            <div id="nodes"></div>
+            <div class="actions">
+              <button id="add-menu" type="button">Adicionar pergunta</button>
+              <button id="add-route" type="button">Adicionar encaminhamento</button>
+              <button type="submit">Salvar rascunho</button>
+              <button id="publish" type="button">Publicar rascunho salvo</button>
+            </div>
+          </form>
+        </section>
+        <section aria-labelledby="simulate-title">
+          <h2 id="simulate-title">Simular sem envio</h2>
+          <form id="simulate">
+            <div class="fields">
+              <label
+                >Cenário
+                <select name="scenario">
+                  <option value="normal">Entrada administrativa</option>
+                  <option value="active_human">Conversa humana ativa</option>
+                  <option value="shared_phone">Telefone compartilhado</option>
+                  <option value="off_hours">Fora do expediente</option>
+                  <option value="send_failure">Falha no envio</option>
+                  <option value="sector_unavailable">Setor indisponível</option>
+                  <option value="reminder_reply">Resposta a lembrete</option>
+                </select></label
+              >
+              <label
+                >Respostas fictícias, uma por linha <textarea name="answers" rows="3"></textarea>
+              </label>
+            </div>
+            <button type="submit">Simular</button>
+          </form>
+          <div id="simulation" aria-live="polite"></div>
+        </section>
+        <section aria-labelledby="queue-title">
+          <h2 id="queue-title">Entradas da jornada</h2>
+          <button id="refresh" type="button">Atualizar fila e indicadores</button>
+          <div id="queue"></div>
+        </section>
+        <section aria-labelledby="metrics-title">
+          <h2 id="metrics-title">Indicadores dos últimos 30 dias</h2>
+          <div id="metrics"></div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
