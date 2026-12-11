@@ -398,7 +398,7 @@
     };
     if (!request.contextId && request.identityStatus === 'manual_review' && state.review) {
       target.append(state.identity);
-      target.append(
+      state.contextAction.replaceChildren(
         button(
           'Vincular paciente à solicitação',
           async () => {
@@ -576,6 +576,7 @@
   async function selectContext(state) {
     state.chosen = null;
     state.contextInfo.replaceChildren();
+    state.contextTools.replaceChildren();
     const id = state.contextChoice.value;
     if (!id) return;
     const info = await api(state, state.contexts + '/' + id);
@@ -593,7 +594,7 @@
       bookingLink(state, info.contextId),
     );
     if (state.review) tools.append(correctContext(state, info));
-    state.contextInfo.append(tools);
+    state.contextTools.append(tools);
   }
 
   function setupIdentity(state, data) {
@@ -603,6 +604,8 @@
     state.contextOptionIds = new Set();
     state.contextChoice = select({}, 'Selecione pelo nome do paciente');
     state.contextInfo = node('div', '', { 'aria-live': 'polite' });
+    state.contextAction = node('div');
+    state.contextTools = node('div');
     const more = button(
       'Carregar mais vínculos',
       async () => {
@@ -630,6 +633,8 @@
       field('Paciente com vínculo na conversa', state.contextChoice),
       state.contextInfo,
       more,
+      state.contextAction,
+      state.contextTools,
     );
     if (state.review) contextReview(state, identity);
     return add(data);
@@ -727,7 +732,10 @@
             return;
           }
           state.requestId = null;
-          if (intake) intake.querySelector('summary').after(state.identity);
+          if (intake) {
+            state.contextAction.replaceChildren();
+            intake.querySelector('summary').after(state.identity);
+          }
           detailView.hidden = true;
           listView.hidden = false;
           status.textContent = '';
