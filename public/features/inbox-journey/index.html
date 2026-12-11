@@ -7,44 +7,68 @@
     <link rel="icon" href="/brand/retorna-favicon.svg" />
     <link rel="stylesheet" href="/ui/shared/palette.css" />
     <link rel="stylesheet" href="/features/inbox-journey/journey.css" />
+    <script src="/ui/shared/theme.js"></script>
     <script defer src="/features/inbox-journey/journey.js"></script>
   </head>
   <body>
     <main>
       <header>
-        <a href="/atendente/chat.html">Voltar às conversas</a>
+        <a id="journey-back" href="/atendente/chat.html">Voltar às conversas</a>
         <h1>Jornada de atendimento</h1>
-        <p id="notice" role="status" aria-live="polite">Carregando…</p>
+        <p id="notice" role="status" tabindex="-1">Carregando jornada…</p>
       </header>
-      <section id="assignment" hidden>
-        <h2>Meus atendimentos encaminhados</h2>
+      <section id="assignment" data-pane aria-labelledby="assigned-title" hidden>
+        <h2 id="assigned-title" tabindex="-1">Meus atendimentos encaminhados</h2>
+        <p>
+          O repasse mantém as novas mensagens com a equipe enquanto o atendimento humano está em
+          andamento.
+        </p>
         <div id="assigned"></div>
       </section>
       <div id="management" hidden>
-        <section aria-labelledby="channel-title">
-          <h2 id="channel-title">Canal da clínica</h2>
-          <p id="channel-state"></p>
+        <div class="journey-overview">
+          <strong id="channel-state"></strong>
+          <span id="channel-context"></span>
+        </div>
+        <nav id="journey-nav" class="actions" aria-label="Áreas da jornada">
+          <button data-target="edit-pane" aria-pressed="true" type="button">Rascunho</button>
+          <button data-target="test-pane" aria-pressed="false" type="button">Simulação</button>
+          <button data-target="channel-pane" aria-pressed="false" type="button">Publicação</button>
+          <button data-target="queue-pane" aria-pressed="false" type="button">
+            Fila e repasses
+          </button>
+          <button data-target="assignment" aria-pressed="false" type="button">Meus repasses</button>
+        </nav>
+        <section id="channel-pane" data-pane aria-labelledby="channel-title" hidden>
+          <h2 id="channel-title" tabindex="-1">Publicação no canal</h2>
+          <p id="publication-note"></p>
           <div class="actions">
+            <button id="publish" class="primary" type="button">Publicar rascunho salvo</button>
             <button id="pause" type="button">Pausar jornada</button>
-            <label
-              >Versão publicada anteriormente
-              <select id="versions"></select
-            ></label>
-            <button id="restore" type="button">Restaurar para novas entradas</button>
+          </div>
+          <details id="previous-versions">
+            <summary>Versões anteriores</summary>
+            <div class="actions">
+              <label>Versão publicada anteriormente<select id="versions"></select></label>
+              <button id="restore" type="button">Restaurar para novas entradas</button>
+            </div>
+          </details>
+          <div id="channel-decision" class="journey-overview" hidden>
+            <p id="channel-decision-text" tabindex="-1"></p>
+            <div class="actions">
+              <button id="confirm-channel" type="button" class="primary"></button>
+              <button id="cancel-channel" type="button">Voltar sem alterar</button>
+            </div>
           </div>
         </section>
-        <section aria-labelledby="sectors-title">
-          <h2 id="sectors-title">Setores da recepção</h2>
-          <p>A recepção geral assume quando o setor está indisponível.</p>
-          <div id="sectors"></div>
-          <div class="actions">
-            <button id="add-sector" type="button">Adicionar setor</button>
-            <button id="save-sectors" type="button">Salvar setores</button>
-          </div>
-        </section>
-        <section aria-labelledby="draft-title">
-          <h2 id="draft-title">Rascunho da jornada</h2>
+        <section id="edit-pane" data-pane aria-labelledby="draft-title">
+          <h2 id="draft-title" tabindex="-1">Rascunho da jornada</h2>
+          <p id="draft-state"></p>
           <form id="draft">
+            <div class="actions">
+              <button type="submit" class="primary">Salvar rascunho</button>
+              <button data-target="test-pane" type="button">Testar rascunho</button>
+            </div>
             <div class="fields">
               <label>Saudação <input id="greeting" maxlength="320" /></label>
               <label
@@ -54,28 +78,47 @@
                 >Pergunta inicial
                 <select id="start"></select
               ></label>
-              <label
-                >Tentativas por etapa <input id="attempts" type="number" min="1" max="5" required
-              /></label>
-              <label
-                >Limite de etapas <input id="steps" type="number" min="2" max="15" required
-              /></label>
-              <label
-                >Inatividade em minutos
-                <input id="idleMinutes" type="number" min="1" max="1440" required
-              /></label>
             </div>
+            <details>
+              <summary>Limites e inatividade</summary>
+              <div class="fields">
+                <label
+                  >Tentativas por etapa <input id="attempts" type="number" min="1" max="5" required
+                /></label>
+                <label
+                  >Limite de etapas <input id="steps" type="number" min="2" max="15" required
+                /></label>
+                <label
+                  >Inatividade em minutos
+                  <input id="idleMinutes" type="number" min="1" max="1440" required
+                /></label>
+              </div>
+            </details>
+            <h3>Etapas e destinos</h3>
             <div id="nodes"></div>
             <div class="actions">
               <button id="add-menu" type="button">Adicionar pergunta</button>
               <button id="add-route" type="button">Adicionar encaminhamento</button>
-              <button type="submit">Salvar rascunho</button>
-              <button id="publish" type="button">Publicar rascunho salvo</button>
             </div>
           </form>
+          <details>
+            <summary>Setores da recepção</summary>
+            <p>A recepção geral assume quando o setor está indisponível.</p>
+            <div id="sectors"></div>
+            <div class="actions">
+              <button id="add-sector" type="button">Adicionar setor</button>
+              <button id="save-sectors" type="button">Salvar setores</button>
+            </div>
+          </details>
         </section>
-        <section aria-labelledby="simulate-title">
-          <h2 id="simulate-title">Simular sem envio</h2>
+        <section id="test-pane" data-pane aria-labelledby="simulate-title" hidden>
+          <h2 id="simulate-title" tabindex="-1">Simular sem envio</h2>
+          <p id="simulation-source"></p>
+          <div
+            id="simulation-options"
+            class="actions"
+            aria-label="Respostas da primeira pergunta"
+          ></div>
           <form id="simulate">
             <div class="fields">
               <label
@@ -94,18 +137,19 @@
                 >Respostas fictícias, uma por linha <textarea name="answers" rows="3"></textarea>
               </label>
             </div>
-            <button type="submit">Simular</button>
+            <button type="submit" class="primary">Simular</button>
           </form>
           <div id="simulation" aria-live="polite"></div>
+          <button data-target="channel-pane" type="button">Ir para publicação</button>
         </section>
-        <section aria-labelledby="queue-title">
-          <h2 id="queue-title">Entradas da jornada</h2>
+        <section id="queue-pane" data-pane aria-labelledby="queue-title" hidden>
+          <h2 id="queue-title" tabindex="-1">Entradas e repasses</h2>
           <button id="refresh" type="button">Atualizar fila e indicadores</button>
           <div id="queue"></div>
-        </section>
-        <section aria-labelledby="metrics-title">
-          <h2 id="metrics-title">Indicadores dos últimos 30 dias</h2>
-          <div id="metrics"></div>
+          <details>
+            <summary>Indicadores dos últimos 30 dias</summary>
+            <div id="metrics"></div>
+          </details>
         </section>
       </div>
     </main>
