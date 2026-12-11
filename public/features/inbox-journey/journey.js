@@ -693,26 +693,56 @@
       }),
     );
   }
-  run(async () => {
-    const response = await fetch('/auth/me');
-    if (!response.ok) {
+  async function initialize() {
+    const response = await fetch('/auth/me', { cache: 'no-store' });
+    if (response.status === 401) {
       location.assign('/');
       return;
     }
-    manager = Number((await response.json()).perfil) === 1;
+    if (!response.ok) throw Error('Não foi possível verificar seu acesso à jornada.');
+    const account = await response.json();
+    const supervisor = [1, 2].includes(Number(account.perfil));
+    manager = Number(account.perfil) === 1;
+    const role = supervisor ? 'supervisor' : 'operator';
+    window.LMHeader.mount(document.querySelector('[data-journey-header]'), {
+      role,
+      account,
+      heading: false,
+      title: 'Jornada',
+      loginPath: supervisor ? '/supervisor/' : '/atendente/',
+    });
+    window.LMSidebar.mount(document.querySelector('[data-lm-sidebar]'), role, {
+      manager: supervisor,
+    });
+    const origin = window.LMSidebar.journeyReturn(supervisor);
+    get('journey-back').href = origin.href;
+    get('journey-back').textContent = '← Voltar: ' + origin.label;
     if (manager) {
       model = await api('');
       model.savedSectors = structuredClone(model.sectors);
       openSteps.add(model.draft.start);
-      get('journey-back').href = '/supervisor/dashboard.html';
-      get('journey-back').textContent = 'Voltar à supervisão';
       renderChannel();
       renderSectors();
       renderDraft();
+    }
+    await refresh();
+    if (manager) {
       bind();
       get('management').hidden = false;
     }
-    await refresh();
     notice('');
-  })();
+  }
+  async function load() {
+    const retry = get('journey-retry');
+    retry.hidden = true;
+    notice('Carregando jornada…');
+    try {
+      await initialize();
+    } catch (error) {
+      notice(error.message || 'Não foi possível carregar a jornada.', true);
+      retry.hidden = false;
+    }
+  }
+  get('journey-retry').addEventListener('click', load);
+  load();
 })();

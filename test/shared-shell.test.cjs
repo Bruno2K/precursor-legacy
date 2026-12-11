@@ -38,10 +38,10 @@ test('os dois perfis usam o mesmo componente e controles, com menus próprios', 
     ),
     [
       '/atendente/chat.html',
-      '/jornada',
       '/atendente/agenda.html',
-      '/atendente/indicadores.html',
+      '/jornada',
       '/atendente/consulta.html',
+      '/atendente/indicadores.html',
     ],
   );
   assert.equal(supervisor.window.document.querySelectorAll('.lm-sidebar-links a').length, 14);

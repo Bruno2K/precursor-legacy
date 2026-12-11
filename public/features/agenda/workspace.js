@@ -12,13 +12,11 @@
     configuration = byId('configuration');
   const pilot = byId('pilot');
   const taskLinks = byId('task-links');
+  let task = 'calendar';
   const weekdays = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
   const url = '/api/agenda';
   const fragment = new URLSearchParams(location.hash.slice(1));
   const linked = ['sessionId', 'contextId', 'requestId'].some((key) => fragment.has(key));
-  // Retain this account's session storage in the new tab, then detach the source window.
-  const openedFromAttendance = linked && fragment.has('returnTo') && window.opener !== null;
-  if (openedFromAttendance) window.opener = null;
   const scope = linked
     ? {
         sessionId: fragment.get('sessionId'),
@@ -188,6 +186,7 @@
         (catalog.timeZone
           ? 'Nenhum profissional cadastrado.'
           : 'Agenda aguardando configuração do fuso.');
+    taskLinks.hidden = false;
     if (calendar.hidden && notice && pilot.open) await loadPilot();
   }
 
@@ -759,6 +758,7 @@
       'Nenhum serviço',
     );
     const availability = availabilityFor(data, label);
+    availability.id = 'agenda-availability';
     const managed = group(
       'Gerenciar reservas',
       data.manageableBookings,
@@ -811,8 +811,10 @@
     const exceptions = details('Expediente e bloqueios do dia', 'day-exceptions', element('div'));
     exceptions.open = !!exceptionsWereOpen;
     exceptions.append(...schedule);
-    taskLinks.hidden = false;
-    day.replaceChildren(availability, taskLinks, managed, occupied, exceptions);
+    occupied.id = 'agenda-occupied';
+    exceptions.id = 'agenda-exceptions';
+    day.replaceChildren(availability, managed, occupied, exceptions);
+    showTask(task);
     const current = data.manageableBookings.find(({ id }) => id === receiptBooking?.id);
     if (current && !byId('booking-receipt').hidden) {
       const receiptHadFocus = byId('booking-receipt').contains(document.activeElement);
@@ -1080,9 +1082,10 @@
     if (catalog.canConfigure) {
       const config = await api(path + '/configuration');
       if (turn !== loading) return;
-      if (config.professional.revision === data.professional.revision)
+      if (config.professional.revision === data.professional.revision) {
         renderConfiguration(config, expanded);
-      else notice = 'A agenda mudou durante a consulta. Atualize para editar a revisão vigente.';
+        showTask(task);
+      } else notice = 'A agenda mudou durante a consulta. Atualize para editar a revisão vigente.';
     }
     status.textContent = notice;
     if (pilot.open) await loadPilot();
@@ -1124,6 +1127,7 @@
   };
 
   async function openBooking(row, bookingId, timeZone) {
+    showTask('managed-day');
     professional.value = row.professionalId;
     const local = new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short' });
     date.value = local.format(Number(row.startMs));
@@ -1326,13 +1330,43 @@
     write(loadDay);
   }
 
-  for (const control of document.querySelectorAll('[data-agenda-jump]'))
-    control.addEventListener('click', () => {
-      const target = byId(control.dataset.agendaJump);
-      if (!target) return;
-      if (target.tagName === 'DETAILS') target.open = true;
-      target.querySelector('summary, h3')?.focus();
-    });
+  function showTask(next, focus = false) {
+    task = next;
+    const dailyTask = ['calendar', 'managed-day', 'configuration'].includes(task);
+    day.hidden = task === 'configuration';
+    calendar.hidden = !dailyTask || !catalog?.professionals.length;
+    for (const id of ['availability', 'occupied', 'exceptions', 'managed-day']) {
+      const panel = byId(id);
+      if (panel) panel.hidden = id === 'managed-day' ? task !== id : task !== 'calendar';
+    }
+    for (const [id, panel] of [
+      ['recovery', byId('recovery')],
+      ['pilot', pilot],
+    ]) {
+      panel.hidden = task !== id;
+      if (task === id) panel.open = true;
+    }
+    configuration.hidden = task !== 'configuration' || !configuration.childElementCount;
+    setup.hidden =
+      !catalog?.canConfigure || (task !== 'configuration' && !!catalog.professionals.length);
+    byId('booking-receipt').hidden = !receiptBooking || !['calendar', 'managed-day'].includes(task);
+    for (const control of taskLinks.querySelectorAll('[data-agenda-jump]')) {
+      const key = control.dataset.agendaJump;
+      control.setAttribute('aria-pressed', String(key === task));
+      if (key === 'configuration') control.hidden = !catalog?.canConfigure;
+      if (key === 'managed-day') control.hidden = !catalog?.professionals.length;
+    }
+    if (focus) {
+      const target = byId(task);
+      const heading = target?.querySelector('summary, h3, h2');
+      if (heading) {
+        if (heading.tagName !== 'SUMMARY') heading.tabIndex = -1;
+        heading.focus();
+      }
+    }
+  }
+  for (const control of taskLinks.querySelectorAll('[data-agenda-jump]'))
+    control.addEventListener('click', () => showTask(control.dataset.agendaJump, true));
   for (const [name, offset] of [
     ['previous', -1],
     ['today', 0],
@@ -1349,20 +1383,14 @@
     });
 
   const returnLink = byId('return');
-  if (linked) {
+  if (linked && scope.sessionId) {
+    const target = new URLSearchParams({ focusSession: scope.sessionId });
+    if (scope.requestId) target.set('solicitacao', scope.requestId);
+    const supervision = fragment.get('returnTo') === 'supervision';
     returnLink.hidden = false;
-    if (fragment.get('returnTo') === 'supervision') {
-      returnLink.href = '/supervisor/atendein.html';
-      returnLink.textContent = 'Voltar à supervisão';
-    }
-    if (openedFromAttendance) {
-      returnLink.addEventListener('click', (event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        window.close();
-        if (!window.closed) location.assign(returnLink.href);
-      });
-    }
+    returnLink.href =
+      (supervision ? '/supervisor/atendein.html' : '/atendente/chat.html') + '#' + target;
+    returnLink.textContent = scope.requestId ? '← Voltar à solicitação' : '← Voltar à conversa';
   }
   pilot.addEventListener('toggle', () => {
     if (pilot.open) loadPilot();
@@ -1379,12 +1407,28 @@
   window.LMHeader.mount(document.querySelector('.op-topbar'), { title: 'Agenda' });
   window.LMSidebar.mount(document.getElementById('sidebar'), 'operator');
   document.getElementById('buttonLogout').addEventListener('click', () => window.LMLogout());
-  write(async () => {
-    await loadCatalog();
-    const bookingId = fragment.get('booking');
-    if (bookingId && catalog.timeZone) {
-      const current = await api(url + '/bookings/' + encodeURIComponent(bookingId));
-      await openBooking(current, current.id, catalog.timeZone);
-    }
-  });
+  const retry = byId('retry');
+  function initialize() {
+    retry.hidden = true;
+    return write(async () => {
+      try {
+        await loadCatalog();
+        const bookingId = fragment.get('booking');
+        if (bookingId && catalog.timeZone) {
+          showTask('managed-day');
+          const current = await api(url + '/bookings/' + encodeURIComponent(bookingId));
+          await openBooking(current, current.id, catalog.timeZone);
+        } else if (fragment.get('tarefa') === 'recovery') {
+          showTask('recovery');
+        } else {
+          showTask(task);
+        }
+      } catch (error) {
+        retry.hidden = false;
+        throw error;
+      }
+    });
+  }
+  retry.addEventListener('click', initialize);
+  initialize();
 })();

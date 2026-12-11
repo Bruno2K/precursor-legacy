@@ -5,11 +5,18 @@
     if (main) {
       main.id = main.id || 'main-content';
       main.setAttribute('tabindex', '-1');
+      if (main.matches('.px-content')) main.setAttribute('role', 'main');
     }
     var skip = document.createElement('a');
     skip.className = 'lm-skip';
     skip.href = '#' + (main ? main.id : 'main-content');
     skip.textContent = 'Ir para o conteúdo';
+    if (main)
+      skip.addEventListener('click', (event) => {
+        event.preventDefault();
+        main.focus();
+        main.scrollIntoView?.({ block: 'start' });
+      });
     document.body.prepend(skip);
     document.querySelectorAll('.modal').forEach(function (dialog, index) {
       const title = dialog.querySelector('.modal-title');
@@ -59,7 +66,7 @@
     if (header) {
       var eyebrow = document.createElement('div');
       eyebrow.className = 'lm-eyebrow';
-      eyebrow.textContent = 'Gestão de atendimento';
+      eyebrow.textContent = window.LMSidebar?.activeSection() || 'Gestão';
       header.prepend(eyebrow);
       var subtitle = document.createElement('p');
       subtitle.className = 'lm-subtitle';

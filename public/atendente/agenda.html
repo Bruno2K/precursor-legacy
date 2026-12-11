@@ -28,9 +28,47 @@
       <aside id="sidebar" data-lm-sidebar></aside>
       <header class="op-topbar lm-topbar"></header>
       <main class="mainContent op-history lm-agenda" id="main-content">
-        <h2>Agenda por profissional</h2>
-        <p id="agenda-status" role="status" aria-live="polite">Carregando agenda…</p>
-        <a id="agenda-return" href="/atendente/chat.html" hidden>Voltar ao atendimento</a>
+        <div class="lm-agenda-page-heading">
+          <a id="agenda-return" href="/atendente/chat.html" hidden>Voltar ao atendimento</a>
+          <h2>Agenda da clínica</h2>
+          <p id="agenda-status" role="status" aria-live="polite">Carregando agenda…</p>
+          <button type="button" id="agenda-retry" class="op-button" hidden>
+            Tentar carregar novamente
+          </button>
+        </div>
+        <nav
+          id="agenda-task-links"
+          class="lm-agenda-nav lm-agenda-task-nav"
+          aria-label="Tarefas da agenda"
+          hidden
+        >
+          <button class="op-button" type="button" data-agenda-jump="calendar" aria-pressed="true">
+            Horários do dia
+          </button>
+          <button
+            class="op-button"
+            type="button"
+            data-agenda-jump="managed-day"
+            aria-pressed="false"
+          >
+            Reservas
+          </button>
+          <button class="op-button" type="button" data-agenda-jump="recovery" aria-pressed="false">
+            Recuperação e retornos
+          </button>
+          <button class="op-button" type="button" data-agenda-jump="pilot" aria-pressed="false">
+            Confirmações
+          </button>
+          <button
+            class="op-button"
+            type="button"
+            data-agenda-jump="configuration"
+            aria-pressed="false"
+            hidden
+          >
+            Configurar agenda
+          </button>
+        </nav>
         <section
           id="agenda-calendar"
           class="op-results-panel"
@@ -62,20 +100,6 @@
             <div id="agenda-receipt-actions"></div>
           </section>
           <div id="agenda-day"></div>
-          <details id="agenda-task-links" hidden>
-            <summary>Outras tarefas da agenda</summary>
-            <nav class="lm-agenda-nav" aria-label="Ir para uma tarefa da agenda">
-              <button class="op-button" type="button" data-agenda-jump="managed-day">
-                Gerenciar reservas
-              </button>
-              <button class="op-button" type="button" data-agenda-jump="recovery">
-                Recuperação e retornos
-              </button>
-              <button class="op-button" type="button" data-agenda-jump="pilot">
-                Acompanhar confirmações
-              </button>
-            </nav>
-          </details>
         </section>
         <details id="agenda-pilot" class="op-results-panel">
           <summary>Acompanhamento de confirmações</summary>

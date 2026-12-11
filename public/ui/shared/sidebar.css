@@ -470,3 +470,13 @@ body.lm-sidebar-collapsed {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+.lm-sidebar-group + .lm-sidebar-group {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-border);
+}
+.lm-sidebar-item[aria-current='page'] {
+  border-inline-start: 3px solid var(--ui-accent);
+  font-weight: 650;
+}

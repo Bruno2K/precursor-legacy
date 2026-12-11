@@ -370,3 +370,13 @@
 .lm-topbar .op-connection-dot[data-state='syncing']::before {
   background: var(--retorna-amber);
 }
+
+.lm-header-context {
+  font: 600 14px/1.3 var(--retorna-font);
+  color: var(--palette-dark-text);
+}
+@media (max-width: 420px) {
+  .lm-header-context {
+    display: none;
+  }
+}

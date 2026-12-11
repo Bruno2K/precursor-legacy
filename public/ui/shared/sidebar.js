@@ -13,40 +13,62 @@
     moon: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/>',
     collapse: '<path d="m14 6-6 6 6 6"/>',
   };
-  const menus = {
-    supervisor: [
+  const groups = [
+    [
+      'Atendimento',
       [
-        'Acompanhamento',
-        [
-          ['atendein', 'Atendimentos', 'chat'],
-          ['report1', 'Relatórios', 'reports'],
-        ],
-      ],
-      [
-        'Administração',
-        [
-          ['agentes', 'Equipe e acessos', 'team'],
-          ['clientes', 'Clientes', 'team'],
-          ['mailing', 'Listas de contatos', 'list'],
-          ['template', 'Modelos de mensagem', 'chat'],
-          ['cadsta', 'Encerramentos', 'check'],
-          ['canal', 'Conexão WhatsApp', 'settings'],
-        ],
+        ['/atendente/chat.html', 'Conversas e solicitações', 'chat'],
+        ['/atendente/agenda.html', 'Agenda', 'list'],
+        ['/jornada', 'Jornada de atendimento', 'list'],
+        ['/atendente/consulta.html', 'Histórico', 'history'],
       ],
     ],
-    operator: [
+    [
+      'Acompanhamento',
       [
-        'Atendimento',
-        [
-          ['chat', 'Conversas', 'chat'],
-          ['jornada', 'Jornada de atendimento', 'list'],
-          ['agenda', 'Agenda', 'list'],
-          ['indicadores', 'Indicadores', 'reports'],
-          ['consulta', 'Histórico', 'history'],
-        ],
+        ['/supervisor/dashboard.html', 'Visão da operação', 'dashboard', 'manager'],
+        ['/supervisor/atendein.html', 'Atendimentos em curso', 'chat', 'manager'],
+        ['/atendente/indicadores.html', 'Indicadores da clínica', 'reports'],
+        ['/supervisor/report1.html', 'Relatórios', 'reports', 'manager'],
       ],
     ],
+    [
+      'Contatos',
+      [
+        ['/supervisor/clientes.html', 'Clientes', 'team', 'manager'],
+        ['/supervisor/mailing.html', 'Listas de contatos', 'list', 'legacy'],
+      ],
+    ],
+    [
+      'Configurações',
+      [
+        ['/supervisor/agentes.html', 'Equipe e acessos', 'team', 'manager'],
+        ['/supervisor/template.html', 'Modelos de mensagem', 'chat', 'legacy'],
+        ['/supervisor/cadsta.html', 'Encerramentos', 'check', 'manager'],
+        ['/supervisor/canal.html', 'Conexão WhatsApp', 'settings', 'manager'],
+      ],
+    ],
+  ];
+  const aliases = {
+    '/features/inbox-journey/index.html': '/jornada',
+    '/supervisor/report2.html': '/supervisor/report1.html',
   };
+  function currentPath() {
+    return aliases[location.pathname] || location.pathname;
+  }
+  function journeyReturn(manager) {
+    const target = new URLSearchParams(location.search).get('voltar');
+    const choices = groups.flatMap(([, items]) => items);
+    const item = choices.find(([path]) => path === target?.split(/[?#]/)[0] && path !== '/jornada');
+    if (item && (!item[3] || manager)) {
+      const url = new URL(target, location.origin);
+      if (url.origin === location.origin && url.pathname === item[0])
+        return { href: url.pathname + url.search + url.hash, label: item[1] };
+    }
+    return manager
+      ? { href: '/supervisor/dashboard.html', label: 'Visão da operação' }
+      : { href: '/atendente/chat.html', label: 'Conversas e solicitações' };
+  }
   function icon(name) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
@@ -125,7 +147,7 @@
     return { trigger, panel, close };
   }
   let current;
-  function mount(host, role) {
+  function mount(host, role, { manager } = {}) {
     if (!host || host.dataset.sidebarMounted) return;
     host.dataset.sidebarMounted = 'true';
     host.className = 'lm-sidebar';
@@ -157,48 +179,38 @@
     host.append(heading);
     const nav = document.createElement('nav');
     nav.className = 'lm-sidebar-links';
-    nav.setAttribute('aria-label', role === 'supervisor' ? 'Gestão' : 'Atendimento');
-    const pathname = location.pathname.split('/').pop();
+    nav.setAttribute('aria-label', 'Áreas de trabalho');
     function renderMenu(manager) {
+      const focused = nav.contains(document.activeElement)
+        ? document.activeElement.getAttribute('href')
+        : null;
       nav.replaceChildren();
-      const groups = manager ? [...menus.operator, ...menus.supervisor] : menus.operator;
-      const module = document.createElement('section');
-      module.className = 'lm-sidebar-module';
-      module.setAttribute('aria-label', 'Mensageria');
-      const moduleTitle = document.createElement('div');
-      moduleTitle.className = 'lm-sidebar-module-title';
-      moduleTitle.textContent = 'Mensageria';
-      module.append(moduleTitle);
-      const sections = manager
-        ? [['Início', [['dashboard', 'Visão geral', 'dashboard']]], ...groups]
-        : groups;
-      for (const [label, items] of sections) {
+      const path = currentPath();
+      for (const [label, items] of groups) {
         const section = document.createElement('div');
         section.className = 'lm-sidebar-group';
         const title = document.createElement('span');
         title.className = 'lm-sidebar-section';
         title.textContent = label;
-        section.append(title);
-        for (const [page, text, name] of items) {
-          if (
-            window.LMRuntime?.messagingProvider === 'baileys' &&
-            ['mailing', 'template'].includes(page)
-          )
-            continue;
+        for (const [href, text, name, access] of items) {
+          if (access && !manager) continue;
+          if (access === 'legacy' && window.LMRuntime?.messagingProvider === 'baileys') continue;
           const link = document.createElement('a');
           link.className = 'lm-sidebar-item';
-          const area = ['chat', 'consulta', 'agenda', 'indicadores'].includes(page)
-            ? 'atendente'
-            : 'supervisor';
-          link.href = page === 'jornada' ? '/jornada' : `/${area}/${page}.html`;
+          link.href = href;
           link.title = text;
-          link.setAttribute('aria-label', text);
-          if (
-            pathname === page + '.html' ||
-            (role === 'supervisor' && page === 'report1' && pathname === 'report2.html')
-          )
-            link.setAttribute('aria-current', 'page');
-          if (role === 'operator' && page === 'consulta') link.id = 'buttonConsult';
+          if (path === href) link.setAttribute('aria-current', 'page');
+          if (role === 'operator' && href === '/atendente/consulta.html') link.id = 'buttonConsult';
+          if (href === '/jornada' && path !== href) {
+            const withOrigin = () => {
+              const params = new URLSearchParams({
+                voltar: location.pathname + location.search + location.hash,
+              });
+              link.href = '/jornada?' + params;
+            };
+            link.addEventListener('pointerdown', withOrigin);
+            link.addEventListener('click', withOrigin);
+          }
           link.append(icon(name));
           const span = document.createElement('span');
           span.className = 'lm-sidebar-label';
@@ -206,15 +218,23 @@
           link.append(span);
           section.append(link);
         }
-        if (label === 'Início') {
-          section.classList.add('lm-sidebar-home');
+        if (section.childElementCount) {
+          section.prepend(title);
           nav.append(section);
-        } else module.append(section);
+        }
       }
-      nav.append(module);
+      if (focused) {
+        const links = [...nav.querySelectorAll('a')];
+        (
+          links.find((link) => link.getAttribute('href') === focused) ||
+          nav.querySelector('[aria-current]')
+        )?.focus();
+      }
     }
-    renderMenu(role === 'supervisor' || ['1', '2'].includes(sessionStorage.getItem('perfil')));
-    if (role === 'operator' && typeof fetch === 'function')
+    renderMenu(
+      manager ?? (role === 'supervisor' || ['1', '2'].includes(sessionStorage.getItem('perfil'))),
+    );
+    if (manager === undefined && role === 'operator' && typeof fetch === 'function')
       fetch('/auth/me', { credentials: 'same-origin' })
         .then((r) => (r.ok ? r.json() : null))
         .then((account) => {
@@ -222,9 +242,12 @@
             sessionStorage.setItem('perfil', account.perfil);
             const profileLabel = document.querySelector('.op-account small');
             if (profileLabel)
-              profileLabel.textContent = [1, 2].includes(Number(account.perfil))
-                ? 'Supervisor'
-                : 'Atendente';
+              profileLabel.textContent =
+                Number(account.perfil) === 1
+                  ? 'Gestor'
+                  : Number(account.perfil) === 2
+                    ? 'Supervisor'
+                    : 'Atendente';
             renderMenu([1, 2].includes(Number(account.perfil)));
           }
         })
@@ -277,9 +300,11 @@
     }
     function open() {
       if (document.body.classList.contains('lm-sidebar-open')) return;
-      background = [...document.querySelectorAll('.px-content,.op-workspace,.op-history')].map(
-        (node) => [node, node.inert],
-      );
+      background = [
+        ...document.querySelectorAll(
+          '.px-content,.op-workspace,.op-history,.lm-journey-main,.lm-topbar,.lm-skip',
+        ),
+      ].map((node) => [node, node.inert]);
       background.forEach(([node]) => {
         node.inert = true;
       });
@@ -356,6 +381,9 @@
   }
   window.LMSidebar = {
     mount,
+    journeyReturn,
+    activeSection: () =>
+      groups.find(([, items]) => items.some(([href]) => href === currentPath()))?.[0],
     action,
     preferences,
     open: () => current?.open(),

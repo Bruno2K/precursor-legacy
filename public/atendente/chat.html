@@ -87,6 +87,14 @@
               </button>
             </div>
           </div>
+          <div class="op-inbox-task">
+            <button type="button" id="op-inbox-requests" aria-pressed="false">
+              Tratar solicitações
+            </button>
+            <p id="op-inbox-request-guide" role="status" hidden>
+              Selecione a conversa da pessoa na sua carteira para ver as solicitações.
+            </p>
+          </div>
           <label class="op-search"
             ><i class="fas fa-search"></i
             ><input
@@ -115,7 +123,7 @@
               data-inbox-tab="received"
               tabindex="-1"
             >
-              Receptivo <span data-count="userRecList">0</span></button
+              Recebidas <span data-count="userRecList">0</span></button
             ><button
               type="button"
               role="tab"
@@ -125,7 +133,7 @@
               data-inbox-tab="outbound"
               tabindex="-1"
             >
-              Ativo <span data-count="userAtvList">0</span>
+              Iniciadas <span data-count="userAtvList">0</span>
             </button>
           </div>
           <div class="op-inbox-scroll">

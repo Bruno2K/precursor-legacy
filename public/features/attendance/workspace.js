@@ -101,11 +101,17 @@
     const inbox = document.querySelector('.op-inbox-scroll');
     const tabs = Array.from(document.querySelectorAll('[data-inbox-tab]'));
     const panes = Array.from(document.querySelectorAll('[data-inbox-pane]'));
+    const task = document.getElementById('op-inbox-requests');
+    const guide = document.getElementById('op-inbox-request-guide');
+    const listTabs = task && document.querySelector('.op-inbox-tabs');
+    let requestMode = false;
     let selectedList = 'active';
     function renderLists() {
       const searching = !!input?.value.trim();
       panes.forEach((pane) => {
-        pane.hidden = !searching && pane.dataset.inboxPane !== selectedList;
+        pane.hidden = requestMode
+          ? pane.dataset.inboxPane !== 'active'
+          : !searching && pane.dataset.inboxPane !== selectedList;
       });
       tabs.forEach((tab) => {
         const selected = tab.dataset.inboxTab === selectedList;
@@ -142,11 +148,17 @@
       let visible = 0;
       inbox?.querySelectorAll('.user-list-item').forEach((card) => {
         card.hidden = !card.textContent.toLocaleLowerCase('pt-BR').includes(term);
-        if (!card.hidden) visible++;
+        if (!card.hidden && (!requestMode || card.closest('[data-inbox-pane="active"]'))) visible++;
       });
       renderLists();
       const empty = document.querySelector('.op-no-matches');
-      if (empty) empty.hidden = !term || visible > 0;
+      if (empty) {
+        empty.hidden = (!term && !requestMode) || visible > 0;
+        const message = requestMode
+          ? 'Nenhuma conversa disponível na sua carteira com esse filtro.'
+          : 'Nenhuma conversa corresponde à busca.';
+        if (empty.textContent !== message) empty.textContent = message;
+      }
     }
     input?.addEventListener('input', filterContacts);
     if (inbox)
@@ -158,6 +170,7 @@
     const chat = document.getElementById('chatPanel');
     if (!chat) return;
     const requests = document.getElementById('op-requests');
+    let requestAfterSelection;
     const focusStatus = document.getElementById('op-focus-status');
     function clearRequestedSession() {
       requestedSession = null;
@@ -166,7 +179,9 @@
     }
     function readRequestedSession() {
       clearRequestedSession();
-      requestedSession = new URLSearchParams(location.hash.slice(1)).get('focusSession');
+      const route = new URLSearchParams(location.hash.slice(1));
+      requestedSession = route.get('focusSession');
+      requestAfterSelection = route.get('solicitacao');
       if (!requestedSession || !focusStatus) return;
       focusStatus.hidden = false;
       focusStatus.textContent = 'Localizando a conversa na sua carteira…';
@@ -176,19 +191,31 @@
       }, 8000);
       synchronizeSelection();
     }
-    requests?.addEventListener('click', () => {
-      const active = chat.querySelector('.chat-body-messages:not(.closedChat):not(#chatDefault)');
-      if (active?.dataset.sessionId) {
-        const mobile = active.id.slice(4);
-        window.LMStaffRequests.open({
-          sessionId: active.dataset.sessionId,
-          mobile,
-          contact: document.getElementById('userMobileSpan')?.textContent.trim(),
-          protocol: document.getElementById('protocol' + mobile)?.textContent.trim(),
-          trigger: requests,
-        });
-      }
-    });
+    function selectedConversation() {
+      return chat.querySelector('.chat-body-messages:not(.closedChat):not(#chatDefault)');
+    }
+    function openRequests(active, trigger, requestId) {
+      if (!active?.dataset.sessionId) return;
+      const mobile = active.id.slice(4);
+      window.LMStaffRequests.open({
+        sessionId: active.dataset.sessionId,
+        mobile,
+        contact: document.getElementById('op-contact-name')?.textContent.trim(),
+        protocol: document.getElementById('protocol' + mobile)?.textContent.trim(),
+        trigger,
+        requestId,
+      });
+    }
+    function showRequestMode(next) {
+      requestMode = next;
+      task.setAttribute('aria-pressed', String(next));
+      task.textContent = next ? 'Voltar à caixa de entrada' : 'Tratar solicitações';
+      guide.hidden = !next;
+      listTabs.hidden = next;
+      filterContacts();
+    }
+    task?.addEventListener('click', () => showRequestMode(!requestMode));
+    requests?.addEventListener('click', () => openRequests(selectedConversation(), requests));
     let previousMobile;
     function synchronizeSelection() {
       if (requestedSession) {
@@ -197,8 +224,11 @@
         );
         const card = requested && document.getElementById('list' + requested.id.slice(4));
         if (card?.dataset.openChat) {
+          const request = requestAfterSelection;
+          requestAfterSelection = null;
           clearRequestedSession();
           card.click();
+          if (request) openRequests(requested, requests, request);
         }
       }
       const active = chat.querySelector('.chat-body-messages:not(.closedChat):not(#chatDefault)');
@@ -243,14 +273,29 @@
     // Clicking the already selected card must also reopen its mobile conversation.
     inbox?.addEventListener('click', (event) => {
       const card = event.target.closest('.user-list-item');
-      if (card) {
-        clearRequestedSession();
-        if (card.dataset.openChat) openChat(card.id);
+      if (!card) return;
+      clearRequestedSession();
+      if (card.dataset.openChat) openChat(card.id);
+      const conversation = selectedConversation();
+      const session = conversation?.dataset.sessionId;
+      if (session) {
+        const route = new URL(location.href);
+        route.hash = new URLSearchParams({ focusSession: session });
+        history.replaceState(history.state, '', route);
+      }
+      if (requestMode) {
+        showRequestMode(false);
+        body.classList.remove('op-conversation-view');
+        openRequests(conversation, task);
+      } else {
         body.classList.add('op-conversation-view');
       }
     });
     document.querySelector('[data-inbox-back]')?.addEventListener('click', () => {
       body.classList.remove('op-conversation-view');
+      const route = new URL(location.href);
+      route.hash = '';
+      history.replaceState(history.state, '', route);
       input?.focus();
     });
     window.addEventListener('hashchange', readRequestedSession);

@@ -1,7 +1,10 @@
 /* One authenticated header; role controls only identity and navigation destination. */
 (function () {
   'use strict';
-  function mount(host, { role = 'operator', title = 'Atendimento' } = {}) {
+  function mount(
+    host,
+    { role = 'operator', title = 'Atendimento', account, heading = true, loginPath } = {},
+  ) {
     if (!host || host.dataset.headerMounted) return;
     host.dataset.headerMounted = 'true';
     host.classList.add('op-topbar', 'lm-topbar');
@@ -12,15 +15,22 @@
     host.querySelector('.op-header-brand').href = operator
       ? '/atendente/chat.html'
       : '/supervisor/dashboard.html';
-    host.querySelector('h1').textContent = title;
+    const titleNode = host.querySelector('h1');
+    if (heading) titleNode.textContent = title;
+    else {
+      const context = document.createElement('span');
+      context.className = 'lm-header-context';
+      context.textContent = title;
+      titleNode.replaceWith(context);
+    }
     const name = host.querySelector('strong');
     name.id = operator ? 'user-name' : 'lboperador';
-    name.textContent = sessionStorage.getItem('fkname') || (operator ? 'Atendente' : 'Supervisor');
+    name.textContent =
+      account?.nome || sessionStorage.getItem('fkname') || (operator ? 'Atendente' : 'Supervisor');
+    const profile = Number(account?.perfil || sessionStorage.getItem('perfil'));
     host.querySelector('small').textContent =
-      !operator || ['1', '2'].includes(sessionStorage.getItem('perfil'))
-        ? 'Supervisor'
-        : 'Atendente';
-    const avatar = sessionStorage.getItem('avatar');
+      profile === 1 ? 'Gestor' : profile === 2 || !operator ? 'Supervisor' : 'Atendente';
+    const avatar = account?.avatar || sessionStorage.getItem('avatar');
     const image = host.querySelector('.op-account img');
     image.id = operator ? 'user-profile-pic' : 'lm-account-avatar';
     image.src =
@@ -46,8 +56,10 @@
       if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
     });
     window.LMHeader.openAccount = () => setOpen(true);
-    if (!operator)
-      host.querySelector('#buttonLogout').addEventListener('click', () => window.LMLogout?.());
+    if (!operator || loginPath)
+      host
+        .querySelector('#buttonLogout')
+        .addEventListener('click', () => window.LMLogout?.(loginPath));
   }
   window.LMHeader = { mount };
 })();

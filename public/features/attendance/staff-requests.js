@@ -391,11 +391,9 @@
     const returnTo = location.pathname.startsWith('/supervisor/') ? 'supervision' : 'attendance';
     const scope = new URLSearchParams({ sessionId: state.sessionId, contextId, returnTo });
     if (requestId) scope.set('requestId', requestId);
-    return node('a', 'Reservar na Agenda (nova aba)', {
+    return node('a', 'Reservar na Agenda', {
       class: 'lm-request-booking',
       href: '/atendente/agenda.html#' + scope,
-      target: '_blank',
-      rel: 'opener',
     });
   }
 

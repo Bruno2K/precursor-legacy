@@ -221,3 +221,22 @@ html[data-theme='dark'] .lm-agenda {
   outline: 2px solid var(--retorna-focus);
   outline-offset: 2px;
 }
+
+.lm-agenda-task-nav {
+  padding-block: 8px;
+  border-block-end: 1px solid var(--lm-line);
+  margin-block-end: 12px;
+}
+.lm-agenda-task-nav button[aria-pressed='true'] {
+  background: var(--retorna-action);
+  color: white;
+  border-color: var(--retorna-action);
+}
+.lm-agenda-page-heading #agenda-return {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+.lm-agenda [hidden] {
+  display: none !important;
+}

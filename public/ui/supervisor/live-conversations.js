@@ -11,7 +11,8 @@
     transferRecord,
     closeRecord,
     historySession;
-  let requestedSession = new URLSearchParams(location.hash.slice(1)).get('focusSession');
+  const route = new URLSearchParams(location.hash.slice(1));
+  let requestedSession = route.get('focusSession');
   const parse = (value) => (typeof value === 'string' ? JSON.parse(value) : value);
   const refresh = () => socket.emit('bi-getatendein', { presence: scope });
   const context = (record) =>
@@ -129,9 +130,11 @@
       window.LMFeedback.notice('Não foi possível exibir a conversa.');
     }
   });
-  document.getElementById('sup-request-review')?.addEventListener('click', (event) => {
-    window.LMStaffRequests.openReview(event.currentTarget);
-  });
+  const review = document.getElementById('sup-request-review');
+  review?.addEventListener('click', () => window.LMStaffRequests.openReview(review));
+  if (new URLSearchParams(location.search).get('visao') === 'pendencias') {
+    document.addEventListener('DOMContentLoaded', () => review?.click(), { once: true });
+  }
   element.addEventListener('click', (event) => {
     const button = event.target.closest('[data-conversation-action]');
     if (!button || !socket.connected || pending) return;
@@ -157,10 +160,24 @@
     }
   });
   function render(records) {
-    if (requestedSession && records.some(({ sessionid }) => sessionid === requestedSession)) {
-      historySession = requestedSession;
+    const requested =
+      requestedSession && records.find(({ sessionid }) => sessionid === requestedSession);
+    if (requested) {
       requestedSession = null;
-      socket.emit('bi-livehistory', { sessionid: historySession });
+      const requestId = route.get('solicitacao');
+      if (requestId) {
+        window.LMStaffRequests.open({
+          sessionId: requested.sessionid,
+          mobile: requested.mobile,
+          contact: requested.name,
+          protocol: requested.protocolo,
+          requestId,
+          trigger: review,
+        });
+      } else {
+        historySession = requested.sessionid;
+        socket.emit('bi-livehistory', { sessionid: historySession });
+      }
     }
     if (table) {
       table.clear().rows.add(records).draw(false);
