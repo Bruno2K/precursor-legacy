@@ -29,15 +29,18 @@
       <main class="mainContent op-history lm-agenda" id="main-content">
         <h2>Agenda por profissional</h2>
         <p id="agenda-status" role="status" aria-live="polite">Carregando agenda…</p>
-        <p id="agenda-booking-receipt" role="status" hidden></p>
-        <a id="agenda-pilot-link" href="#agenda-pilot">Acompanhamento de confirmações</a>
+        <a id="agenda-return" href="/atendente/chat.html" hidden>Voltar ao atendimento</a>
         <section
           id="agenda-calendar"
           class="op-results-panel"
           aria-labelledby="agenda-calendar-title"
           hidden
         >
-          <h3 id="agenda-calendar-title">Agenda do dia</h3>
+          <div class="lm-agenda-day-heading">
+            <h3 id="agenda-calendar-title">Agenda do dia</h3>
+            <p id="agenda-timezone" hidden></p>
+          </div>
+          <p id="agenda-linked-patient" hidden></p>
           <form id="agenda-filters" class="lm-agenda-fields">
             <label>Profissional<select id="agenda-professional" required></select></label>
             <label
@@ -46,20 +49,19 @@
             <label>Serviço<select id="agenda-service"></select></label>
             <button type="submit" class="op-button">Consultar horários</button>
           </form>
-          <div id="agenda-day" aria-live="polite"></div>
+          <section id="agenda-booking-receipt" aria-labelledby="agenda-receipt-title" hidden>
+            <h3 id="agenda-receipt-title" tabindex="-1"></h3>
+            <p id="agenda-receipt-summary"></p>
+            <p id="agenda-receipt-status" role="status"></p>
+            <div id="agenda-receipt-actions"></div>
+          </section>
+          <div id="agenda-day"></div>
         </section>
-        <section
-          id="agenda-pilot"
-          class="op-results-panel"
-          aria-labelledby="agenda-pilot-title"
-          tabindex="-1"
-        >
-          <h3 id="agenda-pilot-title">Acompanhamento de confirmações</h3>
-          <p id="agenda-pilot-status" role="status" aria-live="polite">
-            Carregando acompanhamento…
-          </p>
+        <details id="agenda-pilot" class="op-results-panel">
+          <summary>Acompanhamento de confirmações</summary>
+          <p id="agenda-pilot-status" role="status" aria-live="polite"></p>
           <div id="agenda-pilot-content"></div>
-        </section>
+        </details>
         <section id="agenda-setup" class="op-filter-panel" hidden></section>
         <section id="agenda-configuration" class="op-filter-panel" hidden></section>
       </main>
