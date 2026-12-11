@@ -158,6 +158,21 @@
     const chat = document.getElementById('chatPanel');
     if (!chat) return;
     const requests = document.getElementById('op-requests');
+    const focusStatus = document.getElementById('op-focus-status');
+    if (requestedSession && focusStatus) {
+      focusStatus.hidden = false;
+      focusStatus.textContent = 'Localizando a conversa na sua carteira…';
+      window.setTimeout(() => {
+        if (requestedSession) {
+          requestedSession = null;
+          focusStatus.textContent = 'A conversa do link não está disponível na sua carteira.';
+        }
+      }, 8000);
+    }
+    function clearRequestedSession() {
+      requestedSession = null;
+      if (focusStatus) focusStatus.hidden = true;
+    }
     requests?.addEventListener('click', () => {
       const active = chat.querySelector('.chat-body-messages:not(.closedChat):not(#chatDefault)');
       if (active?.dataset.sessionId) {
@@ -179,7 +194,7 @@
         );
         const card = requested && document.getElementById('list' + requested.id.slice(4));
         if (card?.dataset.openChat) {
-          requestedSession = null;
+          clearRequestedSession();
           card.click();
         }
       }
@@ -226,6 +241,7 @@
     inbox?.addEventListener('click', (event) => {
       const card = event.target.closest('.user-list-item');
       if (card) {
+        clearRequestedSession();
         if (card.dataset.openChat) openChat(card.id);
         body.classList.add('op-conversation-view');
       }

@@ -427,24 +427,49 @@
   async function refresh() {
     const assigned = await api('/assigned');
     get('assignment').hidden = manager && activePane !== 'assignment';
-    renderTable(
-      get('assigned'),
-      ['Protocolo', 'Intenção', 'Motivo', 'Liberação'],
-      assigned.map((item) => [
-        item.protocol,
-        intents[item.intent],
-        details(item.reason),
-        button(
-          'Liberar próximas entradas',
-          run(async () => {
-            await api('/assigned/' + encodeURIComponent(item.id) + '/release', {});
-            await refresh();
-            notice('Próximas entradas liberadas após o encerramento.');
-          }),
-        ),
-      ]),
-      'Nenhum atendimento encaminhado está atribuído a você.',
-    );
+    const assignment = get('assigned');
+    if (!assigned.length)
+      assignment.replaceChildren(el('p', 'Nenhum atendimento encaminhado está atribuído a você.'));
+    else {
+      const list = el('ul');
+      list.className = 'journey-assignments';
+      for (const item of assigned) {
+        const card = el('li');
+        const protocol = el('h3', item.protocol);
+        const link = el('a', 'Abrir conversa');
+        link.href = '/atendente/chat.html#' + new URLSearchParams({ focusSession: item.id });
+        const review = el('details');
+        review.append(
+          el('summary', 'Liberar próximas entradas'),
+          el(
+            'p',
+            'A conversa atribuída continua com a equipe. Libere as próximas entradas quando terminar.',
+          ),
+          button(
+            'Confirmar liberação',
+            run(async () => {
+              await api('/assigned/' + encodeURIComponent(item.id) + '/release', {});
+              await refresh();
+              notice('Próximas entradas liberadas.');
+              get('assigned-title').focus();
+            }),
+          ),
+        );
+        card.append(
+          protocol,
+          el(
+            'p',
+            [intents[item.intent], details(item.reason), item.sector || 'Recepção geral']
+              .filter(Boolean)
+              .join(' · '),
+          ),
+          link,
+          review,
+        );
+        list.append(card);
+      }
+      assignment.replaceChildren(list);
+    }
     if (!manager) return;
     const [queue, metrics] = await Promise.all([api('/queue'), api('/metrics')]);
     renderTable(
