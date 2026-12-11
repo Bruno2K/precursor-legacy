@@ -1,4 +1,7 @@
 'use strict';
+const { createFromIntake } = require('../../attendance-requests');
+const { requestReason } = require('../journeys/engine');
+const { eligible, sectorMatch, metric, assertIntakeChannel } = require('../journeys/repository');
 const { claimIntake, observeMessage } = require('../response-observation');
 const crypto = require('crypto');
 const { transaction, query } = require('../../../platform/database');
@@ -7,10 +10,10 @@ async function claim(db, user, priority = false) {
   return transaction(db, async (conn) => {
     const [operator] = await query(
       conn,
-      'SELECT id,userLock FROM tab_usuarios WHERE id=? AND status=1 FOR UPDATE',
+      'SELECT id,userLock,bloqueado FROM tab_usuarios WHERE id=? AND status=1 FOR UPDATE',
       [user.id],
     );
-    if (!operator || !Number(operator.userLock))
+    if (!operator || !Number(operator.userLock) || operator.bloqueado === 'sim')
       throw fail('FORBIDDEN', 'Fila bloqueada para este usuário');
     const [capacity] = await query(
       conn,
@@ -21,8 +24,13 @@ async function claim(db, user, priority = false) {
       return { limit: true };
     const [row] = await query(
       conn,
-      'SELECT * FROM tab_filain WHERE status=? ORDER BY dtin,mobile LIMIT 1 FOR UPDATE SKIP LOCKED',
-      [priority ? 7 : 1],
+      `SELECT q.* FROM tab_filain q WHERE q.status=? AND NOT EXISTS (
+        SELECT 1 FROM app_journey_sessions j WHERE j.queue_id=q.sessionBotCcs AND j.sector IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM app_journey_sectors s WHERE ${sectorMatch} AND s.operator_id=?)
+          AND EXISTS (SELECT 1 FROM app_journey_sectors s JOIN tab_usuarios u ON u.id=s.operator_id AND ${eligible}
+            WHERE ${sectorMatch} AND (SELECT COUNT(*) FROM tab_atendein a WHERE a.fkto=u.id) < ?)
+      ) ORDER BY q.dtin,q.mobile LIMIT 1 FOR UPDATE SKIP LOCKED`,
+      [priority ? 7 : 1, user.id, Number(process.env.MAX_ACTIVE_CONVERSATIONS || 40)],
     );
     if (!row) return { empty: true };
     const [existing] = await query(
@@ -60,6 +68,44 @@ async function claim(db, user, priority = false) {
       ],
     );
     await claimIntake(conn, row.sessionBotCcs, sessionid);
+    const [journey] = await query(
+      conn,
+      'SELECT * FROM app_journey_sessions WHERE queue_id=? FOR UPDATE',
+      [row.sessionBotCcs],
+    );
+    if (journey?.state === 'human') {
+      if (journey.sector) {
+        const [member] = await query(
+          conn,
+          'SELECT 1 FROM app_journey_sectors WHERE scope=? AND name=? AND operator_id=?',
+          [journey.scope, journey.sector, user.id],
+        );
+        if (!member) {
+          await metric(conn, journey, 'fallback', 'sector_unavailable');
+          await query(
+            conn,
+            "UPDATE app_journey_sessions SET sector=NULL,reason='sector_unavailable' WHERE queue_id=?",
+            [journey.queue_id],
+          );
+          await query(conn, "UPDATE tab_atendein SET optValue='Recepção geral' WHERE sessionid=?", [
+            sessionid,
+          ]);
+        }
+      }
+      await createFromIntake(
+        conn,
+        { sessionid, fkto: user.id, closed: false },
+        {
+          operationId: journey.queue_id,
+          intent: journey.intent,
+          reviewReason: requestReason(journey.reason, journey.intent),
+        },
+      );
+      await query(conn, 'UPDATE app_journey_sessions SET claimed_session=? WHERE queue_id=?', [
+        sessionid,
+        journey.queue_id,
+      ]);
+    }
     await query(conn, 'DELETE FROM tab_filain WHERE mobile=?', [row.mobile]);
     return {
       limit: false,
@@ -140,6 +186,11 @@ async function sendText(db, user, payload) {
     if (!row) throw fail('CONFLICT', 'Atendimento não está mais ativo');
     if (!isSupervisor(user) && row.fkto !== user.id) throw fail('FORBIDDEN');
     require('../../../integrations/messaging-requests').assertConversationChannel(row);
+    await assertIntakeChannel(
+      conn,
+      row.sessionBotCcs,
+      require('../../../integrations/channel-state').currentAccount(),
+    );
     const request = require('../../../integrations/messaging-requests').createTextRequest({
       text: message,
       mobile: number,

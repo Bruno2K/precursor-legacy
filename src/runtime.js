@@ -92,6 +92,11 @@ function createRuntime({
     readLegacyHoliday: modules.legacyAvailability.holiday,
     sendText: modules.sender.text,
     sendWelcome: modules.sender.welcome,
+    journey: require('./modules/messaging').createJourneyEngine({
+      enqueueReply: messaging.enqueueJourneyReply,
+      classifyReminder: require('./modules/agenda').reminders.classifyInboxReference,
+      channelNumber: () => channel.infraMobile,
+    }),
   });
   const worker = require('./workers/message-worker').createMessageWorker({
     applyInbox: () => messaging.applyInbox(database),

@@ -68,6 +68,7 @@ module.exports = function mountApplication({
   require('./availability').mount(app, { auth, db: database });
   require('./customers').mount(app, { auth, db: database });
   require('./attendance-requests').mount(app, { auth, db: database });
+  require('./inbox-journeys').mount(app, { auth, db: database, publicDirectory, io });
   require('./agenda').mount(app, { auth, db: database });
   app.use('/exports/', exportReqs);
   app.use('/api/', ubcApi);

@@ -1,4 +1,6 @@
 'use strict';
+const { assertIntakeChannel } = require('../journeys/repository');
+const { currentAccount } = require('../../../integrations/channel-state');
 const { observeMessage } = require('../response-observation');
 const { createHash } = require('node:crypto');
 const { transaction, query } = require('../../../platform/database');
@@ -44,8 +46,9 @@ function createMediaService({ database, enqueue, cdn, channel, mediaStore }) {
         [phone],
       );
       if (!conversation) throw fail('CONFLICT', 'Atendimento não está ativo');
-      require('../../../integrations/messaging-requests').assertConversationChannel(conversation);
       if (!isSupervisor(actor) && conversation.fkto !== actor.id) throw fail('FORBIDDEN');
+      require('../../../integrations/messaging-requests').assertConversationChannel(conversation);
+      await assertIntakeChannel(connection, conversation.sessionBotCcs, currentAccount());
       const key = createHash('sha256')
         .update(actor.id + ':' + input.clientMessageId)
         .digest('hex');

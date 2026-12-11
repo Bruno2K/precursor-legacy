@@ -271,9 +271,11 @@ test(
     const existing = await booking({ start: at(-2, '10:00'), made: stamp(-12) });
     const original = await query(db, 'SELECT * FROM app_agenda_bookings');
     const priorPreferences = await query(db, 'SELECT * FROM app_quick_replies');
-    assert.deepEqual(await runner.migrate(ddl, migrations), ['016_agenda_indicators.sql']);
-    assert.deepEqual(await runner.migrate(ddl, migrations), []);
+    const throughIndicators = migrations.filter(({ filename }) => filename < '017');
+    assert.deepEqual(await runner.migrate(ddl, throughIndicators), ['016_agenda_indicators.sql']);
+    assert.deepEqual(await runner.migrate(ddl, throughIndicators), []);
     assert.deepEqual((await runner.history(ddl)).slice(0, -1), ledger);
+    await runner.migrate(ddl, migrations);
     assert.deepEqual(await query(db, 'SELECT * FROM app_agenda_bookings'), original);
     assert.deepEqual(await query(db, 'SELECT * FROM app_quick_replies'), priorPreferences);
     assert.equal((await assertCompatible(db)).compatible, true);

@@ -107,38 +107,60 @@ async function create(db, actor, sessionId, input) {
     throw fail('VALIDATION', 'Selecione o paciente ou encaminhe à revisão.');
   if (contextId && ['identity_unconfirmed', 'authority_unconfirmed'].includes(reviewReason))
     throw fail('VALIDATION', 'Encaminhe identidade ou autoridade incerta sem selecionar paciente.');
+  return transaction(db, async (conn) => {
+    const conversation = await scope(conn, actor, sessionId, false);
+    return writeRequest(conn, actor, conversation, {
+      operationId,
+      intent,
+      reviewReason,
+      contextId,
+    });
+  });
+}
+
+async function writeRequest(
+  conn,
+  actor,
+  conversation,
+  { operationId, intent, reviewReason, contextId },
+) {
   const hash = createHash('sha256')
     .update(JSON.stringify([contextId, intent, reviewReason]))
     .digest('hex');
-  return transaction(db, async (conn) => {
-    const conversation = await scope(conn, actor, sessionId, false);
-    const [existing] = await query(
-      conn,
-      'SELECT * FROM app_attendance_requests WHERE session_id=? AND operation_id=? FOR UPDATE',
-      [conversation.sessionid, operationId],
-    );
-    if (existing) {
-      if (existing.operation_hash !== hash)
-        throw fail('CONFLICT', 'A decisão original é diferente.');
-      await audit(conn, actor, 'attendance_request.read', existing.id);
-      return detail(conn, existing, conversation);
-    }
-    if (contextId && !(await lockVerifiedContext(conn, conversation, contextId)))
-      throw fail('CONFLICT', 'Revise o vínculo do paciente.');
-    const id = randomUUID();
-    const nextAction =
-      reviewActions.get(reviewReason) ??
-      (intent === 'human_handoff' ? 'human_handoff' : 'work_request');
-    await query(
-      conn,
-      `INSERT INTO app_attendance_requests
-         (id,session_id,context_id,operation_id,operation_hash,intent,review_reason,next_action)
-       VALUES (?,?,?,?,?,?,?,?)`,
-      [id, conversation.sessionid, contextId, operationId, hash, intent, reviewReason, nextAction],
-    );
-    await audit(conn, actor, 'attendance_request.created', id);
-    const row = await lockedRequest(conn, conversation, id);
-    return detail(conn, row, conversation);
+  const [existing] = await query(
+    conn,
+    'SELECT * FROM app_attendance_requests WHERE session_id=? AND operation_id=? FOR UPDATE',
+    [conversation.sessionid, operationId],
+  );
+  if (existing) {
+    if (existing.operation_hash !== hash) throw fail('CONFLICT', 'A decisão original é diferente.');
+    await audit(conn, actor, 'attendance_request.read', existing.id);
+    return detail(conn, existing, conversation);
+  }
+  if (contextId && !(await lockVerifiedContext(conn, conversation, contextId)))
+    throw fail('CONFLICT', 'Revise o vínculo do paciente.');
+  const id = randomUUID();
+  const nextAction =
+    reviewActions.get(reviewReason) ??
+    (intent === 'human_handoff' ? 'human_handoff' : 'work_request');
+  await query(
+    conn,
+    `INSERT INTO app_attendance_requests
+       (id,session_id,context_id,operation_id,operation_hash,intent,review_reason,next_action)
+     VALUES (?,?,?,?,?,?,?,?)`,
+    [id, conversation.sessionid, contextId, operationId, hash, intent, reviewReason, nextAction],
+  );
+  await audit(conn, actor, 'attendance_request.created', id);
+  return detail(conn, await lockedRequest(conn, conversation, id), conversation);
+}
+
+// Queue claim has already created and locked the conversation in this transaction.
+function createFromIntake(conn, conversation, { operationId, intent, reviewReason }) {
+  return writeRequest(conn, { id: 'inbox-journey' }, conversation, {
+    operationId,
+    intent,
+    reviewReason,
+    contextId: null,
   });
 }
 
@@ -301,4 +323,13 @@ async function lockLinkedRequest(conn, conversation, requestId, contextId) {
   return { id: row.id, state: row.state, intent: row.intent };
 }
 
-module.exports = { create, get, update, list, pendingClosed, reviewQueue, lockLinkedRequest };
+module.exports = {
+  create,
+  createFromIntake,
+  get,
+  update,
+  list,
+  pendingClosed,
+  reviewQueue,
+  lockLinkedRequest,
+};

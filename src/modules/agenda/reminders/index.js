@@ -268,4 +268,11 @@ function prepareForStaff(db, actor, bookingId, input) {
   return prepare(db, { actor, bookingId, revision: input?.revision });
 }
 
-module.exports = { prepare, prepareForStaff, runSimulator, createResponseSimulator, policy };
+module.exports = {
+  prepare,
+  prepareForStaff,
+  runSimulator,
+  createResponseSimulator,
+  classifyInboxReference: responses.classifyInboxReference,
+  policy,
+};

@@ -103,6 +103,12 @@ function createClient({
     if (current !== generation) return;
     const content = sdk.normalizeMessageContent(message.message);
     const text = content?.conversation || content?.extendedTextMessage?.text;
+    const context =
+      content?.extendedTextMessage?.contextInfo ||
+      content?.imageMessage?.contextInfo ||
+      content?.audioMessage?.contextInfo ||
+      content?.videoMessage?.contextInfo ||
+      content?.documentMessage?.contextInfo;
     let payload;
     if (typeof text === 'string') payload = { type: 'text', body: text };
     else {
@@ -127,6 +133,8 @@ function createClient({
       message_id: message.key.id,
       phone: number,
       username: message.pushName || '',
+      ...(context?.stanzaId && { reply_to: context.stanzaId }),
+      ...(message.messageTimestamp && { date: String(message.messageTimestamp) }),
       payload,
     });
   }
