@@ -1,8 +1,8 @@
 'use strict';
-const { query, transaction } = require('../../platform/database');
-const { fail } = require('../../platform/security');
-const { audit, authorize } = require('../agenda/repository');
-const { lockActiveConversation, lockVerifiedContext } = require('../patients');
+const { query, transaction } = require('../../../platform/database');
+const { fail } = require('../../../platform/security');
+const { audit, authorize } = require('../repository');
+const { lockActiveConversation, lockVerifiedContext } = require('../../patients');
 
 const template = Object.freeze({
   key: 'retorna_lembrete_administrativo_v1',

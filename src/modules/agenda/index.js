@@ -306,6 +306,7 @@ async function day(db, actor, professionalId, input) {
 }
 
 module.exports = {
+  reminders: require('./reminders'),
   catalog,
   configureZone,
   createProfessional,

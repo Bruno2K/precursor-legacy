@@ -1,11 +1,12 @@
 'use strict';
 const { Temporal } = require('@js-temporal/polyfill');
-const { query, transaction, withLock } = require('../../platform/database');
-const { fail } = require('../../platform/security');
-const { id, settings, lockProfessional } = require('../agenda/repository');
-const { minuteMs } = require('../agenda/clock');
-const { enqueueAgendaReminder, reminderEndpoint } = require('../messaging/delivery');
-const { readPolicy, lockDestination, destinationState, template } = require('./policy');
+const { query, transaction, withLock } = require('../../../platform/database');
+const { fail } = require('../../../platform/security');
+const { id, settings, lockProfessional } = require('../repository');
+const { minuteMs } = require('../clock');
+const { enqueueAgendaReminder, reminderEndpoint } = require('../../messaging').delivery;
+const policy = require('./policy');
+const { readPolicy, lockDestination, destinationState, template } = policy;
 
 const transactional = { readCommitted: true };
 const latenessMs = 30 * minuteMs;
@@ -204,15 +205,24 @@ async function runSimulator(db, { transport, now = Date.now, timeoutMs = 5000 } 
       );
       for (const job of jobs) {
         // Persist the handoff fence before any external effect. On restart, a durable claim is uncertain.
-        await query(
+        const claim = await query(
           db,
           "UPDATE app_outbox SET state='sending',attempted_at=UTC_TIMESTAMP(3) WHERE id=? AND state='pending'",
           [job.id],
         );
+        if (claim.affectedRows !== 1) continue;
         await transaction(
           db,
           async (conn) => {
             const decision = await dispatchDecision(conn, job, now);
+            if (decision.code === 'NOT_DUE') {
+              await query(
+                conn,
+                "UPDATE app_outbox SET state='pending',attempted_at=NULL WHERE id=? AND state='sending'",
+                [job.id],
+              );
+              return;
+            }
             if (decision.code) return finish(conn, job.id, 'suppressed', decision.code);
             // The booking, link/permission and pause remain locked through this bounded simulator call.
             // A deadlock or failed commit after invocation must leave a durable, non-retryable claim.
@@ -226,4 +236,4 @@ async function runSimulator(db, { transport, now = Date.now, timeoutMs = 5000 } 
   );
 }
 
-module.exports = { prepare, runSimulator };
+module.exports = { prepare, runSimulator, policy };
