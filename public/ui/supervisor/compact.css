@@ -721,7 +721,7 @@
   line-height: 18px;
 }
 .lm-supervisor .sup-filter-card .sup-period-shortcuts {
-  height: 30px;
+  min-height: 30px;
   margin: 0 0 10px;
 }
 .lm-supervisor .sup-filter-card .sup-advanced-filters .sup-filter-grid {
