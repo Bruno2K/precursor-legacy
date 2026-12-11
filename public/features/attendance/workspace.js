@@ -156,10 +156,21 @@
       });
     const chat = document.getElementById('chatPanel');
     if (!chat) return;
+    const requests = document.getElementById('op-requests');
+    requests?.addEventListener('click', () => {
+      const active = chat.querySelector('.chat-body-messages:not(.closedChat):not(#chatDefault)');
+      if (active?.dataset.sessionId)
+        window.LMStaffRequests.open({
+          sessionId: active.dataset.sessionId,
+          mobile: active.id.slice(4),
+          trigger: requests,
+        });
+    });
     let previousMobile;
     function synchronizeSelection() {
       const active = chat.querySelector('.chat-body-messages:not(.closedChat):not(#chatDefault)');
       const mobile = active?.id.slice(4) || '';
+      if (requests) requests.disabled = !active?.dataset.sessionId;
       body.classList.toggle('op-has-conversation', !!mobile);
       const card = mobile ? document.getElementById('list' + mobile) : null;
       const name = card?.querySelector('[id^="userInfoName"]')?.textContent.trim() || mobile;
@@ -194,7 +205,7 @@
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['class'],
+      attributeFilter: ['class', 'data-session-id'],
     });
     // Clicking the already selected card must also reopen its mobile conversation.
     inbox?.addEventListener('click', (event) => {

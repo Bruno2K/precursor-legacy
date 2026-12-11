@@ -60,6 +60,7 @@
       );
     }
     on('connect', synchronizeConnection);
+    on('disconnect', () => window.LMStaffRequests?.suspend());
     if (socket.connected) synchronizeConnection();
 
     on('force_disconnect', function () {
@@ -102,13 +103,12 @@
     });
 
     on('bi-atendein', async function (payload) {
-      if (payload.logs.length > 0 && payload.contacts.length > 0) {
+      if (payload.contacts.length > 0) {
         const logs = decodeRows(payload.logs);
         const contacts = decodeRows(payload.contacts);
 
         await arrangeUserChat(contacts, logs);
         await historyMessage(contacts, logs, 'chatPannel');
-      } else {
       }
 
       const arrayEmoji = $('.emoji');
@@ -121,8 +121,9 @@
     });
 
     function removeConversation(mobile) {
+      window.LMStaffRequests?.revoke(mobile);
       removeFromList(mobile);
-      if (state.selectedMobile !== mobile) return;
+      if (String(state.selectedMobile) !== String(mobile)) return;
       state.selectedMobile = '';
       document.getElementById('userChatAvatar').classList.add('closedChat');
       document.getElementById('userMobileSpan').textContent = '';

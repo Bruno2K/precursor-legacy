@@ -78,10 +78,12 @@
           }
         }
 
-        const userChatDisplayComponent = userChatDiv(userMobile);
         if (userChatDisplay.length == 0) {
-          chatDefault.first().after(userChatDisplayComponent);
+          chatDefault.first().after(userChatDiv(userMobile));
         }
+        const chat = document.getElementById('chat' + userMobile);
+        if (chat && contacts[contactIndex].sessionid)
+          chat.dataset.sessionId = contacts[contactIndex].sessionid;
       }
 
       const usersInService = contacts.length;
@@ -102,6 +104,8 @@
         if (userChatComponentDisplay == null) {
           chatDefault.first().after(userChatDisplayComponent);
         }
+        const chat = document.getElementById('chat' + userMobile);
+        if (chat && payload.sessionid) chat.dataset.sessionId = payload.sessionid;
       }
     }
 

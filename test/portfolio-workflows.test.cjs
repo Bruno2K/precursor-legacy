@@ -60,22 +60,38 @@ test('carteira distingue ações e não remove atendimento antes de confirmaçã
   assert.match(doc.querySelector('.dt-info').textContent, /Nenhum atendimento no resultado/);
   table.search('').draw();
   assert.match(doc.querySelector('.dt-info').textContent, /1.1 de 1 atendimentos/);
-  const buttons = [...doc.querySelectorAll('#tbodyNew tbody button')];
-  assert.equal(buttons.length, 3);
-  assert.match(buttons[0].getAttribute('aria-label'), /^Ver conversa:/);
-  assert.match(buttons[1].getAttribute('aria-label'), /^Transferir:/);
-  assert.match(buttons[2].getAttribute('aria-label'), /^Encerrar:/);
-  buttons[2].click();
+  const buttons = () =>
+    Object.fromEntries(
+      Array.from(doc.querySelectorAll('#tbodyNew tbody button'), (button) => [
+        button.dataset.conversationAction,
+        button,
+      ]),
+    );
+  assert.deepEqual(Object.keys(buttons()), ['history', 'requests', 'transfer', 'close']);
+  assert.match(buttons().history.getAttribute('aria-label'), /^Ver conversa:/);
+  assert.match(buttons().requests.getAttribute('aria-label'), /^Solicitações:/);
+  assert.match(buttons().transfer.getAttribute('aria-label'), /^Transferir:/);
+  assert.match(buttons().close.getAttribute('aria-label'), /^Encerrar:/);
+  let selected;
+  win.LMStaffRequests = {
+    open: (input) => {
+      selected = input;
+    },
+  };
+  buttons().requests.click();
+  assert.equal(selected.sessionId, row.sessionid);
+  assert.equal(selected.trigger, buttons().requests);
+  buttons().close.click();
   handlers['bi-statusen'](JSON.stringify({ status: [{ id: 1, descricao: 'Finalizado' }] }));
   const pending = options.preConfirm('1');
   const command = commands.at(-1);
   assert.equal(command.event, 'bi-close_chat_super');
   assert.equal(doc.querySelectorAll('#tbodyNew tbody tr').length, 1);
   handlers['bi-getatendein']('[]');
-  assert.equal(doc.querySelectorAll('#tbodyNew tbody button').length, 3);
+  assert.deepEqual(Object.keys(buttons()), ['history', 'requests', 'transfer', 'close']);
   command.callback(null, { ok: false, message: 'Falha controlada' });
   assert.equal(await pending, false);
   assert.equal(options.error, 'Falha controlada');
-  assert.equal(doc.querySelectorAll('#tbodyNew tbody button').length, 3);
+  assert.deepEqual(Object.keys(buttons()), ['history', 'requests', 'transfer', 'close']);
   dom.window.close();
 });
