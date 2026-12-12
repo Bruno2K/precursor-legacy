@@ -673,6 +673,15 @@ body[data-product-shell] .conversation-more > div {
   }
 }
 
+body[data-product-shell].lm-chat .op-workspace.work-desk {
+  height: auto;
+}
+@media (max-width: 767px) {
+  body[data-product-shell].lm-chat :is(.op-support, .op-scrim) {
+    top: var(--lm-header-height);
+    height: calc(100dvh - var(--lm-header-height));
+  }
+}
 body[data-product-shell] .work-queue-tools label {
   position: absolute;
   clip-path: inset(50%);
