@@ -62,17 +62,25 @@
         <h1>Operação</h1>
         <p id="sup-updated" class="sup-live" role="status">Conectando à operação…</p>
       </header>
-      <section aria-labelledby="operation-occurrences">
-        <h2 id="operation-occurrences">Ocorrências do turno</h2>
-        <div id="operation-review" data-compact-review></div>
-        <div class="decision-links" aria-label="Outras ocorrências">
-          <a href="/jornada?modo=fila&amp;voltar=%2Fsupervisor%2Fdashboard.html"
-            >Acompanhar entradas e repasses</a
-          >
-          <a href="/supervisor/atendein.html">Trabalho em curso</a>
-          <a href="/supervisor/canal.html">Consultar conexão do canal</a>
-        </div>
-      </section>
+      <div class="turn-workbench">
+        <section class="turn-queue" aria-labelledby="operation-occurrences">
+          <h2 id="operation-occurrences">Ocorrências do turno</h2>
+          <div id="operation-review" data-compact-review></div>
+        </section>
+        <aside class="turn-actions" aria-labelledby="turn-actions-heading">
+          <h2 id="turn-actions-heading">Intervir em outra frente</h2>
+          <a href="/jornada?modo=fila&amp;voltar=%2Fsupervisor%2Fdashboard.html">
+            <strong>Entradas e repasses</strong><span>Consulte o encaminhamento da Jornada.</span>
+          </a>
+          <a href="/supervisor/atendein.html">
+            <strong>Trabalho em curso</strong
+            ><span>Abra o atendimento e confira o responsável.</span>
+          </a>
+          <a href="/supervisor/canal.html">
+            <strong>Conexão do canal</strong><span>Confira o estado do WhatsApp.</span>
+          </a>
+        </aside>
+      </div>
       <details class="decisions-situation" id="operation-situation">
         <summary>Situação da equipe e da fila</summary>
         <section class="sup-kpis" aria-label="Indicadores da operação">

@@ -97,6 +97,7 @@
     trigger.setAttribute('aria-label', 'Abrir preferências');
     trigger.setAttribute('aria-expanded', 'false');
     extras.append(trigger);
+    trigger.addEventListener('click', () => window.LMSidebar.close());
     const panel = document.createElement('section');
     panel.className = 'op-settings-panel lm-preferences-panel';
     panel.id = 'op-preferences';

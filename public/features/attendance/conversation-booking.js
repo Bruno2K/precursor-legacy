@@ -387,9 +387,20 @@
         button(label, () => {
           stage('review');
           notice('');
+          const selection = node('p', summary(current, offer, serviceName, professionalName));
+          const synchronizePatient = () => {
+            if (!selection.isConnected || state !== current) {
+              patient.removeEventListener('change', synchronizePatient);
+              return;
+            }
+            selection.textContent = summary(current, offer, serviceName, professionalName);
+          };
+          patient.addEventListener('change', synchronizePatient, {
+            signal: current.controller.signal,
+          });
           showResult(
             unchanged ? 'Revisar remarcação' : 'Revisar reserva',
-            node('p', summary(current, offer, serviceName, professionalName)),
+            selection,
             button(
               unchanged ? 'Confirmar remarcação' : 'Confirmar reserva',
               () => act((active) => confirm(active, offer, serviceName, professionalName), true),

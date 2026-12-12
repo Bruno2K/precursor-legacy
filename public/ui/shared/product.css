@@ -77,8 +77,8 @@ body[data-product-shell] .lm-topbar .lm-sidebar-mobile {
   padding: 0.45rem 0.85rem;
   border: 1px solid var(--product-line);
   border-radius: 7px;
-  background: var(--product-surface);
-  color: var(--product-ink);
+  background: var(--product-mint) !important;
+  color: var(--product-ink) !important;
   white-space: nowrap;
   font: 600 0.82rem/1 var(--retorna-font);
 }
@@ -477,5 +477,179 @@ body[data-product-shell] .team-destinations {
   .team-destinations button {
     padding-inline: 0.3rem;
     overflow-wrap: anywhere;
+  }
+}
+
+/* Review and configuration workspaces */
+body[data-product-shell] .lm-agenda {
+  padding-inline: var(--product-gutter);
+}
+
+.turn-workbench,
+.history-workbench,
+.analysis-workbench,
+.channel-workbench {
+  display: grid;
+  gap: clamp(1rem, 4vw, 3.2rem);
+  align-items: start;
+}
+
+.turn-workbench,
+.channel-workbench {
+  grid-template-columns: minmax(0, 1.65fr) minmax(15rem, 0.75fr);
+}
+
+.turn-queue {
+  min-width: 0;
+}
+.turn-queue > h2 {
+  margin: 0 0 0.7rem;
+}
+
+.turn-actions,
+.channel-availability {
+  padding: 1.15rem;
+  border: 1px solid var(--product-line);
+  border-radius: 12px;
+  background: var(--product-mint);
+}
+
+.turn-actions h2 {
+  font-size: 1.12rem;
+  line-height: 1.25;
+  margin: 0 0 0.6rem;
+}
+.turn-actions a {
+  display: grid;
+  gap: 0.22rem;
+  padding-block: 0.8rem;
+  border-top: 1px solid var(--product-line);
+  text-decoration: none;
+  color: var(--product-key);
+}
+.turn-actions a span {
+  color: var(--product-muted);
+  font-size: 0.83rem;
+}
+.turn-actions a:hover strong {
+  text-decoration: underline;
+}
+
+.history-workbench,
+.analysis-workbench {
+  grid-template-columns: minmax(13rem, 0.8fr) minmax(0, 2fr);
+}
+
+body[data-product-shell] .history-scope,
+.analysis-inquiry {
+  padding: 1rem;
+  margin-block: 0;
+  border: 1px solid var(--product-line);
+  border-radius: 12px;
+  background: var(--product-mint);
+}
+
+body[data-product-shell] .history-evidence {
+  margin-block: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.history-evidence,
+.analysis-evidence {
+  min-width: 0;
+}
+.history-scope h2 {
+  margin-top: 0;
+}
+.history-scope .filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: stretch;
+}
+
+.analysis-workbench .analysis-evidence {
+  margin: 0;
+}
+.analysis-workbench .analysis-inquiry :is(.sup-period-fields, .sup-report-options) {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.analysis-workbench .analysis-inquiry .sup-filter-card {
+  padding-inline: 0;
+}
+.analysis-workbench:has(.analysis-scope[hidden]) {
+  grid-template-columns: minmax(9rem, 0.33fr) minmax(0, 2fr);
+}
+
+body[data-product-shell] .import-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(14rem, 1fr);
+  gap: 1rem 1.5rem;
+}
+
+.import-workbench > h2 {
+  grid-column: 1/-1;
+}
+.import-workbench .sup-import-steps {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.import-workbench .import-proof {
+  padding: 1rem;
+  border: 1px solid var(--product-line);
+  border-radius: 9px;
+  background: var(--product-mint);
+}
+.import-proof h3 {
+  margin-top: 0;
+}
+
+.channel-availability .lm-channel-status {
+  padding: 0.75rem 0;
+  font-size: clamp(1rem, 3vw, 1.5rem);
+}
+.channel-availability .channel-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.4rem 0.9rem;
+  margin: 0 0 0.8rem;
+}
+.channel-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.channel-diagnostics summary {
+  padding: 0.7rem;
+  font-weight: 650;
+  border-top: 2px solid var(--product-key);
+}
+
+.rules-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.rules-choices > div {
+  padding: 1rem;
+  border: 1px solid var(--product-line);
+  border-radius: 8px;
+  background: var(--product-surface);
+}
+
+@media (max-width: 780px) {
+  .turn-workbench,
+  .history-workbench,
+  .analysis-workbench,
+  .analysis-workbench:has(.analysis-scope[hidden]),
+  .channel-workbench,
+  body[data-product-shell] .import-workbench {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 460px) {
+  .rules-choices {
+    grid-template-columns: 1fr;
   }
 }

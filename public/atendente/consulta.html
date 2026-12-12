@@ -59,75 +59,81 @@
           <h1>Atendimentos anteriores</h1>
           <a href="/atendente/indicadores.html">Resultados da agenda</a>
         </header>
-        <section class="decision-record" aria-labelledby="history-question">
-          <h2 id="history-question">Qual conversa você precisa localizar?</h2>
-          <p id="op-history-timezone">
-            As datas da consulta seguem o fuso da operação. O período considera o encerramento.
-          </p>
-          <div class="op-history-windows" role="group" aria-label="Períodos recentes">
-            <button type="button" class="op-button" data-history-days="7">Últimos 7 dias</button>
-            <button type="button" class="op-button" data-history-days="30">Últimos 30 dias</button>
-          </div>
-          <form class="filters" id="op-history-filters">
-            <label
-              >Data inicial<input
-                id="dateSearch"
-                type="date"
-                aria-describedby="op-history-timezone" /></label
-            ><label
-              >Data final<input
-                id="dateSearchEnd"
-                type="date"
-                aria-describedby="op-history-timezone"
-            /></label>
-            <details class="history-identifiers">
-              <summary>Identificar por código, celular ou protocolo</summary>
+        <div class="history-workbench">
+          <section class="decision-record history-scope" aria-labelledby="history-question">
+            <h2 id="history-question">Qual conversa você precisa localizar?</h2>
+            <p id="op-history-timezone">
+              As datas da consulta seguem o fuso da operação. O período considera o encerramento.
+            </p>
+            <div class="op-history-windows" role="group" aria-label="Períodos recentes">
+              <button type="button" class="op-button" data-history-days="7">Últimos 7 dias</button>
+              <button type="button" class="op-button" data-history-days="30">
+                Últimos 30 dias
+              </button>
+            </div>
+            <form class="filters" id="op-history-filters">
               <label
-                >Código do cliente<input
-                  id="codigoDoadorSearch"
-                  class="codigoDoadorSearch"
-                  placeholder="Código ou CPF" /></label
+                >Data inicial<input
+                  id="dateSearch"
+                  type="date"
+                  aria-describedby="op-history-timezone" /></label
               ><label
-                >Celular<input
-                  id="phoneSearch"
-                  class="phoneSearch"
-                  type="tel"
-                  placeholder="DDD + número" /></label
-              ><label
-                >Protocolo<input
-                  id="protocolSearch"
-                  class="protocolSearch"
-                  placeholder="Número do protocolo"
-                  maxlength="20"
+                >Data final<input
+                  id="dateSearchEnd"
+                  type="date"
+                  aria-describedby="op-history-timezone"
               /></label>
-            </details>
-            <button id="btnBusca" class="op-button op-primary" type="submit">
-              <i class="fas fa-search"></i> Buscar
-            </button>
-          </form>
-        </section>
-        <section class="op-results-panel">
-          <div class="op-section-heading">
-            <h2>Conversas encontradas</h2>
-            <span id="op-history-status" role="status">Escolha os filtros e clique em buscar.</span>
-          </div>
-          <p id="op-history-applied" class="op-history-timezone"></p>
-          <p id="op-history-dirty" class="op-history-timezone" hidden="">
-            Filtros alterados. Busque novamente para atualizar os resultados.
-          </p>
-          <div class="dataTable">
-            <table
-              id="dataTable"
-              class="tableStyle lm-record-table"
-              aria-label="Atendimentos encerrados encontrados"
-            >
-              <thead>
-                <tr id="tableHead"></tr>
-              </thead>
-              <tbody id="tableBody"></tbody>
-            </table>
-          </div>
-        </section>
+              <details class="history-identifiers">
+                <summary>Identificar por código, celular ou protocolo</summary>
+                <label
+                  >Código do cliente<input
+                    id="codigoDoadorSearch"
+                    class="codigoDoadorSearch"
+                    placeholder="Código ou CPF" /></label
+                ><label
+                  >Celular<input
+                    id="phoneSearch"
+                    class="phoneSearch"
+                    type="tel"
+                    placeholder="DDD + número" /></label
+                ><label
+                  >Protocolo<input
+                    id="protocolSearch"
+                    class="protocolSearch"
+                    placeholder="Número do protocolo"
+                    maxlength="20"
+                /></label>
+              </details>
+              <button id="btnBusca" class="op-button op-primary" type="submit">
+                <i class="fas fa-search"></i> Buscar
+              </button>
+            </form>
+          </section>
+          <section class="op-results-panel history-evidence">
+            <div class="op-section-heading">
+              <h2>Conversas encontradas</h2>
+              <span id="op-history-status" role="status"
+                >Escolha os filtros e clique em buscar.</span
+              >
+            </div>
+            <p id="op-history-applied" class="op-history-timezone"></p>
+            <p id="op-history-dirty" class="op-history-timezone" hidden="">
+              Filtros alterados. Busque novamente para atualizar os resultados.
+            </p>
+            <div class="dataTable">
+              <table
+                id="dataTable"
+                class="tableStyle lm-record-table"
+                aria-label="Atendimentos encerrados encontrados"
+              >
+                <thead>
+                  <tr id="tableHead"></tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
       </main>
     </div>
     <button class="op-scrim" type="button" aria-label="Fechar painel" hidden=""></button>
