@@ -10,7 +10,7 @@
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Atendimento · Retorna</title>
+    <title>Meu trabalho · Retorna</title>
 
     <link rel="stylesheet" href="/ui/operator/legacy-widgets.css" />
     <link rel="stylesheet" href="/ui/operator/dialogs.css" />
@@ -32,9 +32,11 @@
     <link rel="stylesheet" href="/ui/shared/header.css" />
     <link rel="stylesheet" href="/ui/shared/controls.css" />
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
+    <link rel="stylesheet" href="/ui/operator/my-work.css" />
+    <link rel="stylesheet" href="/ui/shared/product.css" />
   </head>
 
-  <body class="lm-operator lm-chat">
+  <body class="lm-operator lm-chat" data-work-view="work">
     <div class="op-shell">
       <aside id="sidebar" data-lm-sidebar=""></aside>
       <header class="op-topbar lm-topbar">
@@ -49,149 +51,95 @@
         ><a class="op-header-brand" href="/atendente/chat.html" aria-label="Retorna">
           <img src="/brand/retorna-on-dark.svg" alt="" width="132" height="26" />
         </a>
-        <h1>Atendimento</h1>
+        <span class="work-area-name">Atendimento</span>
         <span class="op-test-badge" hidden="">Ambiente de teste</span>
         <div id="op-account-host"></div>
       </header>
-      <div class="op-workspace panel-body">
-        <section class="contacts-lists op-inbox" aria-label="Conversas">
-          <div class="op-inbox-heading">
+      <main class="op-workspace work-desk" id="main-content">
+        <section class="op-inbox work-queue" aria-labelledby="work-heading">
+          <header class="work-queue-header">
             <div>
-              <h2>Caixa de entrada</h2>
+              <h1 id="work-heading" tabindex="-1">Meu trabalho</h1>
+              <p>Responda suas conversas ou assuma a próxima entrada.</p>
             </div>
-            <div class="op-inbox-actions">
-              <button
-                type="button"
-                id="filaButton"
-                class="op-queue"
-                aria-label="Atender próximo contato da fila"
-                title="Atender próximo contato da fila"
-              >
-                <span aria-hidden="true"><i class="fas fa-headset"></i></span
-                ><span id="fila" class="op-count">0</span
-                ><span id="filaLoader" class="lds-ring" style="display: none"
-                  ><div></div>
-                  <div></div>
-                  <div></div>
-                  <div></div
-                ></span>
-              </button>
-              <button
-                type="button"
-                id="inputClient"
-                class="op-icon"
-                title="Chamar contato"
-                aria-label="Chamar contato"
-              >
-                <i class="fas fa-plus"></i>
-              </button>
-            </div>
-          </div>
-          <div class="op-inbox-task">
-            <button type="button" id="op-inbox-requests" aria-pressed="false">
-              Tratar solicitações
-            </button>
-            <p id="op-inbox-request-guide" role="status" hidden>
-              Selecione a conversa da pessoa na sua carteira para ver as solicitações.
-            </p>
-          </div>
-          <label class="op-search"
-            ><i class="fas fa-search"></i
-            ><input
-              aria-label="Buscar nas suas conversas"
-              id="op-contact-search"
-              type="search"
-              placeholder="Buscar nas suas conversas"
-              autocomplete="off"
-          /></label>
-          <div class="op-inbox-tabs" role="tablist" aria-label="Listas de conversas">
-            <button
-              type="button"
-              role="tab"
-              id="op-tab-active"
-              aria-selected="true"
-              aria-controls="op-pane-active"
-              data-inbox-tab="active"
-            >
-              Atendendo <span id="usersInService">0</span></button
-            ><button
-              type="button"
-              role="tab"
-              id="op-tab-received"
-              aria-selected="false"
-              aria-controls="op-pane-received"
-              data-inbox-tab="received"
-              tabindex="-1"
-            >
-              Recebidas <span data-count="userRecList">0</span></button
-            ><button
-              type="button"
-              role="tab"
-              id="op-tab-outbound"
-              aria-selected="false"
-              aria-controls="op-pane-outbound"
-              data-inbox-tab="outbound"
-              tabindex="-1"
-            >
-              Iniciadas <span data-count="userAtvList">0</span>
-            </button>
-          </div>
-          <div class="op-inbox-scroll">
-            <section
-              class="calls-list"
-              role="tabpanel"
-              id="op-pane-active"
-              aria-labelledby="op-tab-active"
-              data-inbox-pane="active"
-            >
-              <div id="userAtendeList" class="calls-list-group"></div>
-            </section>
-            <section
-              class="calls-list"
-              role="tabpanel"
-              id="op-pane-received"
-              aria-labelledby="op-tab-received"
-              data-inbox-pane="received"
-              hidden=""
-            >
-              <div id="userRecList" class="calls-list-group"></div>
-            </section>
-            <section
-              class="calls-list"
-              role="tabpanel"
-              id="op-pane-outbound"
-              aria-labelledby="op-tab-outbound"
-              data-inbox-pane="outbound"
-              hidden=""
-            >
-              <div class="op-list-heading">
-                <h3>Prospecção ativa</h3>
-                <button type="button" id="callMailingButton" class="op-link">
-                  Buscar contato<span id="mailingLoader" class="lds-ring" style="display: none"
-                    ><div></div>
+            <button type="button" id="inputClient" class="op-button">Iniciar contato</button>
+          </header>
+          <div class="work-list-scroll">
+            <div class="reception-workbench">
+              <section class="work-intake" aria-labelledby="work-intake-heading">
+                <div>
+                  <h2 id="work-intake-heading">Aguardando atendimento</h2>
+                  <p><strong id="fila">0</strong> na fila de entrada</p>
+                </div>
+                <button
+                  type="button"
+                  id="filaButton"
+                  class="op-button op-primary"
+                  aria-label="Atender próximo contato da fila"
+                >
+                  Assumir próximo
+                  <span id="filaLoader" class="lds-ring" style="display: none">
                     <div></div>
                     <div></div>
-                    <div></div
-                  ></span>
+                    <div></div>
+                    <div></div>
+                  </span>
                 </button>
+              </section>
+              <div class="reception-assigned">
+                <div class="work-queue-tools">
+                  <label for="op-contact-search">Buscar nas suas conversas</label>
+                  <input type="search" id="op-contact-search" autocomplete="off" />
+                  <a href="/jornada?voltar=%2Fatendente%2Fchat.html">Ver repasses da jornada</a>
+                </div>
+                <p id="op-focus-status" role="status" hidden></p>
+                <p id="work-search-empty" role="status" hidden>
+                  Nenhuma conversa corresponde à busca.
+                </p>
+                <div class="op-inbox-scroll">
+                  <section class="work-list" aria-labelledby="work-active-heading">
+                    <h2 id="work-active-heading">
+                      Em atendimento <span id="usersInService"></span>
+                    </h2>
+                    <div id="userAtendeList" class="calls-list-group"></div>
+                    <p class="work-list-empty">Nenhuma conversa em atendimento.</p>
+                  </section>
+                  <section class="work-list" aria-labelledby="work-received-heading">
+                    <h2 id="work-received-heading">
+                      Recebidas <span data-count="userRecList"></span>
+                    </h2>
+                    <div id="userRecList" class="calls-list-group"></div>
+                    <p class="work-list-empty">Nenhuma conversa recebida.</p>
+                  </section>
+                  <section class="work-list" aria-labelledby="work-outbound-heading">
+                    <header>
+                      <h2 id="work-outbound-heading">
+                        Iniciadas <span data-count="userAtvList"></span>
+                      </h2>
+                      <button type="button" id="callMailingButton" class="op-button">
+                        Buscar contato em lista
+                        <span id="mailingLoader" class="lds-ring" style="display: none">
+                          <div></div>
+                          <div></div>
+                          <div></div>
+                          <div></div>
+                        </span>
+                      </button>
+                    </header>
+                    <div id="userAtvList" class="calls-list-group"></div>
+                    <p class="work-list-empty">Nenhuma conversa iniciada.</p>
+                  </section>
+                </div>
               </div>
-              <div id="userAtvList" class="calls-list-group"></div>
-            </section>
-            <p id="op-focus-status" role="status" hidden></p>
-            <p class="op-no-matches" hidden="">Nenhuma conversa corresponde à busca.</p>
+            </div>
           </div>
         </section>
-        <main class="chat-section" id="main-content" aria-label="Conversa selecionada">
+        <section class="chat-section work-conversation" aria-labelledby="userMobileSpan" hidden>
           <div class="chat-group">
+            <button type="button" class="op-button work-back" data-inbox-back>
+              Voltar a Meu trabalho
+            </button>
             <header class="chat-header">
-              <button
-                type="button"
-                class="op-icon op-back"
-                data-inbox-back=""
-                aria-label="Voltar às conversas"
-              >
-                <i class="fas fa-arrow-left"></i>
-              </button>
               <img
                 id="userChatAvatar"
                 src="/atendente/assets/images/avatarLog.png"
@@ -199,73 +147,78 @@
                 class="chat-avatar-icon closedChat"
               />
               <div class="op-chat-identity">
-                <strong id="userMobileSpan">Selecione uma conversa</strong
-                ><span id="op-conversation-caption">Escolha um contato na caixa de entrada</span>
-              </div>
-              <div class="op-conversation-actions" role="group" aria-label="Ações da conversa">
-                <button
-                  type="button"
-                  id="op-booking-trigger"
-                  class="op-button op-booking-primary"
-                  aria-controls="op-booking-panel"
-                  aria-expanded="false"
-                  disabled
-                >
-                  <i class="far fa-calendar-alt" aria-hidden="true"></i> Agendar
-                </button>
-                <button
-                  type="button"
-                  id="historyButton"
-                  class="op-icon op-command"
-                  title="Histórico da conversa"
-                  aria-label="Histórico da conversa"
-                >
-                  <i class="fas fa-history"></i
-                  ><span id="historyLoader" class="lds-ring" style="display: none"
-                    ><div></div>
-                    <div></div>
-                    <div></div>
-                    <div></div
-                  ></span>
-                  <span class="op-command-label">Histórico</span>
-                </button>
-                <button
-                  type="button"
-                  id="buttonTransfer"
-                  class="op-icon op-command"
-                  title="Transferir atendimento"
-                  aria-label="Transferir atendimento"
-                >
-                  <i class="fas fa-exchange-alt"></i>
-                  <span class="op-command-label">Transferir</span>
-                </button>
-                <button type="button" id="closeChatButton" class="op-button op-danger closedChat">
-                  <i class="fas fa-check"></i> Encerrar
-                </button>
-                <button
-                  type="button"
-                  class="op-icon"
-                  data-details-toggle=""
-                  aria-label="Abrir apoio ao atendimento"
-                  title="Dados e respostas"
-                  aria-expanded="false"
-                >
-                  <i class="fas fa-columns"></i
-                  ><span class="op-command-label">Dados e respostas</span>
-                </button>
-                <button
-                  type="button"
-                  id="op-requests"
-                  class="op-icon op-command"
-                  aria-label="Solicitações"
-                  title="Solicitações"
-                  disabled
-                >
-                  <i class="fas fa-clipboard-list" aria-hidden="true"></i>
-                  <span class="op-command-label">Solicitações</span>
-                </button>
+                <h1 id="userMobileSpan" tabindex="-1">Conversa</h1>
+                <span id="op-conversation-caption">Escolha uma conversa em Meu trabalho</span>
               </div>
             </header>
+            <div class="op-conversation-actions" role="group" aria-label="Ações da conversa">
+              <button
+                type="button"
+                id="op-booking-trigger"
+                class="op-button op-booking-primary"
+                aria-controls="op-booking-panel"
+                aria-expanded="false"
+                disabled
+              >
+                <i class="far fa-calendar-alt" aria-hidden="true"></i> Agendar
+              </button>
+              <button
+                type="button"
+                id="op-requests"
+                class="op-icon op-command"
+                aria-label="Solicitações"
+                title="Solicitações"
+                disabled
+              >
+                <i class="fas fa-clipboard-list" aria-hidden="true"></i>
+                <span class="op-command-label">Solicitações</span>
+              </button>
+              <details class="conversation-more">
+                <summary>Mais ações</summary>
+                <div>
+                  <button
+                    type="button"
+                    id="historyButton"
+                    class="op-icon op-command"
+                    title="Histórico da conversa"
+                    aria-label="Histórico da conversa"
+                  >
+                    <i class="fas fa-history"></i
+                    ><span id="historyLoader" class="lds-ring" style="display: none"
+                      ><div></div>
+                      <div></div>
+                      <div></div>
+                      <div></div
+                    ></span>
+                    <span class="op-command-label">Histórico</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="buttonTransfer"
+                    class="op-icon op-command"
+                    title="Transferir atendimento"
+                    aria-label="Transferir atendimento"
+                  >
+                    <i class="fas fa-exchange-alt"></i>
+                    <span class="op-command-label">Transferir</span>
+                  </button>
+                  <button type="button" id="closeChatButton" class="op-button op-danger closedChat">
+                    <i class="fas fa-check"></i> Encerrar
+                  </button>
+                  <button
+                    type="button"
+                    class="op-icon"
+                    data-details-toggle=""
+                    aria-label="Abrir apoio ao atendimento"
+                    title="Dados e respostas"
+                    aria-expanded="false"
+                  >
+                    <i class="fas fa-columns"></i
+                    ><span class="op-command-label">Dados e respostas</span>
+                  </button>
+                </div>
+              </details>
+            </div>
             <div id="chatPanel" class="chat-body">
               <div id="chatDefault" class="chat-body-messages">
                 <div class="op-welcome">
@@ -367,38 +320,62 @@
                 ></p>
               </div>
             </div>
-          </div>
-        </main>
-        <aside id="op-booking-panel" class="op-booking" aria-labelledby="op-booking-title" hidden>
-          <header class="op-booking-header">
-            <div>
-              <h2 id="op-booking-title" tabindex="-1">Agendar na conversa</h2>
-              <p id="op-booking-contact"></p>
-            </div>
-            <button type="button" id="op-booking-close" class="op-button">Fechar agenda</button>
-          </header>
-          <div class="op-booking-body">
-            <p id="op-booking-status" role="status"></p>
-            <button type="button" id="op-booking-verify" class="op-button" hidden>
-              Conferir vínculo em Solicitações
-            </button>
-            <form id="op-booking-filters" class="op-booking-filters" hidden>
-              <label>Paciente com vínculo conferido<select id="op-booking-patient"></select></label>
-              <button type="button" id="op-booking-more" class="op-button" hidden>
-                Carregar mais vínculos
-              </button>
-              <label>Profissional<select id="op-booking-professional" required></select></label>
-              <label>Serviço<select id="op-booking-service"></select></label>
-              <div class="op-booking-date">
-                <label>Data<input id="op-booking-date" type="date" required /></label>
-                <label>A partir de<input id="op-booking-after" type="time" /></label>
+            <section
+              id="op-booking-panel"
+              class="op-booking"
+              aria-labelledby="op-booking-title"
+              hidden
+            >
+              <header class="op-booking-header">
+                <div>
+                  <h2 id="op-booking-title" tabindex="-1">Agendar na conversa</h2>
+                  <p id="op-booking-contact"></p>
+                </div>
+                <button type="button" id="op-booking-close" class="op-button">Fechar agenda</button>
+              </header>
+              <div class="op-booking-body">
+                <p id="op-booking-status" role="status"></p>
+                <ol class="booking-progress" aria-label="Etapas da reserva">
+                  <li data-booking-step="criteria" aria-current="step">Quando</li>
+                  <li data-booking-step="slots">Horário</li>
+                  <li data-booking-step="review">Conferência</li>
+                </ol>
+                <form id="op-booking-filters" class="op-booking-filters" hidden>
+                  <h3>Quando a pessoa pode vir?</h3>
+                  <div class="op-booking-date">
+                    <label>Data<input id="op-booking-date" type="date" required /></label>
+                    <label>A partir de<input id="op-booking-after" type="time" /></label>
+                  </div>
+                  <details class="booking-rules">
+                    <summary>Profissional e serviço</summary>
+                    <label
+                      >Profissional<select id="op-booking-professional" required></select
+                    ></label>
+                    <label>Serviço<select id="op-booking-service"></select></label>
+                  </details>
+                  <p id="op-booking-scope"></p>
+                  <button type="submit" class="op-button op-booking-primary">
+                    Consultar horários
+                  </button>
+                </form>
+                <fieldset id="op-booking-identity" hidden>
+                  <legend>Conferir paciente para esta reserva</legend>
+                  <label
+                    >Paciente com vínculo conferido<select id="op-booking-patient"></select
+                  ></label>
+                  <button type="button" id="op-booking-more" class="op-button" hidden>
+                    Carregar mais vínculos
+                  </button>
+                  <button type="button" id="op-booking-verify" class="op-button" hidden>
+                    Conferir vínculo em Solicitações
+                  </button>
+                </fieldset>
+                <section id="op-booking-results"></section>
               </div>
-              <button type="submit" class="op-button op-booking-primary">Consultar horários</button>
-            </form>
-            <section id="op-booking-results"></section>
+            </section>
+            <div id="op-booking-scrim" aria-hidden="true" hidden></div>
           </div>
-        </aside>
-        <div id="op-booking-scrim" aria-hidden="true" hidden></div>
+        </section>
         <aside
           class="chat-options-lists op-support"
           id="op-support"
@@ -441,7 +418,7 @@
           <div class="op-support-foot">Retorna</div>
           <p data-preference-status="" role="status" class="op-preference-status"></p>
         </aside>
-      </div>
+      </main>
     </div>
     <button class="op-scrim" type="button" aria-label="Fechar painel" hidden=""></button>
     <!-- Media Modal -->

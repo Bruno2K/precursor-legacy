@@ -115,8 +115,8 @@ test('salvar modelo aguarda confirmação, bloqueia duplicação e preserva os c
 test('modelos preservam texto seguro, detalhes e contexto ao vincular código', async () => {
   const { dom, doc, handlers, commands } = await page('template');
   handlers.list_template([model]);
-  assert.equal(doc.querySelector('#tbodyNew tbody img'), null);
-  assert.equal(doc.querySelector('.dt-paging').hidden, true);
+  assert.equal(doc.querySelector('#model-library img'), null);
+  assert.equal(doc.getElementById('model-pages').hidden, true);
   doc.querySelector('[data-action=details]').click();
   assert.match(doc.querySelector('.lm-record-fields').textContent, /Mensagem completa/);
   doc.querySelector('[data-action=code]').click();

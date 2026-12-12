@@ -40,7 +40,8 @@
   get('modal-default').addEventListener('hidden.bs.modal', clearPreview);
   window.addEventListener('pagehide', clearPreview);
 
-  let selected, table;
+  let selected,
+    page = 0;
   get('lboperador').textContent = sessionStorage.getItem('fkname') || 'Supervisor';
   socket.on('connect', () => socket.emit('list_template'));
   const button = (text, action, item, danger = false) => {
@@ -53,70 +54,79 @@
     node.setAttribute('aria-label', text + ': ' + item.nome_template);
     return node;
   };
+  const library = get('model-library');
+  const search = get('model-search');
+  function draw() {
+    const term = search.value.trim().toLocaleLowerCase('pt-BR');
+    const filtered = [...rows.values()].filter(
+      ({ nome_template, codigo_template, texto_template }) =>
+        [nome_template, codigo_template, texto_template]
+          .join(' ')
+          .toLocaleLowerCase('pt-BR')
+          .includes(term),
+    );
+    const total = Math.max(1, Math.ceil(filtered.length / 10));
+    page = Math.min(page, total - 1);
+    library.replaceChildren();
+    for (const item of filtered.slice(page * 10, page * 10 + 10)) {
+      const card = document.createElement('li');
+      const title = document.createElement('h3');
+      title.textContent = item.nome_template;
+      const code = document.createElement('p');
+      code.className = 'message-code';
+      code.textContent = item.codigo_template || 'Sem código vinculado';
+      const excerpt = document.createElement('p');
+      excerpt.className = 'message-sample';
+      excerpt.textContent = item.texto_template;
+      const actions = document.createElement('div');
+      actions.className = 'lm-record-actions';
+      const extra = button('Mais dados', 'details', item);
+      extra.setAttribute('aria-expanded', 'false');
+      actions.append(
+        button('Ver prévia', 'preview', item),
+        button('Vincular código', 'code', item),
+        extra,
+        button('Excluir', 'delete', item, true),
+      );
+      card.append(code, title, excerpt, actions);
+      library.append(card);
+    }
+    get('model-results-status').textContent = filtered.length
+      ? filtered.length + ' modelos'
+      : term
+        ? 'Nenhum modelo corresponde à busca.'
+        : 'Nenhum modelo cadastrado.';
+    get('model-prev').disabled = page === 0;
+    get('model-next').disabled = page + 1 === total;
+    get('model-pages').hidden = total === 1;
+    get('model-page').textContent = 'Página ' + (page + 1) + ' de ' + total;
+  }
+  search.addEventListener('input', () => {
+    page = 0;
+    draw();
+  });
+  get('model-prev').addEventListener('click', () => {
+    page--;
+    draw();
+  });
+  get('model-next').addEventListener('click', () => {
+    page++;
+    draw();
+  });
   socket.on('list_template', (payload) => {
     if (!Array.isArray(payload)) return;
+    const active = library.contains(document.activeElement) ? document.activeElement.dataset : null;
     rows.clear();
     payload.forEach((item) => rows.set(String(item.id), item));
-    if (table) {
-      table.clear().rows.add(payload).draw(false);
-      return;
+    draw();
+    if (active) {
+      const replacement = [...library.querySelectorAll('button')].find(
+        ({ dataset }) => dataset.id === active.id && dataset.action === active.action,
+      );
+      (replacement || search).focus();
     }
-    table = $('#tbodyNew').DataTable({
-      data: payload,
-      pageLength: 10,
-      ordering: false,
-      searching: true,
-      layout: {
-        topStart: null,
-        topEnd: { search: { placeholder: 'Nome, código ou mensagem' } },
-        bottomStart: 'info',
-        bottomEnd: 'paging',
-      },
-      language: {
-        search: 'Buscar modelos:',
-        info: '_START_–_END_ de _TOTAL_ modelos',
-        infoEmpty: 'Nenhum modelo cadastrado',
-        infoFiltered: ' (de _MAX_)',
-        emptyTable: 'Nenhum modelo cadastrado. Use Criar modelo para começar.',
-        zeroRecords: 'Nenhum modelo corresponde à busca.',
-        paginate: { next: 'Próximo', previous: 'Anterior', first: 'Primeiro', last: 'Último' },
-      },
-      columns: [
-        { data: 'nome_template', render: window.DataTable.render.text() },
-        {
-          data: 'codigo_template',
-          defaultContent: 'Não vinculado',
-          render: window.DataTable.render.text(),
-        },
-        { data: 'texto_template', render: window.DataTable.render.text() },
-        { data: null, searchable: false, render: () => '' },
-      ],
-      createdRow(row, item) {
-        const labels = ['Modelo', 'Código do provedor', 'Mensagem', 'Ações'];
-        [...row.cells].forEach((cell, index) => (cell.dataset.label = labels[index]));
-        const excerpt = document.createElement('div');
-        excerpt.className = 'sup-model-excerpt';
-        excerpt.textContent = item.texto_template;
-        row.cells[2].replaceChildren(excerpt);
-        const actions = document.createElement('div');
-        actions.className = 'lm-record-actions';
-        actions.append(
-          button('Ver prévia', 'preview', item),
-          button('Vincular código', 'code', item),
-          button('Mais dados', 'details', item),
-          button('Excluir', 'delete', item, true),
-        );
-        row.cells[3].append(actions);
-      },
-      drawCallback() {
-        const info = this.api().page.info();
-        get('tbodyNew_wrapper')
-          ?.querySelector('.dt-paging')
-          ?.toggleAttribute('hidden', info.pages <= 1);
-      },
-    });
   });
-  get('tbodyNew').addEventListener('click', (event) => {
+  library.addEventListener('click', (event) => {
     const target = event.target.closest('[data-action]');
     if (!target) return;
     selected = rows.get(target.dataset.id);
@@ -132,9 +142,10 @@
       else image.removeAttribute('src');
       $('#model-preview').modal('show');
     } else if (target.dataset.action === 'details') {
-      const row = table.row(target.closest('tr'));
-      if (row.child.isShown()) {
-        row.child.hide();
+      const card = target.closest('li');
+      const previous = card.querySelector('[data-model-detail]');
+      if (previous) {
+        previous.remove();
         target.textContent = 'Mais dados';
         target.setAttribute('aria-expanded', 'false');
         return;
@@ -155,7 +166,8 @@
           details.append(link);
         }
       }
-      row.child(details, 'lm-record-detail').show();
+      details.dataset.modelDetail = '';
+      card.append(details);
       target.textContent = 'Ocultar dados';
       target.setAttribute('aria-expanded', 'true');
     } else if (target.dataset.action === 'code') {

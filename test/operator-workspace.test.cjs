@@ -26,35 +26,60 @@ async function page() {
   return dom;
 }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
-test('abas alternam listas pelo teclado e busca atravessa as listas sem mover contatos', async () => {
+test('Meu trabalho mostra grupos por origem e a busca mantém as conversas no grupo original', async () => {
   const dom = await page(),
     doc = dom.window.document;
-  const active = doc.getElementById('op-tab-active'),
-    received = doc.getElementById('op-tab-received');
-  active.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight' }));
-  assert.equal(received.getAttribute('aria-selected'), 'true');
-  assert.equal(doc.getElementById('op-pane-active').hidden, true);
-  assert.equal(doc.getElementById('op-pane-received').hidden, false);
-  doc.getElementById('userAtendeList').innerHTML = '<button class="user-list-item">Maria</button>';
+  const assigned = doc.getElementById('userAtendeList');
+  const received = doc.getElementById('userRecList');
+  assigned.innerHTML = '<button class="user-list-item">Maria</button>';
+  received.innerHTML = '<button class="user-list-item">Joana</button>';
+  await tick();
+  assert.equal(assigned.closest('section').hidden, false);
+  assert.equal(received.closest('section').hidden, false);
   const input = doc.getElementById('op-contact-search');
   input.value = 'Maria';
   input.dispatchEvent(new dom.window.Event('input'));
-  assert.equal(doc.getElementById('op-pane-active').hidden, false);
-  input.value = '';
+  assert.equal(assigned.closest('section').hidden, false);
+  assert.equal(received.closest('section').hidden, true);
+  assert.equal(assigned.children.length, 1);
+  input.value = 'Sem correspondência';
   input.dispatchEvent(new dom.window.Event('input'));
-  assert.equal(doc.getElementById('op-pane-active').hidden, true);
-  assert.equal(doc.getElementById('userAtendeList').children.length, 1);
+  assert.equal(doc.getElementById('work-search-empty').hidden, false);
   dom.window.close();
 });
-test('preferências no desktop não colocam o próprio menu atrás de uma sobreposição', async () => {
-  const dom = await page(),
-    doc = dom.window.document;
-  doc.querySelector('[data-settings-toggle]').click();
+test('Conta abre preferências fora do catálogo e recupera o foco ao fechar', async () => {
+  const dom = await page();
+  const doc = dom.window.document;
+  const account = doc.querySelector('.lm-account-trigger');
+  account.click();
+  doc.querySelector('[data-account-options]').click();
   assert.ok(doc.body.classList.contains('op-settings-open'));
+  assert.equal(doc.getElementById('sidebar').hidden, true);
   assert.equal(doc.querySelector('.op-scrim').hidden, true);
   doc.querySelector('[data-settings-close]').click();
   assert.ok(!doc.body.classList.contains('op-settings-open'));
-  assert.equal(doc.activeElement, doc.querySelector('[data-settings-toggle]'));
+  assert.equal(doc.activeElement, account);
+  dom.window.close();
+});
+test('catálogo pesquisa destinos liberados pelo papel e esc devolve o foco', async () => {
+  const dom = await page();
+  const doc = dom.window.document;
+  const trigger = doc.querySelector('[data-nav-toggle]');
+  const catalogue = doc.getElementById('sidebar');
+  assert.equal(catalogue.hidden, true);
+  trigger.click();
+  assert.equal(catalogue.hidden, false);
+  const search = doc.getElementById('product-destination-search');
+  search.value = 'resultados da agenda';
+  search.dispatchEvent(new dom.window.Event('input'));
+  const visible = [...catalogue.querySelectorAll('nav a:not([hidden])')];
+  assert.deepEqual(
+    visible.map((link) => link.pathname),
+    ['/atendente/indicadores.html'],
+  );
+  doc.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }));
+  assert.equal(catalogue.hidden, true);
+  assert.equal(doc.activeElement, trigger);
   dom.window.close();
 });
 test('interagir no diálogo preserva as preferências para devolver o foco ao acionador', async () => {
@@ -134,8 +159,18 @@ test('seleção atualiza contexto sem comando de negócio e restaura estado ao e
   assert.equal(doc.getElementById('op-contact-protocol').textContent, 'P-1');
   assert.equal(doc.getElementById('messageInputBox').disabled, false);
   assert.equal(doc.getElementById('list5511000000000').getAttribute('aria-pressed'), 'true');
-  assert.ok(doc.body.classList.contains('op-conversation-view'));
+  const row = doc.getElementById('list5511000000000');
+  const input = doc.getElementById('op-contact-search');
+  input.value = 'Contato';
+  input.dispatchEvent(new dom.window.Event('input'));
+  assert.equal(doc.querySelector('.work-conversation').hidden, true);
+  row.click();
+  assert.equal(doc.querySelector('.work-queue').hidden, true);
+  assert.equal(doc.querySelector('.work-conversation').hidden, false);
+  assert.equal(doc.activeElement.id, 'userMobileSpan');
   doc.querySelector('[data-inbox-back]').click();
+  assert.equal(doc.activeElement, row);
+  assert.equal(input.value, 'Contato');
   assert.ok(!doc.body.classList.contains('op-conversation-view'));
   doc.getElementById('list5511000000000').click();
   assert.ok(doc.body.classList.contains('op-conversation-view'));
@@ -166,6 +201,7 @@ test('busca local mantém cartões e dados intactos e filtra novos contatos rece
 test('painéis fecham por Escape e devolvem foco ao acionador', async () => {
   const dom = await page();
   const doc = dom.window.document;
+  doc.querySelector('.work-conversation').hidden = false;
   const trigger = doc.querySelector('[data-details-toggle]');
   trigger.click();
   assert.ok(doc.body.classList.contains('op-details-open'));

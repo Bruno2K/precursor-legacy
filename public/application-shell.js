@@ -26,7 +26,9 @@
       .catch(() => {});
   }
   function initialize() {
-    var main = document.querySelector('.px-content, .mainContent, .chat-section, main');
+    var main =
+      document.querySelector('main') ||
+      document.querySelector('.px-content, .mainContent, .chat-section');
     if (main) {
       main.id = main.id || 'main-content';
       main.setAttribute('tabindex', '-1');
@@ -83,7 +85,7 @@
       note.setAttribute('role', 'status');
       note.textContent =
         'Seu perfil tem acesso à área de atendimento. A gestão exige outro perfil.';
-      document.querySelector('.op-inbox-heading')?.after(note);
+      document.querySelector('.work-queue-header, .op-inbox-heading')?.after(note);
     }
     var subtitles = {
       'dashboard.html':
@@ -118,6 +120,10 @@
         });
       header.append(heading, actions);
     }
+    if (window.LMRuntime?.messagingProvider === 'baileys')
+      document.querySelectorAll('[data-legacy-messaging]').forEach((item) => {
+        item.hidden = true;
+      });
     document.querySelectorAll('.ubcDashGrid').forEach(function (grid, index) {
       grid.classList.add(index === 0 ? 'lm-metrics-grid' : 'lm-channel-grid');
     });

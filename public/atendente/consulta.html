@@ -31,6 +31,8 @@
     <link rel="stylesheet" href="/ui/shared/header.css" />
     <link rel="stylesheet" href="/ui/shared/controls.css" />
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
+    <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
+    <link rel="stylesheet" href="/ui/shared/product.css" />
   </head>
 
   <body class="lm-operator lm-consulta">
@@ -48,87 +50,90 @@
         ><a class="op-header-brand" href="/atendente/chat.html" aria-label="Retorna">
           <img src="/brand/retorna-on-dark.svg" alt="" width="132" height="26" />
         </a>
-        <h1>Atendimentos encerrados</h1>
+        <span>Consultar</span>
         <div id="op-account-host"></div>
       </header>
-      <main class="mainContent op-history" id="main-content">
-        <header class="op-history-heading">
-          <div>
-            <span class="op-eyebrow">HISTÓRICO DE RELACIONAMENTO</span>
-            <h2>Consulte conversas encerradas.</h2>
-            <p>
-              Consulte seus atendimentos encerrados. Sem período informado, a busca usa os últimos
-              30 dias.
-            </p>
-          </div>
-          <a id="buttonReturn" class="op-button" href="chat.html"
-            ><i class="fas fa-arrow-left"></i> Voltar ao atendimento</a
-          >
+      <main class="mainContent op-history decisions-page" id="main-content">
+        <a id="buttonReturn" class="decision-return" href="chat.html">Voltar a Meu trabalho</a>
+        <header class="decisions-heading">
+          <h1>Atendimentos anteriores</h1>
+          <a href="/atendente/indicadores.html">Resultados da agenda</a>
         </header>
-        <section class="op-filter-panel">
-          <h3>Filtrar atendimentos</h3>
-          <p id="op-history-timezone">
-            As datas da consulta seguem o fuso da operação. O período considera o encerramento.
-          </p>
-          <div class="op-history-windows" role="group" aria-label="Períodos recentes">
-            <button type="button" class="op-button" data-history-days="7">Últimos 7 dias</button>
-            <button type="button" class="op-button" data-history-days="30">Últimos 30 dias</button>
-          </div>
-          <form class="filters" id="op-history-filters">
-            <label
-              >Código do cliente<input
-                id="codigoDoadorSearch"
-                class="codigoDoadorSearch"
-                placeholder="Código ou CPF" /></label
-            ><label
-              >Celular<input
-                id="phoneSearch"
-                class="phoneSearch"
-                type="tel"
-                placeholder="DDD + número" /></label
-            ><label
-              >Protocolo<input
-                id="protocolSearch"
-                class="protocolSearch"
-                placeholder="Número do protocolo"
-                maxlength="20" /></label
-            ><label
-              >Data inicial<input
-                id="dateSearch"
-                type="date"
-                aria-describedby="op-history-timezone" /></label
-            ><label
-              >Data final<input
-                id="dateSearchEnd"
-                type="date"
-                aria-describedby="op-history-timezone" /></label
-            ><button id="btnBusca" class="op-button op-primary" type="submit">
-              <i class="fas fa-search"></i> Buscar
-            </button>
-          </form>
-        </section>
-        <section class="op-results-panel">
-          <div class="op-section-heading">
-            <h3>Resultados da consulta</h3>
-            <span id="op-history-status" role="status">Escolha os filtros e clique em buscar.</span>
-          </div>
-          <p id="op-history-applied" class="op-history-timezone"></p>
-          <p id="op-history-dirty" class="op-history-timezone" hidden="">
-            Filtros alterados. Busque novamente para atualizar os resultados.
-          </p>
-          <div class="dataTable">
-            <table
-              id="dataTable"
-              class="tableStyle lm-record-table"
-              aria-label="Atendimentos encerrados encontrados"
-            >
-              <thead>
-                <tr id="tableHead"></tr>
-              </thead>
-              <tbody id="tableBody"></tbody>
-            </table>
-          </div>
-        </section>
+        <div class="history-workbench">
+          <section class="decision-record history-scope" aria-labelledby="history-question">
+            <h2 id="history-question">Qual conversa você precisa localizar?</h2>
+            <p id="op-history-timezone">
+              As datas da consulta seguem o fuso da operação. O período considera o encerramento.
+            </p>
+            <div class="op-history-windows" role="group" aria-label="Períodos recentes">
+              <button type="button" class="op-button" data-history-days="7">Últimos 7 dias</button>
+              <button type="button" class="op-button" data-history-days="30">
+                Últimos 30 dias
+              </button>
+            </div>
+            <form class="filters" id="op-history-filters">
+              <label
+                >Data inicial<input
+                  id="dateSearch"
+                  type="date"
+                  aria-describedby="op-history-timezone" /></label
+              ><label
+                >Data final<input
+                  id="dateSearchEnd"
+                  type="date"
+                  aria-describedby="op-history-timezone"
+              /></label>
+              <details class="history-identifiers">
+                <summary>Identificar por código, celular ou protocolo</summary>
+                <label
+                  >Código do cliente<input
+                    id="codigoDoadorSearch"
+                    class="codigoDoadorSearch"
+                    placeholder="Código ou CPF" /></label
+                ><label
+                  >Celular<input
+                    id="phoneSearch"
+                    class="phoneSearch"
+                    type="tel"
+                    placeholder="DDD + número" /></label
+                ><label
+                  >Protocolo<input
+                    id="protocolSearch"
+                    class="protocolSearch"
+                    placeholder="Número do protocolo"
+                    maxlength="20"
+                /></label>
+              </details>
+              <button id="btnBusca" class="op-button op-primary" type="submit">
+                <i class="fas fa-search"></i> Buscar
+              </button>
+            </form>
+          </section>
+          <section class="op-results-panel history-evidence">
+            <div class="op-section-heading">
+              <h2>Conversas encontradas</h2>
+              <span id="op-history-status" role="status"
+                >Escolha os filtros e clique em buscar.</span
+              >
+            </div>
+            <p id="op-history-applied" class="op-history-timezone"></p>
+            <p id="op-history-dirty" class="op-history-timezone" hidden="">
+              Filtros alterados. Busque novamente para atualizar os resultados.
+            </p>
+            <div class="dataTable">
+              <table
+                id="dataTable"
+                class="tableStyle lm-record-table"
+                aria-label="Atendimentos encerrados encontrados"
+              >
+                <thead>
+                  <tr id="tableHead"></tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
       </main>
     </div>
     <button class="op-scrim" type="button" aria-label="Fechar painel" hidden=""></button>

@@ -59,7 +59,9 @@
       sidebarLink.replaceWith(button);
     } else
       (
-        document.querySelector('.op-preference-content') || document.querySelector('.page-header')
+        document.querySelector('.op-preference-content') ||
+        document.querySelector('.decisions-situation') ||
+        document.querySelector('.page-header')
       ).append(button);
     const dialog = document.createElement('dialog');
     dialog.className = 'lm-dashboard-picker';

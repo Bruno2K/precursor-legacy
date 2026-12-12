@@ -386,3 +386,29 @@
     position: static;
   }
 }
+
+.lm-account-section {
+  display: grid;
+  gap: 0.35rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--lm-line);
+}
+
+.lm-account-section p {
+  margin: 0;
+  font-weight: 650;
+}
+
+.lm-account-section > button {
+  min-height: 44px;
+  text-align: start;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--lm-line);
+  border-radius: 5px;
+  color: var(--lm-ink);
+  background: var(--lm-surface);
+}
+
+.lm-account-section button[aria-checked='true']::after {
+  content: ' · ativo';
+}

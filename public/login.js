@@ -166,7 +166,13 @@
         );
         return;
       }
-      location.assign(Number(form.dataset.application) === 2 ? 'dashboard.html' : 'chat.html');
+      const destination =
+        Number(form.dataset.application) === 2
+          ? Number(result.perfil) === 1
+            ? 'report1.html'
+            : 'dashboard.html'
+          : 'chat.html';
+      location.assign(destination);
     } catch (err) {
       failure(
         err.name === 'AbortError'

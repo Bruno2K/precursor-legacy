@@ -84,6 +84,8 @@
     <link rel="stylesheet" href="/ui/supervisor/compact.css" />
     <link rel="stylesheet" href="/ui/shared/controls.css" />
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
+    <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
+    <link rel="stylesheet" href="/ui/shared/product.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="template">
@@ -94,43 +96,31 @@
     <header class="op-topbar lm-topbar" data-lm-header="supervisor"></header>
     <script src="/ui/shared/header-mount.js"></script>
 
-    <!-- Content -->
-    <div class="px-content">
-      <div class="page-header">
-        <h1 class="ion-ios-people">Modelos de mensagem</h1>
-
-        <div id="atendenv" class="box-cell pull-right" style="border-style: none">
-          <a id="nvatend" class="btn btn-block btn-primary">Criar modelo</a>
+    <main class="px-content decisions-page">
+      <a class="decision-return" href="/supervisor/regras.html">Voltar a Regras da clínica</a>
+      <header class="decisions-heading">
+        <h1>Modelos de mensagem</h1>
+        <div id="atendenv">
+          <button id="nvatend" class="btn btn-primary" type="button">Criar modelo</button>
         </div>
-      </div>
-
-      <div id="placeatend">
-        <div class="panel panel-dark">
-          <div class="panel-heading panel-ranger" style="background-color: #3690e6">
-            <span class="panel-title whitetext">Biblioteca de mensagens</span>
-          </div>
-          <div class="table-responsive">
-            <table
-              id="tbodyNew"
-              class="table lm-record-table sup-model-table"
-              aria-label="Modelos de mensagem"
-            >
-              <thead>
-                <tr>
-                  <th scope="col">Modelo</th>
-                  <th scope="col">Código do provedor</th>
-                  <th scope="col">Mensagem</th>
-                  <th scope="col">Ações</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
+      </header>
+      <section class="decision-record" id="placeatend" aria-labelledby="model-task">
+        <h2 id="model-task">Escolher uma mensagem para revisar</h2>
+        <div class="library-filter">
+          <label for="model-search">Buscar por nome, código ou texto</label>
+          <input type="search" id="model-search" />
         </div>
-      </div>
-    </div>
+        <p id="model-results-status" role="status">Carregando mensagens…</p>
+        <ul class="message-library" id="model-library"></ul>
+        <nav id="model-pages" class="library-pages" aria-label="Páginas de modelos" hidden>
+          <button type="button" id="model-prev" class="btn sup-secondary">Anterior</button>
+          <span id="model-page"></span>
+          <button type="button" id="model-next" class="btn sup-secondary">Próxima</button>
+        </nav>
+      </section>
+    </main>
 
-    <div class="modal fade sup-template-editor" id="modal-default" tabindex="-1">
+    <div class="modal fade sup-template-editor decision-editor" id="modal-default" tabindex="-1">
       <div class="modal-dialog">
         <form
           class="modal-content"
@@ -210,7 +200,7 @@
       </div>
     </div>
 
-    <div class="modal fade" id="modal-default-unique" tabindex="-1">
+    <div class="modal fade decision-editor" id="modal-default-unique" tabindex="-1">
       <div class="modal-dialog">
         <form
           class="modal-content"

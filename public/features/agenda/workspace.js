@@ -749,6 +749,60 @@
     return daily.professional.revision;
   }
 
+  function capacityView(data, intervals) {
+    const view = element('section', '', { className: 'day-capacity' });
+    view.append(element('h3', 'Ocupação e capacidade'));
+    const statistics = element('dl');
+    for (const [value, label] of [
+      [data.bookings.length, 'Reservas no dia'],
+      [data.blocks.length, 'Bloqueios'],
+      [data.offers.length, 'Inícios disponíveis para o serviço'],
+    ]) {
+      const stat = element('div');
+      stat.append(element('dt', label), element('dd', String(value)));
+      statistics.append(stat);
+    }
+    view.append(statistics);
+    if (!intervals.length) {
+      view.append(element('p', 'Sem expediente, reservas ou bloqueios neste recorte.'));
+      return view;
+    }
+    const start = intervals[0].startMs;
+    const finish = Math.max(...intervals.map((item) => item.endMs));
+    const span = finish - start;
+    if (span <= 0) return view;
+    const time = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: data.timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    const scale = element('div', '', { className: 'day-capacity-scale' });
+    for (let index = 0; index <= 4; index++)
+      scale.append(element('span', time.format(start + (span * index) / 4)));
+    scale.setAttribute('aria-hidden', 'true');
+    view.append(scale);
+    for (const [kind, tone] of [
+      ['Expediente', 'work'],
+      ['Reserva', 'booked'],
+      ['Bloqueio', 'blocked'],
+    ]) {
+      const lane = element('div', '', { className: 'day-capacity-lane' });
+      const items = intervals.filter((interval) => interval.kind === kind);
+      const track = element('div', '', { className: 'day-capacity-track' });
+      track.setAttribute('aria-hidden', 'true');
+      for (const item of items) {
+        const mark = element('span');
+        mark.dataset.tone = tone;
+        mark.style.insetInlineStart = ((item.startMs - start) / span) * 100 + '%';
+        mark.style.insetInlineEnd = ((finish - item.endMs) / span) * 100 + '%';
+        track.append(mark);
+      }
+      lane.append(element('strong', kind), track);
+      view.append(lane);
+    }
+    return view;
+  }
+
   function renderDay(data) {
     const label = formatRange(data.timeZone);
     options(
@@ -770,14 +824,32 @@
     managed.id = 'agenda-managed-day';
     managed.firstElementChild.tabIndex = -1;
     managed.firstElementChild.textContent += ' · ' + data.manageableBookings.length;
-    const occupied = details(
-      'Horários reservados · ' + data.bookings.length,
-      'occupied',
-      element('div'),
-    );
-    occupied.append(
-      group('Ocupação do profissional', data.bookings, 'Sem reservas nesta data.', (booking) =>
-        element('li', label(booking) + (booking.outsideHours ? ' · fora do expediente' : '')),
+    const chronology = element('section', '', {
+      id: 'agenda-occupied',
+      className: 'clinic-day-chronology',
+    });
+    const intervals = [
+      ...data.windows.map((interval) => ({ ...interval, kind: 'Expediente' })),
+      ...data.bookings.map((interval) => ({ ...interval, kind: 'Reserva' })),
+      ...data.blocks.map((interval) => ({ ...interval, kind: 'Bloqueio' })),
+    ].sort((a, b) => a.startMs - b.startMs || b.endMs - a.endMs);
+    chronology.append(
+      capacityView(data, intervals),
+      group(
+        'Sequência do dia',
+        intervals,
+        'Sem expediente, reservas ou bloqueios neste recorte.',
+        (interval) => {
+          const row = element('li');
+          row.append(
+            element('strong', interval.kind),
+            element(
+              'span',
+              label(interval) + (interval.outsideHours ? ' · fora do expediente' : ''),
+            ),
+          );
+          return row;
+        },
       ),
     );
     const today = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full', timeZone: 'UTC' });
@@ -813,9 +885,12 @@
     const exceptions = details('Expediente e bloqueios do dia', 'day-exceptions', element('div'));
     exceptions.open = !!exceptionsWereOpen;
     exceptions.append(...schedule);
-    occupied.id = 'agenda-occupied';
     exceptions.id = 'agenda-exceptions';
-    day.replaceChildren(availability, managed, occupied, exceptions);
+    day.replaceChildren(
+      ...(linked ? [availability, chronology] : [chronology, availability]),
+      managed,
+      exceptions,
+    );
     showTask(task);
     const current = data.manageableBookings.find(({ id }) => id === receiptBooking?.id);
     if (current && !byId('booking-receipt').hidden) {
@@ -1334,6 +1409,7 @@
 
   function showTask(next, focus = false) {
     task = next;
+    byId('back-to-day').hidden = task === 'calendar';
     const dailyTask = ['calendar', 'managed-day', 'standalone', 'configuration'].includes(task);
     day.hidden = task === 'configuration';
     calendar.hidden = !dailyTask || !catalog?.professionals.length;
@@ -1375,6 +1451,13 @@
       }
     }
   }
+  byId('back-to-day').addEventListener('click', () => {
+    if (task === 'standalone' && daily) {
+      task = 'calendar';
+      byId('availability')?.replaceWith(availabilityFor(daily, formatRange(daily.timeZone)));
+    }
+    showTask('calendar', true);
+  });
   for (const control of taskLinks.querySelectorAll('[data-agenda-jump]'))
     control.addEventListener('click', () => {
       const next = control.dataset.agendaJump;
@@ -1422,7 +1505,7 @@
   date.addEventListener('change', () => {
     if (date.checkValidity()) refresh();
   });
-  window.LMHeader.mount(document.querySelector('.op-topbar'), { title: 'Agenda' });
+  window.LMHeader.mount(document.querySelector('.op-topbar'), { title: 'Agenda', heading: false });
   window.LMSidebar.mount(document.getElementById('sidebar'), 'operator');
   document.getElementById('buttonLogout').addEventListener('click', () => window.LMLogout());
   const retry = byId('retry');
@@ -1438,6 +1521,11 @@
           await openBooking(current, current.id, catalog.timeZone);
         } else if (fragment.get('tarefa') === 'recovery') {
           showTask('recovery');
+        } else if (
+          new URLSearchParams(location.search).get('tarefa') === 'configuracao' &&
+          catalog.canConfigure
+        ) {
+          showTask('configuration');
         } else {
           showTask(task);
         }

@@ -42,6 +42,8 @@
     <link rel="stylesheet" href="/ui/supervisor/compact.css" />
     <link rel="stylesheet" href="/ui/shared/controls.css" />
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
+    <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
+    <link rel="stylesheet" href="/ui/shared/product.css" />
   </head>
   <body class="lm-supervisor" data-supervisor-page="agentes">
     <!-- Nav -->
@@ -49,164 +51,163 @@
     <!-- Navbar -->
     <header class="op-topbar lm-topbar" data-lm-header="supervisor"></header>
     <script src="/ui/shared/header-mount.js"></script>
-    <!-- Content -->
-    <div class="px-content">
-      <div class="page-header">
-        <h1 class="ion-ios-people">Equipe e acessos</h1>
-        <div id="btntreinamento" class="box-cell pull-right" style="border-style: none">
-          <a id="nvtreinamento" class="btn btn-block btn-primary">Ausência e horários</a>
+    <main class="px-content decisions-page">
+      <a class="decision-return" href="/supervisor/regras.html">Voltar a Regras da clínica</a>
+      <header class="decisions-heading"><h1>Equipe e acessos</h1></header>
+      <h2>Qual acesso você precisa consultar?</h2>
+      <div class="team-workbench">
+        <div class="sup-tabs team-destinations" role="tablist" aria-label="Visões da equipe">
+          <button
+            type="button"
+            id="sup-team-tab-0"
+            data-sup-tab="sup-team-0"
+            role="tab"
+            aria-selected="true"
+            aria-controls="sup-team-0"
+            tabindex="0"
+          >
+            Localizar pessoa
+          </button>
+          ><button
+            type="button"
+            id="sup-team-tab-1"
+            data-sup-tab="sup-team-1"
+            role="tab"
+            aria-selected="false"
+            aria-controls="sup-team-1"
+            tabindex="-1"
+          >
+            Ver bloqueios
+          </button>
+          <button
+            type="button"
+            id="sup-team-tab-2"
+            data-sup-tab="sup-team-2"
+            role="tab"
+            aria-selected="false"
+            aria-controls="sup-team-2"
+            tabindex="-1"
+          >
+            Consultar auditoria
+          </button>
         </div>
-        <div id="atendenv" data-manager-only class="box-cell pull-right" style="border-style: none">
-          <a id="nvatend" class="btn btn-block btn-primary">Adicionar pessoa</a>
-        </div>
-        <form action="" class="page-header-form col-xs-12 col-md-4 pull-md-right" style="">
-          <div class="input-group">
-            <span class="input-group-addon b-a-0 font-size-16" style="background-color: #ffffff"
-              ><i class="ion-search"></i
-            ></span>
-            <input
-              type="search"
-              name=""
-              id="buscarlista"
-              placeholder="Buscar pessoas na equipe"
-              style="height: 31px; border-radius: 2px; border: none; padding: 10px"
-              aria-label="Buscar pessoas na equipe"
-            />
-          </div>
-        </form>
-      </div>
-      <div class="sup-tabs" role="tablist" aria-label="Visões da equipe">
-        <button
-          type="button"
-          id="sup-team-tab-0"
-          data-sup-tab="sup-team-0"
-          role="tab"
-          aria-selected="true"
-          aria-controls="sup-team-0"
-          tabindex="0"
-        >
-          Equipe cadastrada</button
-        ><button
-          type="button"
-          id="sup-team-tab-1"
-          data-sup-tab="sup-team-1"
-          role="tab"
-          aria-selected="false"
-          aria-controls="sup-team-1"
-          tabindex="-1"
-        >
-          Bloqueios de acesso
-        </button>
-        <button
-          type="button"
-          id="sup-team-tab-2"
-          data-sup-tab="sup-team-2"
-          role="tab"
-          aria-selected="false"
-          aria-controls="sup-team-2"
-          tabindex="-1"
-        >
-          Auditoria
-        </button>
-      </div>
-      <p id="sup-team-count" class="sup-team-count" role="status">Carregando equipe…</p>
-      <div id="placeatend">
-        <div
-          class="panel panel-dark"
-          id="sup-team-0"
-          role="tabpanel"
-          aria-labelledby="sup-team-tab-0"
-        >
-          <div class="panel-heading panel-ranger" style="background-color: #3690e6">
-            <span class="panel-title whitetext">Pessoas da equipe</span>
-          </div>
-          <div class="table-responsive">
-            <table class="table lm-record-table" aria-label="Equipe cadastrada">
-              <thead>
-                <tr>
-                  <th scope="col">Pessoa e login</th>
-                  <th scope="col">Perfil</th>
-                  <th scope="col">Atendimento</th>
-                  <th scope="col">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="tbodyz"></tbody>
-            </table>
-          </div>
-        </div>
-        <div
-          class="panel panel-dark"
-          id="sup-team-1"
-          role="tabpanel"
-          hidden=""
-          aria-labelledby="sup-team-tab-1"
-        >
-          <div class="panel-heading panel-ranger" style="background-color: #d42424">
-            <span class="panel-title whitetext">Atendentes Bloqueados</span>
-          </div>
-          <div class="table-responsive">
-            <table class="table lm-record-table" aria-label="Bloqueios de acesso">
-              <thead>
-                <tr>
-                  <th scope="col">Pessoa</th>
-                  <th scope="col">Bloqueio</th>
-                  <th scope="col">Ação</th>
-                </tr>
-              </thead>
-              <tbody id="tbodyb"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-      <section id="sup-team-2" role="tabpanel" aria-labelledby="sup-team-tab-2" hidden>
-        <section class="sup-card sup-audit-exports" aria-label="Exportar auditoria">
-          <h2>Auditoria de acessos e bloqueios</h2>
-          <p>
-            Selecione o período para exportar os registros de acesso e os bloqueios da operação.
-          </p>
-          <fieldset class="sup-period sup-audit-period" aria-describedby="sup-audit-scope">
-            <legend>Período da auditoria</legend>
-            <div class="sup-period-shortcuts" role="group" aria-label="Atalhos de período">
-              <button type="button" data-period-days="7" data-period-prefix="sup-audit-">
-                Últimos 7 dias</button
-              ><button type="button" data-period-days="30" data-period-prefix="sup-audit-">
-                Últimos 30 dias
-              </button>
-            </div>
-            <div class="sup-period-fields">
-              <div class="sup-field">
-                <label for="sup-audit-start">Data inicial da auditoria</label
-                ><input
-                  id="sup-audit-start"
-                  type="date"
-                  required
-                  aria-describedby="sup-audit-scope"
-                />
+        <div class="team-work-pane">
+          <p id="sup-team-count" class="sup-team-count" role="status">Carregando equipe…</p>
+          <div id="placeatend">
+            <div
+              class="decision-record"
+              id="sup-team-0"
+              role="tabpanel"
+              aria-labelledby="sup-team-tab-0"
+            >
+              <div class="decision-links">
+                <form class="page-header-form" role="search">
+                  <label for="buscarlista">Buscar pessoas na equipe</label>
+                  <input type="search" id="buscarlista" aria-label="Buscar pessoas na equipe" />
+                </form>
+                <div id="btntreinamento">
+                  <button type="button" id="nvtreinamento" class="btn sup-secondary">
+                    Ausência e horários
+                  </button>
+                </div>
+                <div id="atendenv" data-manager-only>
+                  <button type="button" id="nvatend" class="btn btn-primary">
+                    Adicionar pessoa
+                  </button>
+                </div>
               </div>
-              <div class="sup-field">
-                <label for="sup-audit-end">Data final da auditoria</label
-                ><input
-                  id="sup-audit-end"
-                  type="date"
-                  required
-                  aria-describedby="sup-audit-scope"
-                />
+              <div class="table-responsive">
+                <table class="table lm-record-table" aria-label="Equipe cadastrada">
+                  <thead>
+                    <tr>
+                      <th scope="col">Pessoa e login</th>
+                      <th scope="col">Perfil</th>
+                      <th scope="col">Atendimento</th>
+                      <th scope="col">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbodyz"></tbody>
+                </table>
               </div>
             </div>
-          </fieldset>
-          <p id="sup-audit-scope" role="status" aria-live="polite">
-            Selecione as datas da auditoria.
-          </p>
-          <button id="btnLogins" class="btn sup-secondary" type="button">
-            Exportar acessos do período
-          </button>
-          <button id="btnBloqueio" class="btn sup-secondary" type="button">
-            Exportar bloqueios do período
-          </button>
-        </section>
-      </section>
-    </div>
-    <div class="modal fade" id="modal-default" tabindex="-1">
+            <div
+              class="decision-record"
+              id="sup-team-1"
+              role="tabpanel"
+              hidden=""
+              aria-labelledby="sup-team-tab-1"
+            >
+              <h2>Bloqueios de acesso</h2>
+              <div class="table-responsive">
+                <table class="table lm-record-table" aria-label="Bloqueios de acesso">
+                  <thead>
+                    <tr>
+                      <th scope="col">Pessoa</th>
+                      <th scope="col">Bloqueio</th>
+                      <th scope="col">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbodyb"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <section id="sup-team-2" role="tabpanel" aria-labelledby="sup-team-tab-2" hidden>
+            <section class="sup-audit-exports audit-workspace" aria-label="Exportar auditoria">
+              <h2>Auditoria de acessos e bloqueios</h2>
+              <p>
+                Selecione o período para exportar os registros de acesso e os bloqueios da operação.
+              </p>
+              <div class="audit-workbench">
+                <fieldset class="sup-period sup-audit-period" aria-describedby="sup-audit-scope">
+                  <legend>Período da auditoria</legend>
+                  <div class="sup-period-shortcuts" role="group" aria-label="Atalhos de período">
+                    <button type="button" data-period-days="7" data-period-prefix="sup-audit-">
+                      Últimos 7 dias</button
+                    ><button type="button" data-period-days="30" data-period-prefix="sup-audit-">
+                      Últimos 30 dias
+                    </button>
+                  </div>
+                  <div class="sup-period-fields">
+                    <div class="sup-field">
+                      <label for="sup-audit-start">Data inicial da auditoria</label
+                      ><input
+                        id="sup-audit-start"
+                        type="date"
+                        required
+                        aria-describedby="sup-audit-scope"
+                      />
+                    </div>
+                    <div class="sup-field">
+                      <label for="sup-audit-end">Data final da auditoria</label
+                      ><input
+                        id="sup-audit-end"
+                        type="date"
+                        required
+                        aria-describedby="sup-audit-scope"
+                      />
+                    </div>
+                  </div>
+                </fieldset>
+                <div class="audit-results">
+                  <h3>Arquivos disponíveis</h3>
+                  <p id="sup-audit-scope" role="status" aria-live="polite">
+                    Selecione as datas da auditoria.
+                  </p>
+                  <button id="btnLogins" class="btn sup-secondary" type="button">
+                    Exportar acessos do período
+                  </button>
+                  <button id="btnBloqueio" class="btn sup-secondary" type="button">
+                    Exportar bloqueios do período
+                  </button>
+                </div>
+              </div>
+            </section>
+          </section>
+        </div>
+      </div>
+    </main>
+    <div class="modal fade decision-editor" id="modal-default" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
@@ -293,7 +294,7 @@
         </div>
       </div>
     </div>
-    <div class="modal fade" id="modal-default1" tabindex="-1">
+    <div class="modal fade decision-editor" id="modal-default1" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
@@ -342,7 +343,7 @@
         </div>
       </div>
     </div>
-    <div class="modal fade" id="modal-default2" tabindex="-1">
+    <div class="modal fade decision-editor" id="modal-default2" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">

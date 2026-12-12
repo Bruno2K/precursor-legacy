@@ -187,10 +187,7 @@ test('as duas áreas preservam autofill, campos rotulados e identidade do Retorn
     const p = page(area);
     const ids = [...p.doc.querySelectorAll('[id]')].map((e) => e.id);
     assert.equal(new Set(ids).size, ids.length);
-    assert.equal(
-      p.doc.querySelector('img').getAttribute('src'),
-      '/brand/retorna-on-dark-animated.svg',
-    );
+    assert.equal(p.doc.querySelector('img').getAttribute('src'), '/brand/retorna-on-light.svg');
     assert.equal(
       p.doc.querySelector('.entry-areas [aria-current=page]').getAttribute('href'),
       '/' + area + '/',

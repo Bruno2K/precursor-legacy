@@ -53,16 +53,21 @@ test('carteira distingue ações e não remove atendimento antes de confirmaçã
     protocolo: 'LOCAL',
     codigoDoador: 'CODE',
   };
+  doc.getElementById('sup-live-search').value = 'Contato fictício';
   handlers['bi-getatendein'](JSON.stringify([row]));
   assert.equal(doc.querySelector('.dt-paging').hidden, true);
   const table = win.jQuery('#tbodyNew').DataTable();
+  assert.equal(table.search(), 'Contato fictício');
   table.search('SEM-CORRESPONDENCIA').draw();
   assert.match(doc.querySelector('.dt-info').textContent, /Nenhum atendimento no resultado/);
   table.search('').draw();
   assert.match(doc.querySelector('.dt-info').textContent, /1.1 de 1 atendimentos/);
+  doc.querySelector('#tbodyNew [data-open-record]').click();
+  assert.equal(doc.getElementById('sup-carteira-panel').hidden, true);
+  assert.equal(doc.activeElement.id, 'portfolio-contact');
   const buttons = () =>
     Object.fromEntries(
-      Array.from(doc.querySelectorAll('#tbodyNew tbody button'), (button) => [
+      Array.from(doc.querySelectorAll('#portfolio-record [data-conversation-action]'), (button) => [
         button.dataset.conversationAction,
         button,
       ]),
@@ -92,6 +97,9 @@ test('carteira distingue ações e não remove atendimento antes de confirmaçã
   command.callback(null, { ok: false, message: 'Falha controlada' });
   assert.equal(await pending, false);
   assert.equal(options.error, 'Falha controlada');
+  doc.getElementById('portfolio-return').click();
+  assert.equal(doc.getElementById('sup-carteira-panel').hidden, false);
+  assert.equal(doc.activeElement.dataset.openRecord, '');
   assert.deepEqual(Object.keys(buttons()), ['history', 'requests', 'transfer', 'close']);
   dom.window.close();
 });

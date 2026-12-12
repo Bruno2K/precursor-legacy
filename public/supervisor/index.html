@@ -13,7 +13,8 @@
   </head>
   <body>
     <a class="entry-skip" href="#login-form">Ir para o acesso</a>
-    <div class="entry-tools">
+    <header class="access-bar">
+      <img src="/brand/retorna-on-light.svg" alt="Retorna" width="170" height="34" />
       <button
         type="button"
         class="entry-theme"
@@ -22,26 +23,20 @@
         aria-label="Tema escuro"
         aria-checked="false"
       >
-        <span>Tema claro</span><i aria-hidden="true"></i>
+        <span>Tema claro</span>
       </button>
-    </div>
-    <main class="entry-shell">
-      <aside class="entry-brand" aria-label="Retorna">
-        <img src="/brand/retorna-on-dark-animated.svg" alt="Retorna" width="180" height="36" />
-        <div class="entry-introduction">
-          <h2>Atendimento e gestão para clínicas</h2>
-          <p>Organize a fila de atendimento, as conversas e o histórico dos seus clientes.</p>
+    </header>
+    <main class="access-main">
+      <div class="access-workspace">
+        <h1 id="entry-title">Entrar no Retorna</h1>
+        <div class="access-lane">
+          <p id="access-area">Área de acesso</p>
+          <nav class="entry-areas" aria-label="Área de acesso">
+            <a href="/atendente/">Atendimento</a
+            ><a href="/supervisor/" aria-current="page">Gestão</a>
+          </nav>
         </div>
-      </aside>
-      <section class="entry-access" aria-labelledby="entry-title">
-        <nav class="entry-areas" aria-label="Área de acesso">
-          <a href="/atendente/">Atendimento</a><a href="/supervisor/" aria-current="page">Gestão</a>
-        </nav>
-        <h1 id="entry-title">Entre na gestão</h1>
-        <p class="entry-description">
-          Acompanhe pendências, resultados da clínica e acessos da equipe.
-        </p>
-        <form id="login-form" data-application="2" aria-labelledby="entry-title">
+        <form id="login-form" data-application="2" aria-labelledby="entry-title" tabindex="-1">
           <div id="login-error" class="entry-alert" role="alert" tabindex="-1" hidden></div>
           <div class="entry-field">
             <label for="iusuario">Usuário</label
@@ -88,11 +83,8 @@
           <button id="btnlogin" class="entry-submit" type="submit">Entrar</button>
           <p class="entry-help">Não consegue acessar? Solicite ajuda à gestão da sua equipe.</p>
         </form>
-      </section>
+      </div>
     </main>
-    <footer class="entry-footer">
-      Retorna <span aria-hidden="true">·</span> Tecnologia Ubicua Cloud
-    </footer>
     <noscript
       ><p class="entry-noscript">
         Ative o JavaScript do navegador para entrar na central.

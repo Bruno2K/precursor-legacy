@@ -105,6 +105,8 @@
     <link rel="stylesheet" href="/ui/shared/conversation.css" />
     <link rel="stylesheet" href="/ui/shared/controls.css" />
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
+    <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
+    <link rel="stylesheet" href="/ui/shared/product.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="report2">
@@ -116,202 +118,209 @@
     <script src="/ui/shared/header-mount.js"></script>
 
     <!-- Content -->
-    <div class="px-content">
-      <div class="page-header">
-        <h1 class="ion-ios-paper">Análise de atendimentos</h1>
-      </div>
-      <div class="sup-filter-toolbar">
-        <button
-          id="sup-filter-toggle"
-          type="button"
-          class="btn sup-secondary"
-          aria-controls="sup-report-form"
-          aria-expanded="true"
-        >
-          Ocultar filtros
-        </button>
-      </div>
-      <form
-        id="sup-report-form"
-        class="sup-card sup-filter-card"
-        novalidate
-        aria-labelledby="sup-filter-title"
-      >
-        <div class="sup-section-heading">
-          <div>
-            <h2 id="sup-filter-title">Defina o recorte da análise</h2>
-          </div>
-        </div>
-        <fieldset
-          id="daterange-1"
-          class="sup-period"
-          aria-describedby="sup-period-hint sup-filter-error"
-        >
-          <legend>Período de atendimento</legend>
-          <div class="sup-period-shortcuts" role="group" aria-label="Atalhos de período">
-            <button type="button" data-period-days="7" data-period-prefix="sup-period-">
-              Últimos 7 dias</button
-            ><button type="button" data-period-days="30" data-period-prefix="sup-period-">
-              Últimos 30 dias
-            </button>
-          </div>
-          <div class="sup-period-fields">
-            <div class="sup-field">
-              <label for="sup-period-start">Data inicial do atendimento</label
-              ><input
-                id="sup-period-start"
-                type="date"
-                required
-                aria-describedby="sup-period-hint sup-filter-error"
-              />
-            </div>
-            <div class="sup-field">
-              <label for="sup-period-end">Data final do atendimento</label
-              ><input
-                id="sup-period-end"
-                type="date"
-                required
-                aria-describedby="sup-period-hint sup-filter-error"
-              />
-            </div>
-          </div>
-          <p id="sup-period-hint">Inclui as duas datas. Consulte até 366 dias por vez.</p>
-        </fieldset>
-        <div class="sup-filter-grid sup-report-options">
-          <div class="sup-field">
-            <label for="iOper">Atendente</label
-            ><input id="iOper" type="text" class="form-control" placeholder="Atendente" />
-          </div>
-          <div class="sup-field">
-            <label for="iDirection">Direção da interação</label
-            ><select id="iDirection" type="text" class="form-control" placeholder="Interação">
-              <option value="">Todas</option>
-              <option value="in">Receptivo</option>
-              <option value="out">Ativo</option>
-            </select>
-          </div>
-          <div class="sup-field">
-            <label for="iStatusQueue">Situação do atendimento</label
-            ><select
-              id="iStatusQueue"
-              type="text"
-              class="form-control"
-              placeholder="Status Atendimento"
+    <main class="px-content decisions-page">
+      <header class="decisions-heading">
+        <h1>Análise</h1>
+        <a href="/atendente/indicadores.html">Investigar resultados da agenda</a>
+      </header>
+      <h2 class="decision-question" id="analysis-question">
+        Quais atendimentos aconteceram no período?
+      </h2>
+      <div class="analysis-workbench">
+        <div class="analysis-inquiry">
+          <div class="sup-filter-toolbar">
+            <button
+              id="sup-filter-toggle"
+              type="button"
+              class="btn sup-secondary"
+              aria-controls="sup-report-form"
+              aria-expanded="true"
             >
-              <option value="">Todas</option>
-              <option value="Fila">Fila</option>
-              <option value="Atendimento">Atendimento</option>
-              <option value="Encerrado">Encerrado</option>
-            </select>
-          </div>
-        </div>
-        <details class="sup-advanced-filters">
-          <summary>Mais filtros</summary>
-          <div class="sup-filter-grid">
-            <div class="sup-field">
-              <label for="iPROTOCOLO">Protocolo</label
-              ><input id="iPROTOCOLO" type="text" class="form-control" placeholder="Protocolo" />
-            </div>
-            <div class="sup-field">
-              <label for="iCEL">Telefone</label
-              ><input id="iCEL" type="text" class="form-control" placeholder="Telefone" />
-            </div>
-            <div class="sup-field">
-              <label for="icodigoDoador">Código do cliente</label
-              ><input
-                id="icodigoDoador"
-                type="text"
-                class="form-control"
-                placeholder="Código do cliente"
-              />
-            </div>
-            <div class="sup-field">
-              <label for="iNomeCliente">Nome do contato</label
-              ><input
-                id="iNomeCliente"
-                type="text"
-                class="form-control"
-                placeholder="Nome do Cliente"
-              />
-            </div>
-          </div>
-        </details>
-        <div class="sup-filter-footer">
-          <span id="sup-filter-error" role="alert"></span
-          ><button type="reset" class="btn sup-secondary">Limpar filtros</button
-          ><button type="submit" id="btnbusca" class="btn btn-primary">
-            Consultar atendimentos
-          </button>
-        </div>
-      </form>
-      <section class="sup-kpis sup-report-kpis" aria-label="Mensagens dos atendimentos encontrados">
-        <article class="sup-kpi">
-          <span>Recebidas</span><strong id="mensagens-recebidas">—</strong>
-        </article>
-        <article class="sup-kpi">
-          <span>Enviadas</span><strong id="mensagens-enviadas">—</strong>
-        </article>
-        <article class="sup-kpi">
-          <span>Enviadas e lidas</span><strong id="mensagens-lidas">—</strong>
-        </article>
-        <article class="sup-kpi">
-          <span>Total de mensagens</span><strong id="total-mensagens">—</strong>
-        </article>
-      </section>
-      <section
-        id="sup-report-results"
-        class="sup-card sup-results"
-        aria-labelledby="sup-results-title"
-      >
-        <p id="sup-dirty" hidden="" class="sup-dirty">
-          Filtros alterados. Consulte novamente para atualizar os resultados.
-        </p>
-        <div class="sup-section-heading">
-          <div>
-            <h2 id="sup-results-title" tabindex="-1">
-              Atendimentos encontrados <span id="sup-result-count" class="sup-count">—</span>
-            </h2>
-            <p id="sup-applied" role="status">Faça uma consulta para carregar os dados.</p>
-          </div>
-          <div class="sup-result-actions">
-            <button id="btnexcel" class="btn sup-secondary" type="button" disabled="">
-              Exportar atendimentos
+              Ocultar filtros
             </button>
           </div>
-        </div>
-        <div id="sup-report-status" class="sup-report-status" role="status">
-          Selecione um período e consulte os atendimentos.
-        </div>
-        <p id="sup-report-timezone" class="sup-footnote">Datas e período no fuso da operação.</p>
-        <div class="sup-table-scroll">
-          <table
-            class="table table-striped table-bordered dataTable no-footer lm-record-table"
-            id="datatables"
-            aria-labelledby="sup-results-title"
-            style=""
+          <form
+            id="sup-report-form"
+            class="sup-filter-card analysis-scope"
+            novalidate
+            aria-labelledby="analysis-question"
           >
-            <thead>
-              <tr>
-                <th scope="col">Contato</th>
-                <th scope="col">Protocolo</th>
-                <th scope="col">Responsável</th>
-                <th scope="col">Situação</th>
-                <th scope="col">Referência</th>
-                <th scope="col">Conversa e dados</th>
-              </tr>
-            </thead>
-            <tbody id="tableresult"></tbody>
-          </table>
+            <fieldset
+              id="daterange-1"
+              class="sup-period"
+              aria-describedby="sup-period-hint sup-filter-error"
+            >
+              <legend>Período de atendimento</legend>
+              <div class="sup-period-shortcuts" role="group" aria-label="Atalhos de período">
+                <button type="button" data-period-days="7" data-period-prefix="sup-period-">
+                  Últimos 7 dias</button
+                ><button type="button" data-period-days="30" data-period-prefix="sup-period-">
+                  Últimos 30 dias
+                </button>
+              </div>
+              <div class="sup-period-fields">
+                <div class="sup-field">
+                  <label for="sup-period-start">Data inicial do atendimento</label
+                  ><input
+                    id="sup-period-start"
+                    type="date"
+                    required
+                    aria-describedby="sup-period-hint sup-filter-error"
+                  />
+                </div>
+                <div class="sup-field">
+                  <label for="sup-period-end">Data final do atendimento</label
+                  ><input
+                    id="sup-period-end"
+                    type="date"
+                    required
+                    aria-describedby="sup-period-hint sup-filter-error"
+                  />
+                </div>
+              </div>
+              <p id="sup-period-hint">Inclui as duas datas. Consulte até 366 dias por vez.</p>
+            </fieldset>
+            <div class="sup-filter-grid sup-report-options">
+              <div class="sup-field">
+                <label for="iOper">Atendente</label
+                ><input id="iOper" type="text" class="form-control" placeholder="Atendente" />
+              </div>
+              <div class="sup-field">
+                <label for="iDirection">Direção da interação</label
+                ><select id="iDirection" type="text" class="form-control" placeholder="Interação">
+                  <option value="">Todas</option>
+                  <option value="in">Receptivo</option>
+                  <option value="out">Ativo</option>
+                </select>
+              </div>
+              <div class="sup-field">
+                <label for="iStatusQueue">Situação do atendimento</label
+                ><select
+                  id="iStatusQueue"
+                  type="text"
+                  class="form-control"
+                  placeholder="Status Atendimento"
+                >
+                  <option value="">Todas</option>
+                  <option value="Fila">Fila</option>
+                  <option value="Atendimento">Atendimento</option>
+                  <option value="Encerrado">Encerrado</option>
+                </select>
+              </div>
+            </div>
+            <details class="sup-advanced-filters">
+              <summary>Mais filtros</summary>
+              <div class="sup-filter-grid">
+                <div class="sup-field">
+                  <label for="iPROTOCOLO">Protocolo</label
+                  ><input
+                    id="iPROTOCOLO"
+                    type="text"
+                    class="form-control"
+                    placeholder="Protocolo"
+                  />
+                </div>
+                <div class="sup-field">
+                  <label for="iCEL">Telefone</label
+                  ><input id="iCEL" type="text" class="form-control" placeholder="Telefone" />
+                </div>
+                <div class="sup-field">
+                  <label for="icodigoDoador">Código do cliente</label
+                  ><input
+                    id="icodigoDoador"
+                    type="text"
+                    class="form-control"
+                    placeholder="Código do cliente"
+                  />
+                </div>
+                <div class="sup-field">
+                  <label for="iNomeCliente">Nome do contato</label
+                  ><input
+                    id="iNomeCliente"
+                    type="text"
+                    class="form-control"
+                    placeholder="Nome do Cliente"
+                  />
+                </div>
+              </div>
+            </details>
+            <div class="sup-filter-footer">
+              <span id="sup-filter-error" role="alert"></span
+              ><button type="reset" class="btn sup-secondary">Limpar filtros</button
+              ><button type="submit" id="btnbusca" class="btn btn-primary">
+                Consultar atendimentos
+              </button>
+            </div>
+          </form>
         </div>
-        <div class="sup-pagination">
-          <span id="sup-page-label">Nenhuma consulta realizada</span>
-          <div>
-            <button id="sup-prev" class="btn sup-secondary" disabled="">← Anterior</button
-            ><button id="sup-next" class="btn sup-secondary" disabled="">Próxima →</button>
+        <section
+          id="sup-report-results"
+          class="sup-results analysis-evidence"
+          aria-labelledby="sup-results-title"
+        >
+          <p id="sup-dirty" hidden="" class="sup-dirty">
+            Filtros alterados. Consulte novamente para atualizar os resultados.
+          </p>
+          <div class="sup-section-heading">
+            <div>
+              <h2 id="sup-results-title" tabindex="-1">
+                Atendimentos encontrados <span id="sup-result-count" class="sup-count">—</span>
+              </h2>
+              <p id="sup-applied" role="status">Faça uma consulta para carregar os dados.</p>
+            </div>
+            <div class="sup-result-actions">
+              <button id="btnexcel" class="btn sup-secondary" type="button" disabled="">
+                Exportar atendimentos
+              </button>
+            </div>
           </div>
-        </div>
-      </section>
-    </div>
+          <div id="sup-report-status" class="sup-report-status" role="status">
+            Selecione um período e consulte os atendimentos.
+          </div>
+          <details class="analysis-breakdown">
+            <summary>Ver contagem de mensagens da consulta</summary>
+            <section class="analysis-figures" aria-label="Mensagens dos atendimentos encontrados">
+              <article><span>Recebidas</span><strong id="mensagens-recebidas">—</strong></article>
+              <article><span>Enviadas</span><strong id="mensagens-enviadas">—</strong></article>
+              <article>
+                <span>Enviadas e lidas</span><strong id="mensagens-lidas">—</strong>
+              </article>
+              <article>
+                <span>Total de mensagens</span><strong id="total-mensagens">—</strong>
+              </article>
+            </section>
+          </details>
+          <p id="sup-report-timezone" class="sup-footnote">Datas e período no fuso da operação.</p>
+          <div class="sup-table-scroll">
+            <table
+              class="table table-striped table-bordered dataTable no-footer lm-record-table"
+              id="datatables"
+              aria-labelledby="sup-results-title"
+              style=""
+            >
+              <thead>
+                <tr>
+                  <th scope="col">Contato</th>
+                  <th scope="col">Protocolo</th>
+                  <th scope="col">Responsável</th>
+                  <th scope="col">Situação</th>
+                  <th scope="col">Referência</th>
+                  <th scope="col">Conversa e dados</th>
+                </tr>
+              </thead>
+              <tbody id="tableresult"></tbody>
+            </table>
+          </div>
+          <div class="sup-pagination">
+            <span id="sup-page-label">Nenhuma consulta realizada</span>
+            <div>
+              <button id="sup-prev" class="btn sup-secondary" disabled="">← Anterior</button
+              ><button id="sup-next" class="btn sup-secondary" disabled="">Próxima →</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
 
     <!-- Footer -->
     <footer class="px-footer px-footer-bottom">© 2018 Ubicua Cloud</footer>

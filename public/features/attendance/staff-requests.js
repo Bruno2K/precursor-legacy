@@ -121,11 +121,15 @@
       dock = settings.host || null;
       (dock || document.body).append(dialog);
       close.hidden = !!dock;
-      title.textContent = dock ? 'Pendências da recepção' : 'Solicitações da recepção';
+      title.textContent = dock?.hasAttribute('data-compact-review')
+        ? 'Revisão de solicitações'
+        : dock
+          ? 'Pendências da recepção'
+          : 'Solicitações da recepção';
       if (dock) dialog.show();
       else dialog.showModal();
     }
-    title.focus();
+    if (!settings.keepFocus) title.focus();
     return view;
   }
 
@@ -282,12 +286,15 @@
     return info.displayName + ' · ' + relationships[info.relationship];
   }
 
-  function requestSummary(item, request, patient, contact) {
+  function requestSummary(item, request, patient, contact, compactReview) {
     const objective = intents[request?.intent];
     const needsReview =
       request?.identityStatus === 'review_required' || request?.identityStatus === 'manual_review';
-    const person =
-      patient?.status === 'verified'
+    const person = compactReview
+      ? item.conversationClosed
+        ? 'Conversa encerrada'
+        : 'Conversa em andamento'
+      : patient?.status === 'verified'
         ? patient.displayName
         : contact
           ? contact + ' · contato da conversa'
@@ -305,7 +312,7 @@
       title,
       state: situation,
       action,
-    } = requestSummary(item, request, patient, state.contact);
+    } = requestSummary(item, request, patient, state.contact, state.compactReview);
     row.dataset.state = item.state;
     row.dataset.search = [person, title, situation, action].filter(Boolean).join(' ');
     const description = node('div');
@@ -316,7 +323,9 @@
       identity,
       node(
         'p',
-        [situation, item.conversationClosed && 'Conversa encerrada'].filter(Boolean).join(' · '),
+        [situation, !state.compactReview && item.conversationClosed && 'Conversa encerrada']
+          .filter(Boolean)
+          .join(' · '),
       ),
     );
     if (action) description.append(node('p', 'Próxima ação: ' + action));
@@ -359,7 +368,13 @@
   }
 
   function openReview(from, activeRequest, host = dock) {
-    const state = begin({ trigger: from, host });
+    const compactReview = !!host?.hasAttribute('data-compact-review');
+    const state = begin({
+      trigger: from,
+      host,
+      compactReview,
+      keepFocus: compactReview && !dock && !activeRequest,
+    });
     const path = '/api/attendance-requests/review';
     state.contextLabels = new Map();
     content.append(button('Atualizar pendências', () => openReview(), state));
@@ -371,7 +386,7 @@
         state,
         path,
         async (item) => {
-          const { request, patient } = await describeRequest(state, item);
+          const { request, patient } = compactReview ? {} : await describeRequest(state, item);
           const control = queueItem(
             item,
             () => open({ sessionId: item.sessionId, requestId: item.id, fromReview: true }),

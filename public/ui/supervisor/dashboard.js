@@ -3,6 +3,8 @@
   const socket = window.LMTransport.getSocket();
   const get = (id) => document.getElementById(id);
   const $ = window.jQuery;
+  const reviewHost = get('operation-review');
+  if (reviewHost) window.LMStaffRequests.openReview(null, null, reviewHost);
   let selectedSocket = null;
   let sessions = new Set();
   function connectionControls() {

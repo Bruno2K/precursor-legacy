@@ -50,6 +50,8 @@
     <link rel="stylesheet" href="/ui/supervisor/compact.css" />
     <link rel="stylesheet" href="/ui/shared/controls.css" />
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
+    <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
+    <link rel="stylesheet" href="/ui/shared/product.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="cadsta">
@@ -60,55 +62,36 @@
     <header class="op-topbar lm-topbar" data-lm-header="supervisor"></header>
     <script src="/ui/shared/header-mount.js"></script>
 
-    <!-- Content -->
-    <div class="px-content">
-      <div class="page-header">
-        <h1 class="ion-android-checkbox-outline">Motivos de encerramento</h1>
-
-        <div id="btnnovo" class="box-cell pull-right" style="border-style: none">
-          <a id="nvatend" class="btn btn-block btn-primary">Adicionar motivo</a>
+    <main class="px-content decisions-page">
+      <a class="decision-return" href="/supervisor/regras.html">Voltar a Regras da clínica</a>
+      <header class="decisions-heading">
+        <h1>Motivos de encerramento</h1>
+        <div id="btnnovo">
+          <button id="nvatend" type="button" class="btn btn-primary">Adicionar motivo</button>
         </div>
-
-        <form action="" class="page-header-form col-xs-12 col-md-4 pull-md-right" style="">
-          <div class="input-group">
-            <span class="input-group-addon b-a-0 font-size-16" style="background-color: #ffffff"
-              ><i class="ion-search"></i
-            ></span>
-            <input
-              type="search"
-              name=""
-              id="buscarlista"
-              placeholder="Buscar motivo"
-              style="height: 31px; border-radius: 2px; border: none; padding: 10px"
-              aria-label="Buscar motivos de encerramento"
-            />
-          </div>
+      </header>
+      <section class="decision-record" id="placeatend" aria-labelledby="status-task">
+        <h2 id="status-task">Qual opção a recepção deve usar para concluir?</h2>
+        <form class="page-header-form" role="search">
+          <label for="buscarlista">Buscar motivos de encerramento</label>
+          <input type="search" id="buscarlista" aria-label="Buscar motivos de encerramento" />
         </form>
-      </div>
-      <div class="sup-admin-grid">
-        <div id="placeatend">
-          <div class="panel panel-dark">
-            <div class="panel-heading panel-ranger" style="background-color: #3690e6">
-              <span class="panel-title whitetext">Motivos disponíveis</span>
-            </div>
-            <div class="table-responsive">
-              <table class="table lm-record-table" aria-label="Motivos de encerramento">
-                <thead>
-                  <tr>
-                    <th scope="col">Motivo</th>
-                    <th scope="col">Contato efetivo</th>
-                    <th scope="col">Ações</th>
-                  </tr>
-                </thead>
-                <tbody id="tbodyz"></tbody>
-              </table>
-            </div>
-          </div>
+        <div class="table-responsive">
+          <table class="table lm-record-table" aria-label="Motivos de encerramento">
+            <thead>
+              <tr>
+                <th scope="col">Motivo</th>
+                <th scope="col">Contato efetivo</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyz"></tbody>
+          </table>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
 
-    <div class="modal fade" id="modal-default" tabindex="-1">
+    <div class="modal fade decision-editor" id="modal-default" tabindex="-1">
       <div class="modal-dialog">
         <form
           class="modal-content"
@@ -146,7 +129,7 @@
       </div>
     </div>
 
-    <div class="modal fade" id="modal-default2" tabindex="-1">
+    <div class="modal fade decision-editor" id="modal-default2" tabindex="-1">
       <div class="modal-dialog">
         <form
           class="modal-content"

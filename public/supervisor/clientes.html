@@ -18,41 +18,67 @@
     <link rel="stylesheet" href="/ui/shared/header.css" />
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
     <link rel="stylesheet" href="/ui/supervisor/customers.css" />
+    <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
+    <link rel="stylesheet" href="/ui/shared/product.css" />
   </head>
   <body class="lm-supervisor" data-supervisor-page="clientes">
     <aside id="sidebar" data-lm-sidebar=""></aside>
     <header class="op-topbar lm-topbar" data-lm-header="supervisor"></header>
     <script src="/ui/shared/header-mount.js"></script>
-    <main class="px-content">
-      <div class="page-header">
-        <h1>Clientes</h1>
-        <button id="crm-new" type="button" class="btn btn-primary">Novo cliente</button>
-      </div>
-      <div class="crm-layout">
-        <section class="crm-panel" aria-labelledby="crm-list-title">
-          <h2 id="crm-list-title">Clientes cadastrados</h2>
-          <form id="crm-search-form">
-            <label for="crm-search">Buscar por nome ou telefone</label>
-            <div class="crm-search-row">
-              <input id="crm-search" type="search" maxlength="100" autocomplete="off" />
-              <button type="submit">Buscar</button>
+    <main class="px-content decisions-page">
+      <header class="decisions-heading">
+        <h1>Pessoas</h1>
+        <a href="/supervisor/mailing.html" data-legacy-messaging>Importar contatos</a>
+      </header>
+      <div class="crm-layout people-workbench">
+        <section id="crm-directory" aria-labelledby="crm-list-title">
+          <div class="people-search">
+            <h2 id="crm-list-title">Localizar cadastro</h2>
+            <form id="crm-search-form">
+              <label for="crm-search">Buscar por nome ou telefone</label>
+              <div class="crm-search-row">
+                <input id="crm-search" type="search" maxlength="100" autocomplete="off" />
+                <button type="submit">Buscar</button>
+              </div>
+            </form>
+            <button id="crm-new" type="button" class="btn sup-secondary">Criar cadastro</button>
+          </div>
+          <div class="people-results">
+            <h2>Resultados da busca</h2>
+            <p id="crm-list-status" role="status">Carregando clientes…</p>
+            <ul id="crm-results" aria-label="Resultados da busca"></ul>
+            <div class="crm-pagination">
+              <button id="crm-previous" type="button" disabled>Anterior</button>
+              <span id="crm-page">Página 1</span>
+              <button id="crm-next" type="button" disabled>Próxima</button>
             </div>
-          </form>
-          <p id="crm-list-status" role="status">Carregando clientes…</p>
-          <ul id="crm-results" aria-label="Resultados da busca"></ul>
-          <div class="crm-pagination">
-            <button id="crm-previous" type="button" disabled>Anterior</button>
-            <span id="crm-page">Página 1</span>
-            <button id="crm-next" type="button" disabled>Próxima</button>
           </div>
         </section>
-        <section class="crm-panel" id="crm-editor-panel" aria-labelledby="crm-editor-title" hidden>
+        <section
+          class="decision-record"
+          id="crm-editor-panel"
+          aria-labelledby="crm-editor-title"
+          hidden
+        >
           <div class="crm-panel-heading">
             <h2 id="crm-editor-title" tabindex="-1">Novo cliente</h2>
             <button id="crm-back" type="button">Voltar à lista</button>
           </div>
           <form id="crm-editor">
-            <div id="crm-fields" class="crm-form-grid"></div>
+            <div id="crm-fields" class="people-editor-fields">
+              <fieldset>
+                <legend>Identificação e contato</legend>
+                <div class="crm-form-grid" id="crm-identity"></div>
+              </fieldset>
+              <details>
+                <summary>Endereço</summary>
+                <div class="crm-form-grid" id="crm-address"></div>
+              </details>
+              <fieldset>
+                <legend>Relacionamento e observações</legend>
+                <div class="crm-form-grid" id="crm-relationship"></div>
+              </fieldset>
+            </div>
             <p class="crm-help">
               Dados pessoais são opcionais, exceto nome e telefone principal. Idade é calculada pela
               data de nascimento. Preferências de contato são informativas e não bloqueiam envios
@@ -65,6 +91,7 @@
       </div>
     </main>
     <script src="/vendor/jquery.min.js"></script>
+    <script src="/runtime-config.js"></script>
     <script src="/application-shell.js"></script>
     <script src="/ui/supervisor/customers.js"></script>
   </body>

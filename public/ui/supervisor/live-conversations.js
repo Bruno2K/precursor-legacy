@@ -7,6 +7,8 @@
   const scope = new URLSearchParams(location.search).get('presence') || 'all';
   const element = document.getElementById('tbodyNew');
   let table,
+    currentRecord,
+    currentSession,
     pending = false,
     transferRecord,
     closeRecord,
@@ -134,7 +136,49 @@
   const reviewPanel = document.getElementById('sup-review-panel');
   const carteira = document.getElementById('sup-carteira-panel');
   const carteiraLink = document.getElementById('sup-carteira-link');
+  const recordView = document.getElementById('portfolio-record');
+  const recordTitle = document.getElementById('portfolio-contact');
+  const recordStatus = document.getElementById('portfolio-record-status');
+  function presentRecord(record, focus = false) {
+    currentRecord = record;
+    currentSession = record.sessionid;
+    carteira.hidden = true;
+    recordView.hidden = false;
+    recordTitle.textContent = record.name || 'Contato sem nome';
+    document.getElementById('portfolio-owner').textContent =
+      'Responsável: ' + (record.fkname || 'Sem responsável');
+    document.getElementById('portfolio-context').textContent = [
+      'Protocolo ' + record.protocolo,
+      record.mobile,
+      record.codigoDoador,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    for (const action of recordView.querySelectorAll('[data-conversation-action]')) {
+      action.disabled = !socket.connected;
+      action.setAttribute('aria-label', action.textContent.trim() + ': ' + context(record));
+    }
+    recordStatus.textContent = '';
+    if (focus) recordTitle.focus();
+  }
+  document.getElementById('portfolio-return')?.addEventListener('click', () => {
+    const row = Array.from(element.querySelectorAll('[data-open-record]')).find(
+      (control) => table.row(control.closest('tr')).data()?.sessionid === currentSession,
+    );
+    showArea();
+    (row || carteiraLink).focus();
+  });
+  socket.on('disconnect', () => {
+    if (!recordView || recordView.hidden) return;
+    recordStatus.textContent = 'Sem conexão. Aguarde a atualização antes de agir.';
+    for (const action of recordView.querySelectorAll('[data-conversation-action]'))
+      action.disabled = true;
+  });
   function showArea(focus = false) {
+    if (!recordView) return;
+    recordView.hidden = true;
+    currentRecord = null;
+    currentSession = null;
     if (!reviewPanel) return;
     const pendingView = new URLSearchParams(location.search).get('visao') === 'pendencias';
     reviewPanel.hidden = !pendingView;
@@ -144,7 +188,7 @@
     if (pendingView) {
       window.LMStaffRequests.openReview(review, null, reviewPanel);
     } else {
-      window.LMStaffRequests.closeReview();
+      window.LMStaffRequests?.closeReview?.();
       if (focus) carteiraLink.focus();
     }
   }
@@ -156,12 +200,15 @@
       showArea(true);
     });
   window.addEventListener('popstate', () => showArea(true));
-  document.addEventListener('DOMContentLoaded', () => showArea(), { once: true });
+  showArea();
   element.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-open-record]');
+    if (button) presentRecord(table.row(button.closest('tr')).data(), true);
+  });
+  recordView?.addEventListener('click', (event) => {
     const button = event.target.closest('[data-conversation-action]');
-    if (!button || !socket.connected || pending) return;
-    const record = table.row(button.closest('tr')).data();
-    if (!record) return;
+    if (!button || !socket.connected || pending || !currentRecord) return;
+    const record = currentRecord;
     if (button.dataset.conversationAction === 'requests') {
       window.LMStaffRequests.open({
         sessionId: record.sessionid,
@@ -201,12 +248,24 @@
         socket.emit('bi-livehistory', { sessionid: historySession });
       }
     }
+    if (currentSession && !recordView.hidden) {
+      const updated = records.find(({ sessionid }) => sessionid === currentSession);
+      if (updated) presentRecord(updated);
+      else {
+        currentRecord = null;
+        recordStatus.textContent =
+          'Este atendimento saiu do recorte. Volte para atualizar sua seleção.';
+        for (const action of recordView.querySelectorAll('[data-conversation-action]'))
+          action.disabled = true;
+      }
+    }
     if (table) {
       table.clear().rows.add(records).draw(false);
       return;
     }
     table = $(element).DataTable({
       data: records,
+      search: { search: document.getElementById('sup-live-search')?.value || '' },
       columns: [
         {
           data: 'name',
@@ -228,14 +287,14 @@
           orderable: false,
           render: (_value, type) =>
             type === 'display'
-              ? '<div class="lm-record-actions"><button type="button" class="btn btn-primary" data-conversation-action="history">Ver conversa</button><button type="button" class="btn btn-default" data-conversation-action="requests">Solicitações</button><button type="button" class="btn btn-success" data-conversation-action="transfer">Transferir</button><button type="button" class="btn btn-danger" data-conversation-action="close">Encerrar</button></div>'
+              ? '<button type="button" class="btn sup-secondary" data-open-record>Abrir atendimento</button>'
               : '',
         },
       ],
       createdRow(row, record) {
         Array.from(row.cells).forEach(
           (cell, index) =>
-            (cell.dataset.label = ['Contato', 'Responsável', 'Protocolo', 'Ações'][index]),
+            (cell.dataset.label = ['Contato', 'Responsável', 'Protocolo', 'Abrir'][index]),
         );
         row
           .querySelectorAll('button')

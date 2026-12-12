@@ -15,36 +15,37 @@
   };
   const groups = [
     [
-      'Atendimento',
+      'Atender',
       [
-        ['/atendente/chat.html', 'Conversas e solicitações', 'chat'],
-        ['/atendente/agenda.html', 'Agenda', 'list'],
-        ['/jornada', 'Jornada de atendimento', 'list'],
-        ['/atendente/consulta.html', 'Histórico', 'history'],
+        ['/atendente/chat.html', 'Meu trabalho', 'chat'],
+        ['/atendente/agenda.html', 'Dia da clínica', 'list'],
+        ['/jornada', 'Repasses da jornada', 'list'],
       ],
     ],
     [
-      'Acompanhamento',
+      'Acompanhar',
       [
-        ['/supervisor/dashboard.html', 'Visão da operação', 'dashboard', 'manager'],
-        ['/supervisor/atendein.html', 'Atendimentos em curso', 'chat', 'manager'],
-        ['/atendente/indicadores.html', 'Indicadores da clínica', 'reports'],
-        ['/supervisor/report1.html', 'Relatórios', 'reports', 'manager'],
+        ['/supervisor/dashboard.html', 'Operação', 'dashboard', 'manager'],
+        ['/supervisor/atendein.html', 'Trabalho em curso', 'chat', 'manager'],
+        ['/atendente/consulta.html', 'Atendimentos anteriores', 'history'],
+        ['/atendente/indicadores.html', 'Resultados da agenda', 'reports'],
+        ['/supervisor/report1.html', 'Análise de atendimentos', 'reports', 'manager'],
       ],
     ],
     [
-      'Contatos',
+      'Pessoas',
       [
-        ['/supervisor/clientes.html', 'Clientes', 'team', 'manager'],
-        ['/supervisor/mailing.html', 'Listas de contatos', 'list', 'legacy'],
-      ],
-    ],
-    [
-      'Configurações',
-      [
+        ['/supervisor/clientes.html', 'Localizar cadastro', 'team', 'manager'],
+        ['/supervisor/mailing.html', 'Importar contatos', 'list', 'legacy'],
         ['/supervisor/agentes.html', 'Equipe e acessos', 'team', 'manager'],
+      ],
+    ],
+    [
+      'Funcionamento',
+      [
+        ['/supervisor/regras.html', 'Regras da clínica', 'settings', 'manager'],
         ['/supervisor/template.html', 'Modelos de mensagem', 'chat', 'legacy'],
-        ['/supervisor/cadsta.html', 'Encerramentos', 'check', 'manager'],
+        ['/supervisor/cadsta.html', 'Motivos de encerramento', 'check', 'manager'],
         ['/supervisor/canal.html', 'Conexão WhatsApp', 'settings', 'manager'],
       ],
     ],
@@ -66,8 +67,8 @@
         return { href: url.pathname + url.search + url.hash, label: item[1] };
     }
     return manager
-      ? { href: '/supervisor/dashboard.html', label: 'Visão da operação' }
-      : { href: '/atendente/chat.html', label: 'Conversas e solicitações' };
+      ? { href: '/supervisor/dashboard.html', label: 'Operação' }
+      : { href: '/atendente/chat.html', label: 'Meu trabalho' };
   }
   function icon(name) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -89,13 +90,14 @@
     button.append(text);
     return button;
   }
-  function preferences({ host, extras, items, externalController = false }) {
+  function preferences({ extras, items, externalController = false }) {
     const trigger = action('Preferências', 'settings');
     trigger.dataset.settingsToggle = '';
     trigger.setAttribute('aria-controls', 'op-preferences');
     trigger.setAttribute('aria-label', 'Abrir preferências');
     trigger.setAttribute('aria-expanded', 'false');
     extras.append(trigger);
+    trigger.addEventListener('click', () => window.LMSidebar.close());
     const panel = document.createElement('section');
     panel.className = 'op-settings-panel lm-preferences-panel';
     panel.id = 'op-preferences';
@@ -114,11 +116,16 @@
       control.append(label);
       panel.querySelector('.op-preference-content').append(control);
     }
-    host.append(panel);
+    document.body.append(panel);
     function close(restore = false) {
       document.body.classList.remove('op-settings-open');
       trigger.setAttribute('aria-expanded', 'false');
-      if (restore) trigger.focus();
+      if (restore) {
+        const target = trigger.getClientRects().length
+          ? trigger
+          : document.querySelector('.lm-account-trigger');
+        target?.focus();
+      }
     }
     if (!externalController) {
       trigger.addEventListener('click', () => {
@@ -150,6 +157,8 @@
   function mount(host, role, { manager } = {}) {
     if (!host || host.dataset.sidebarMounted) return;
     host.dataset.sidebarMounted = 'true';
+    document.body.dataset.productShell = '';
+    host.hidden = true;
     host.className = 'lm-sidebar';
     host.id = 'sidebar';
     host.setAttribute('aria-label', 'Navegação principal');
@@ -168,11 +177,11 @@
     mobile.setAttribute('aria-controls', 'sidebar');
     mobile.setAttribute('aria-expanded', 'false');
     mobile.innerHTML =
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Todos os destinos</span>';
     if (!mobile.isConnected) document.querySelector('.px-navbar,.op-topbar')?.prepend(mobile);
     const heading = document.createElement('div');
     heading.className = 'lm-sidebar-heading';
-    heading.innerHTML = '<strong>Navegação</strong>';
+    heading.innerHTML = '<strong>Para onde você quer ir?</strong>';
     const closeButton = action('Fechar navegação', 'collapse');
     closeButton.classList.add('lm-sidebar-close');
     heading.append(closeButton);
@@ -180,12 +189,60 @@
     const nav = document.createElement('nav');
     nav.className = 'lm-sidebar-links';
     nav.setAttribute('aria-label', 'Áreas de trabalho');
+    const quick = document.createElement('nav');
+    quick.className = 'product-quick-nav';
+    quick.setAttribute('aria-label', 'Principais destinos');
+    const header = mobile.closest('header') || document.querySelector('.op-topbar');
+    header?.querySelector('.op-header-brand')?.after(quick);
+    const find = document.createElement('input');
+    find.type = 'search';
+    find.id = 'product-destination-search';
+    find.placeholder = 'Buscar destino';
+    find.setAttribute('aria-label', 'Buscar destino');
+    const empty = document.createElement('p');
+    empty.textContent = 'Nenhum destino corresponde à busca.';
+    empty.hidden = true;
+    empty.setAttribute('role', 'status');
+    host.append(find, empty);
+    const normalize = (term) =>
+      term
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .toLowerCase();
+    function filterMenu() {
+      const term = normalize(find.value.trim());
+      let visible = false;
+      for (const section of nav.children) {
+        let groupVisible = false;
+        for (const link of section.querySelectorAll('a')) {
+          link.hidden = !normalize(link.textContent).includes(term);
+          groupVisible ||= !link.hidden;
+        }
+        section.hidden = !groupVisible;
+        visible ||= groupVisible;
+      }
+      empty.hidden = visible;
+    }
+    find.addEventListener('input', filterMenu);
+
     function renderMenu(manager) {
       const focused = nav.contains(document.activeElement)
         ? document.activeElement.getAttribute('href')
         : null;
       nav.replaceChildren();
       const path = currentPath();
+      quick.replaceChildren();
+      const profile = Number(sessionStorage.getItem('perfil'));
+      const primary = manager
+        ? profile === 1
+          ? [
+              '/supervisor/report1.html',
+              '/supervisor/dashboard.html',
+              '/atendente/agenda.html',
+              '/supervisor/clientes.html',
+            ]
+          : ['/supervisor/dashboard.html', '/supervisor/atendein.html', '/atendente/agenda.html']
+        : ['/atendente/chat.html', '/atendente/agenda.html', '/atendente/consulta.html'];
       for (const [label, items] of groups) {
         const section = document.createElement('div');
         section.className = 'lm-sidebar-group';
@@ -217,12 +274,21 @@
           span.textContent = text;
           link.append(span);
           section.append(link);
+          if (primary.includes(href)) {
+            const shortcut = document.createElement('a');
+            shortcut.href = href;
+            shortcut.textContent = href === '/supervisor/clientes.html' ? 'Pessoas' : text;
+            if (path === href) shortcut.setAttribute('aria-current', 'location');
+            shortcut.dataset.priority = primary.indexOf(href);
+            quick.append(shortcut);
+          }
         }
         if (section.childElementCount) {
           section.prepend(title);
           nav.append(section);
         }
       }
+      filterMenu();
       if (focused) {
         const links = [...nav.querySelectorAll('a')];
         (
@@ -267,7 +333,7 @@
     indicator.setAttribute('aria-hidden', 'true');
     theme.append(indicator);
     footer.append(theme);
-    const collapse = action('Recolher menu lateral', 'collapse');
+    const collapse = action('Ocultar atalhos no topo', 'collapse');
     collapse.classList.add('lm-sidebar-collapse');
     footer.append(collapse);
     host.append(footer);
@@ -280,7 +346,7 @@
     function sync() {
       document.body.classList.toggle('lm-sidebar-collapsed', !!collapsed);
       collapse.setAttribute('aria-expanded', String(!collapsed));
-      const text = collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral';
+      const text = collapsed ? 'Mostrar atalhos no topo' : 'Ocultar atalhos no topo';
       collapse.title = text;
       collapse.setAttribute('aria-label', text);
       collapse.querySelector('.lm-sidebar-label').textContent = text;
@@ -291,6 +357,7 @@
         node.inert = inert;
       });
       background = [];
+      host.hidden = true;
       host.removeAttribute('role');
       host.removeAttribute('aria-modal');
       document.body.classList.remove('lm-sidebar-open');
@@ -308,6 +375,9 @@
       background.forEach(([node]) => {
         node.inert = true;
       });
+      find.value = '';
+      filterMenu();
+      host.hidden = false;
       host.setAttribute('role', 'dialog');
       host.setAttribute('aria-modal', 'true');
       document.body.classList.add('lm-sidebar-open');
@@ -359,9 +429,6 @@
           first?.focus();
         }
       }
-    });
-    window.addEventListener('resize', () => {
-      if (innerWidth > 767) close();
     });
     if (role === 'supervisor')
       preferences({

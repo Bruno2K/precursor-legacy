@@ -18,7 +18,8 @@
   const verify = byId('verify');
   const more = byId('more');
   const scrim = byId('scrim');
-  const narrow = matchMedia('(max-width: 850px)');
+  const identity = byId('identity');
+  const resultHome = identity.parentNode;
   let state, attempt, receipt;
   let background = [];
 
@@ -43,19 +44,16 @@
   function syncLayout() {
     for (const [element, inert] of background) element.inert = inert;
     background = [];
-    const visible = !panel.hidden;
-    const modal = visible && narrow.matches;
-    scrim.hidden = !modal;
-    if (modal) {
+    scrim.hidden = panel.hidden;
+    if (!panel.hidden) {
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-modal', 'true');
       background = [
-        ...document.querySelectorAll('.op-topbar, .op-inbox, .chat-section, #sidebar, .lm-skip'),
+        ...document.querySelectorAll(
+          '.op-topbar, .op-inbox, .work-back, .chat-header, #chatPanel, .op-conversation-actions, #sidebar, .lm-skip',
+        ),
       ].map((element) => [element, element.inert]);
       for (const [element] of background) element.inert = true;
-    } else {
-      panel.removeAttribute('role');
-      panel.removeAttribute('aria-modal');
     }
   }
 
@@ -72,7 +70,7 @@
     syncLayout();
     if (previous.messages?.isConnected) previous.messages.scrollTop = previous.scrollTop;
     if (restore) previous.trigger?.focus({ preventScroll: true });
-    filters.hidden = true;
+    filters.hidden = identity.hidden = true;
     results.replaceChildren();
     notice('');
   }
@@ -81,14 +79,13 @@
   scrim.addEventListener('click', () => {
     if (!close.disabled) hide();
   });
-  narrow.addEventListener('change', syncLayout);
   document.addEventListener('keydown', (event) => {
     if (panel.hidden) return;
     if (event.key === 'Escape' && !close.disabled) {
       event.preventDefault();
       hide();
     }
-    if (event.key !== 'Tab' || !narrow.matches) return;
+    if (event.key !== 'Tab') return;
     const controls = [...panel.querySelectorAll('button, input, select, a[href]')].filter(
       (control) => !control.disabled && control.getClientRects().length,
     );
@@ -153,6 +150,31 @@
     }
   }
 
+  function stage(id) {
+    for (const step of panel.querySelectorAll('[data-booking-step]')) {
+      if (step.dataset.bookingStep === id) step.setAttribute('aria-current', 'step');
+      else step.removeAttribute('aria-current');
+    }
+    filters.hidden = id !== 'criteria';
+    identity.hidden = id !== 'review' || !!state?.reschedule;
+    resultHome.insertBefore(identity, results);
+  }
+
+  function editCriteria() {
+    stage('criteria');
+    results.replaceChildren();
+    date.focus();
+  }
+
+  function scope() {
+    byId('scope').textContent = [
+      professional.selectedOptions[0]?.textContent,
+      service.value && service.selectedOptions[0]?.textContent,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
   function showResult(heading, ...items) {
     const label = node('h3', heading, { tabIndex: -1 });
     results.replaceChildren(label, ...items);
@@ -177,6 +199,7 @@
       data.serviceId,
       'Selecione um serviço',
     );
+    scope();
   }
 
   async function patients(current) {
@@ -236,6 +259,7 @@
 
   function displayReceipt(current) {
     const booking = receipt.booking;
+    stage('receipt');
     notice('');
     showResult(
       receipt.rescheduled ? 'Reserva remarcada' : 'Reserva confirmada',
@@ -256,7 +280,7 @@
               results.replaceChildren();
               professional.disabled = true;
               service.disabled = true;
-              date.focus();
+              editCriteria();
               notice('Escolha outra data ou consulte novos horários para esta reserva.');
             }),
           ]
@@ -309,6 +333,7 @@
       if (state !== current) throw error;
       if (error.status === 403) verify.hidden = !current.onVerify;
       if (error.status === 409 || error.status === 422) {
+        stage('slots');
         showResult(
           'Escolha um novo horário',
           button('Atualizar horários', () => act(lookup)),
@@ -343,11 +368,13 @@
     const matches = data.offers.filter(
       (slot) => !after.value || localTime.format(slot.startMs) >= after.value,
     );
+    stage('slots');
     if (!matches.length) {
       notice('');
       showResult(
         'Nenhum horário no recorte',
         node('p', 'Experimente outra data, serviço ou horário inicial.'),
+        button('Alterar busca', editCriteria),
       );
       return;
     }
@@ -358,27 +385,37 @@
       const label = time.formatRange(offer.startMs, offer.endMs);
       choices.append(
         button(label, () => {
-          if (!patient.value && !unchanged) {
-            patient.focus();
-            notice('Selecione um paciente com vínculo conferido antes de reservar.', true);
-            return;
-          }
+          stage('review');
           notice('');
+          const selection = node('p', summary(current, offer, serviceName, professionalName));
+          const synchronizePatient = () => {
+            if (!selection.isConnected || state !== current) {
+              patient.removeEventListener('change', synchronizePatient);
+              return;
+            }
+            selection.textContent = summary(current, offer, serviceName, professionalName);
+          };
+          patient.addEventListener('change', synchronizePatient, {
+            signal: current.controller.signal,
+          });
           showResult(
             unchanged ? 'Revisar remarcação' : 'Revisar reserva',
-            node('p', summary(current, offer, serviceName, professionalName)),
+            selection,
             button(
               unchanged ? 'Confirmar remarcação' : 'Confirmar reserva',
               () => act((active) => confirm(active, offer, serviceName, professionalName), true),
               true,
             ),
-            button('Escolher outro horário', () => showResult('Horários disponíveis', choices)),
+            button('Escolher outro horário', () => {
+              stage('slots');
+              showResult('Horários disponíveis', choices, button('Alterar busca', editCriteria));
+            }),
           );
         }),
       );
     }
     notice(matches.length + ' horários encontrados · ' + zone);
-    showResult('Horários disponíveis', choices);
+    showResult('Horários disponíveis', choices, button('Alterar busca', editCriteria));
   }
 
   async function initialize(current) {
@@ -419,7 +456,7 @@
       );
       return;
     }
-    filters.hidden = false;
+    stage('criteria');
     const seedData = await request(
       current,
       agenda +
@@ -491,6 +528,7 @@
   filters.addEventListener('change', (event) => {
     results.replaceChildren();
     if (event.target === professional) service.replaceChildren();
+    scope();
   });
   more.addEventListener('click', () => act(patients));
   verify.addEventListener('click', () => {
