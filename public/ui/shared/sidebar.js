@@ -1,6 +1,8 @@
 (function () {
   'use strict';
   const paths = {
+    calendar:
+      '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18M8 15h3"/>',
     dashboard: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
     chat: '<path d="M20 11a8 8 0 0 1-8 8H5l-3 2v-6a8 8 0 1 1 18-4Z"/><path d="M7 10h8M7 14h5"/>',
     history: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2M4 4v5h5"/>',
@@ -18,7 +20,7 @@
       'Atender',
       [
         ['/atendente/chat.html', 'Meu trabalho', 'chat'],
-        ['/atendente/agenda.html', 'Dia da clínica', 'list'],
+        ['/atendente/agenda.html', 'Dia da clínica', 'calendar'],
         ['/jornada', 'Repasses da jornada', 'list'],
       ],
     ],
@@ -277,7 +279,8 @@
           if (primary.includes(href)) {
             const shortcut = document.createElement('a');
             shortcut.href = href;
-            shortcut.textContent = href === '/supervisor/clientes.html' ? 'Pessoas' : text;
+            shortcut.textContent = href === '/supervisor/clientes.html' ? 'Cadastros' : text;
+            shortcut.prepend(icon(name));
             if (path === href) shortcut.setAttribute('aria-current', 'location');
             shortcut.dataset.priority = primary.indexOf(href);
             quick.append(shortcut);

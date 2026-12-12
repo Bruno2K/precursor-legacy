@@ -121,6 +121,9 @@
     }, 30000);
     socket.emit(event, payload);
   }
+  const breakdown = document.querySelector('.analysis-breakdown');
+  const results = get('sup-report-results');
+  results.dataset.empty = 'true';
   function search() {
     if (busy) return;
     try {
@@ -131,6 +134,9 @@
       get('sup-dirty').hidden = true;
       offset = 0;
       count = 0;
+      results.dataset.empty = 'true';
+      if (breakdown) breakdown.hidden = true;
+      get('sup-page-label').textContent = '';
       get('tableresult').replaceChildren();
       for (const id of Object.keys(statistics)) get(id).textContent = '—';
       get('sup-result-count').textContent = '—';
@@ -156,6 +162,8 @@
     complete();
     renderedOffset = offset;
     count = Number(payload.count) || 0;
+    results.dataset.empty = String(!count);
+    if (breakdown) breakdown.hidden = !count || !payload.messages;
     const tbody = get('tableresult');
     tbody.replaceChildren();
     for (const item of payload.reportadata || []) {
@@ -262,12 +270,12 @@
         'Datas e período: ' +
         (payload.timezone ? 'UTC' + payload.timezone : 'fuso da operação') +
         '. A referência varia conforme a situação; veja o critério em cada registro. As mensagens usam o fuso do navegador.';
-    if (count > 0 && !form.hidden) {
+    if (count > 0 && !form.hidden && get('sup-dirty').hidden) {
       form.hidden = true;
       get('sup-filter-toggle').setAttribute('aria-expanded', 'false');
       get('sup-filter-toggle').textContent = 'Editar filtros';
     }
-    if (moveFocus) get('sup-results-title').focus();
+    if (moveFocus && get('sup-dirty').hidden) get('sup-results-title').focus();
     controls();
   }
   get('sup-filter-toggle').addEventListener('click', () => {
@@ -400,7 +408,7 @@
       const size = fitSize();
       if (applied && !busy && socket.connected && size !== pageSize) {
         pageSize = size;
-        offset = 0;
+        offset = Math.floor(renderedOffset / size) * size;
         request('bi-report1', { filters: applied, limit: 0 });
       }
     }, 250);

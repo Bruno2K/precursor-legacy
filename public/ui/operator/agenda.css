@@ -356,3 +356,38 @@ html[data-theme='dark'] .lm-agenda {
 .day-capacity-track [data-tone='blocked'] {
   background: repeating-linear-gradient(135deg, #9d532c 0 3px, #f9d7b7 3px 6px);
 }
+
+.clinic-day-chronology li[data-kind] {
+  padding: 0.9rem 0.8rem;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.clinic-day-chronology li[data-kind='Reserva'] {
+  border-inline-start: 3px solid var(--product-key);
+  background: var(--product-surface);
+}
+.clinic-day-chronology li[data-kind='Bloqueio'] {
+  border-inline-start: 3px solid #bc732e;
+}
+.day-capacity dl div {
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+}
+#agenda-filters {
+  align-items: end;
+  gap: 1rem;
+}
+#agenda-filters label {
+  min-width: 0;
+}
+#agenda-filters button[type='submit'] {
+  background: var(--retorna-action);
+  color: white;
+  border-color: var(--retorna-action);
+}
+@media (max-width: 600px) {
+  .day-capacity dl div {
+    padding: 0.45rem;
+    overflow-wrap: anywhere;
+  }
+}

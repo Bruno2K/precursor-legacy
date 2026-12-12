@@ -62,15 +62,30 @@
         <h1>Operação</h1>
         <p id="sup-updated" class="sup-live" role="status">Conectando à operação…</p>
       </header>
+      <section class="sup-kpis" aria-label="Indicadores da operação">
+        <article class="sup-kpi" data-tone="queue" data-dashboard-widget="queue">
+          <span>Na fila</span><strong id="aguardando">—</strong>
+        </article>
+        <article class="sup-kpi" data-tone="active" data-dashboard-widget="active">
+          <span>Em atendimento</span><strong id="EmAtendimento">—</strong>
+        </article>
+        <article class="sup-kpi" data-tone="closed" data-dashboard-widget="closed">
+          <span>Encerrados hoje</span><strong id="AtendimentoEncerrados">—</strong>
+        </article>
+        <article class="sup-kpi" data-tone="time" data-dashboard-widget="time">
+          <span>Tempo médio</span><strong id="TempoMedio">—</strong>
+        </article>
+      </section>
       <div class="turn-workbench">
         <section class="turn-queue" aria-labelledby="operation-occurrences">
           <h2 id="operation-occurrences">Ocorrências do turno</h2>
           <div id="operation-review" data-compact-review></div>
         </section>
         <aside class="turn-actions" aria-labelledby="turn-actions-heading">
-          <h2 id="turn-actions-heading">Intervir em outra frente</h2>
+          <h2 id="turn-actions-heading">Acompanhar o turno</h2>
           <a href="/jornada?modo=fila&amp;voltar=%2Fsupervisor%2Fdashboard.html">
-            <strong>Entradas e repasses</strong><span>Consulte o encaminhamento da Jornada.</span>
+            <strong>Entradas e repasses</strong
+            ><span>Ver para onde cada conversa foi encaminhada.</span>
           </a>
           <a href="/supervisor/atendein.html">
             <strong>Trabalho em curso</strong
@@ -79,24 +94,19 @@
           <a href="/supervisor/canal.html">
             <strong>Conexão do canal</strong><span>Confira o estado do WhatsApp.</span>
           </a>
+          <a href="#operation-situation"
+            ><strong>Equipe e distribuição</strong
+            ><span>Ver a carga de trabalho e as mensagens de hoje.</span></a
+          >
+          <a href="/supervisor/report1.html"
+            ><strong>Análise de atendimentos</strong
+            ><span>Consultar períodos e exportar resultados.</span></a
+          >
         </aside>
       </div>
-      <details class="decisions-situation" id="operation-situation">
+      <details class="decisions-situation" id="operation-situation" open>
         <summary>Situação da equipe e da fila</summary>
-        <section class="sup-kpis" aria-label="Indicadores da operação">
-          <article class="sup-kpi" data-tone="queue" data-dashboard-widget="queue">
-            <span>Na fila</span><strong id="aguardando">—</strong>
-          </article>
-          <article class="sup-kpi" data-tone="active" data-dashboard-widget="active">
-            <span>Em atendimento</span><strong id="EmAtendimento">—</strong>
-          </article>
-          <article class="sup-kpi" data-tone="closed" data-dashboard-widget="closed">
-            <span>Encerrados hoje</span><strong id="AtendimentoEncerrados">—</strong>
-          </article>
-          <article class="sup-kpi" data-tone="time" data-dashboard-widget="time">
-            <span>Tempo médio</span><strong id="TempoMedio">—</strong>
-          </article>
-        </section>
+
         <div id="btntempo" class="sup-queue-note" hidden="">
           Maior tempo de espera na fila: <strong id="taf">—</strong>
         </div>

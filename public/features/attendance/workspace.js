@@ -7,6 +7,9 @@
     const navigation = document.querySelector('[data-nav-toggle]');
     const settings = document.querySelector('[data-settings-toggle]');
     const details = document.querySelector('[data-details-toggle]');
+    const wide = window.matchMedia?.('(min-width: 1180px)');
+    const split = window.matchMedia?.('(min-width: 920px)');
+    let folded = false;
     let returnFocus;
     let requestedSession, focusTimer;
     function closePanels() {
@@ -14,7 +17,7 @@
       window.LMSidebar?.close();
       settings?.setAttribute('aria-expanded', 'false');
       navigation?.setAttribute('aria-expanded', 'false');
-      details?.setAttribute('aria-expanded', 'false');
+      details?.setAttribute('aria-expanded', String(body.classList.contains('work-pinned')));
       if (scrim) scrim.hidden = true;
       if (returnFocus === settings && settings?.closest('[hidden]'))
         (document.querySelector('.lm-account-trigger') || navigation)?.focus();
@@ -48,8 +51,22 @@
     });
     settings?.addEventListener('click', () => togglePanel('op-settings-open', settings));
     document.querySelector('[data-settings-close]')?.addEventListener('click', closePanels);
-    details?.addEventListener('click', () => togglePanel('op-details-open', details));
-    document.querySelector('[data-details-close]')?.addEventListener('click', closePanels);
+    details?.addEventListener('click', () => {
+      if (wide?.matches) {
+        folded = !folded;
+        layout();
+        if (!folded) document.querySelector('[data-details-close]')?.focus();
+      } else {
+        togglePanel('op-details-open', details);
+        updatePreview();
+      }
+    });
+    document.querySelector('[data-details-close]')?.addEventListener('click', () => {
+      if (!wide?.matches) return closePanels();
+      folded = true;
+      layout();
+      details.focus();
+    });
     scrim?.addEventListener('click', closePanels);
     document.addEventListener('keydown', (event) => {
       if (
@@ -139,14 +156,36 @@
       });
     filterContacts();
 
+    function layout() {
+      const reading = body.dataset.workView === 'conversation';
+      if (queue) queue.hidden = reading && !split?.matches;
+      const pinned = Boolean(reading && wide?.matches && !folded);
+      body.classList.toggle('work-pinned', pinned);
+      details?.setAttribute(
+        'aria-expanded',
+        String(pinned || body.classList.contains('op-details-open')),
+      );
+      updatePreview();
+    }
+    function resizeDesk() {
+      if (body.classList.contains('op-details-open')) closePanels();
+      layout();
+    }
+    wide?.addEventListener?.('change', resizeDesk);
+    split?.addEventListener?.('change', resizeDesk);
+
     function presentConversation(card) {
       if (queue && !queue.hidden) {
         origin = { id: card?.id, scrollTop: workScroll?.scrollTop || 0 };
       }
-      if (queue) queue.hidden = true;
+
       if (conversationView) conversationView.hidden = false;
       body.dataset.workView = 'conversation';
       body.classList.add('op-conversation-view');
+      layout();
+      const panel = selectedConversation();
+      if (panel) panel.scrollTop = panel.scrollHeight;
+      window.LMComposer?.resize?.();
       conversationHeading?.focus({ preventScroll: true });
     }
 
@@ -156,6 +195,8 @@
       if (queue) queue.hidden = false;
       body.dataset.workView = 'work';
       body.classList.remove('op-conversation-view');
+      if (body.classList.contains('op-details-open')) closePanels();
+      layout();
       const row = origin?.id && document.getElementById(origin.id);
       if (row && !row.hidden) row.focus({ preventScroll: true });
       else queueHeading?.focus({ preventScroll: true });
@@ -166,6 +207,40 @@
     if (!chat) return;
     const requests = document.getElementById('op-requests');
     const booking = document.getElementById('op-booking-trigger');
+    const summary = document.getElementById('work-request-summary');
+    const check = document.getElementById('work-request-open');
+    let previewSession, previewController, previewId;
+    async function updatePreview(force = false) {
+      if (!summary || !window.LMStaffRequests?.preview) return;
+      const visible =
+        body.classList.contains('work-pinned') || body.classList.contains('op-details-open');
+      const session = visible ? selectedConversation()?.dataset.sessionId : null;
+      if (!force && session === previewSession) return;
+      previewController?.abort();
+      previewSession = session;
+      previewId = null;
+      check.disabled = !session;
+      check.textContent = 'Ver solicitações';
+      summary.textContent = session ? 'Consultando pedidos…' : 'Selecione uma conversa.';
+      if (!session) return;
+      previewController = new AbortController();
+      const { signal } = previewController;
+      try {
+        const result = await window.LMStaffRequests.preview(session, signal);
+        if (signal.aborted) return;
+        summary.textContent = result.text;
+        previewId = result.id;
+        if (previewId) check.textContent = 'Abrir pedido';
+      } catch {
+        if (!signal.aborted)
+          summary.textContent = 'Resumo indisponível. Consulte a lista de pedidos.';
+      }
+    }
+    document.addEventListener('lm-requests-closed', () => updatePreview(true));
+    check?.addEventListener('click', () => {
+      const active = selectedConversation();
+      if (active?.dataset.sessionId === previewSession) openRequests(active, check, previewId);
+    });
     let requestAfterSelection;
     const focusStatus = document.getElementById('op-focus-status');
     function clearRequestedSession() {
@@ -271,6 +346,7 @@
         ?.querySelectorAll('.user-list-item')
         .forEach((node) => node.setAttribute('aria-pressed', String(node === card)));
       if (!mobile) presentWork();
+      updatePreview();
     }
     new MutationObserver(synchronizeSelection).observe(chat, {
       childList: true,
@@ -283,6 +359,7 @@
       const card = event.target.closest('.user-list-item');
       if (!card) return;
       clearRequestedSession();
+      document.querySelector('.conversation-more')?.removeAttribute('open');
       if (card.dataset.openChat) openChat(card.id);
       const conversation = selectedConversation();
       const session = conversation?.dataset.sessionId;

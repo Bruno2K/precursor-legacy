@@ -575,8 +575,9 @@
           : '';
     const controls = details(
       [
-        bookingStates[booking.status],
         time.formatRange(booking.startMs, booking.endMs),
+        booking.patientName,
+        bookingStates[booking.status],
         serviceName,
         next,
       ]
@@ -841,17 +842,27 @@
         'Sem expediente, reservas ou bloqueios neste recorte.',
         (interval) => {
           const row = element('li');
+          row.dataset.kind = interval.kind;
           row.append(
             element('strong', interval.kind),
             element(
               'span',
-              label(interval) + (interval.outsideHours ? ' · fora do expediente' : ''),
+              [
+                label(interval),
+                interval.patientName,
+                bookingStates[interval.status],
+                interval.outsideHours && 'Fora do expediente',
+              ]
+                .filter(Boolean)
+                .join(' · '),
             ),
           );
           return row;
         },
       ),
     );
+    if (data.windows.length && !data.bookings.length)
+      chronology.append(element('p', 'Nenhuma reserva para este profissional nesta data.'));
     const today = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full', timeZone: 'UTC' });
     byId('calendar-title').textContent = today.format(new Date(data.date + 'T12:00:00Z'));
     const zone = byId('timezone');

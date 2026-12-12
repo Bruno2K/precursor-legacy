@@ -89,7 +89,12 @@
               <div class="reception-assigned">
                 <div class="work-queue-tools">
                   <label for="op-contact-search">Buscar nas suas conversas</label>
-                  <input type="search" id="op-contact-search" autocomplete="off" />
+                  <input
+                    type="search"
+                    id="op-contact-search"
+                    placeholder="Buscar conversa"
+                    autocomplete="off"
+                  />
                   <a href="/jornada?voltar=%2Fatendente%2Fchat.html">Ver repasses da jornada</a>
                 </div>
                 <p id="op-focus-status" role="status" hidden></p>
@@ -136,9 +141,26 @@
         </section>
         <section class="chat-section work-conversation" aria-labelledby="userMobileSpan" hidden>
           <div class="chat-group">
-            <button type="button" class="op-button work-back" data-inbox-back>
-              Voltar a Meu trabalho
-            </button>
+            <div class="work-context-bar">
+              <button type="button" class="op-button work-back" data-inbox-back>
+                ← Meu trabalho</button
+              ><a
+                href="/atendente/agenda.html"
+                target="_blank"
+                rel="noopener"
+                aria-label="Consultar agenda em outra aba"
+                >Agenda ↗</a
+              ><button
+                type="button"
+                class="op-button"
+                data-details-toggle=""
+                aria-label="Abrir apoio ao atendimento"
+                title="Dados e respostas"
+                aria-expanded="false"
+              >
+                <i class="fas fa-columns"></i><span class="context-label">Contexto</span>
+              </button>
+            </div>
             <header class="chat-header">
               <img
                 id="userChatAvatar"
@@ -204,17 +226,6 @@
                   </button>
                   <button type="button" id="closeChatButton" class="op-button op-danger closedChat">
                     <i class="fas fa-check"></i> Encerrar
-                  </button>
-                  <button
-                    type="button"
-                    class="op-icon"
-                    data-details-toggle=""
-                    aria-label="Abrir apoio ao atendimento"
-                    title="Dados e respostas"
-                    aria-expanded="false"
-                  >
-                    <i class="fas fa-columns"></i
-                    ><span class="op-command-label">Dados e respostas</span>
                   </button>
                 </div>
               </details>
@@ -382,13 +393,13 @@
           aria-label="Apoio ao atendimento"
         >
           <div class="op-support-heading">
-            <h2>Dados e respostas</h2>
+            <h2>Contexto</h2>
             <button type="button" class="op-icon" data-details-close="" aria-label="Fechar apoio">
               <i class="fas fa-times"></i>
             </button>
           </div>
           <section class="op-contact-summary">
-            <span class="op-eyebrow">CONVERSA SELECIONADA</span
+            <span class="op-eyebrow">Contato da conversa</span
             ><strong id="op-contact-name">Nenhum contato selecionado</strong
             ><span id="op-contact-phone">Selecione uma conversa para ver os dados.</span>
             <dl>
@@ -397,6 +408,13 @@
             </dl>
             <button type="button" id="buttonSignUp" class="op-button">
               <i class="far fa-edit" aria-hidden="true"></i> Editar dados do contato
+            </button>
+          </section>
+          <section class="work-patient" aria-labelledby="work-patient-title">
+            <h3 id="work-patient-title">Paciente e pedido</h3>
+            <p id="work-request-summary" role="status"></p>
+            <button type="button" class="op-button" id="work-request-open">
+              Conferir solicitação
             </button>
           </section>
           <section class="op-quick-replies">
