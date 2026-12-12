@@ -12,7 +12,6 @@
   const sidebar = window.LMSidebar.mount(host, 'operator');
   if (!history) {
     window.LMSidebar.preferences({
-      host,
       extras: sidebar.extras,
       externalController: true,
       items: [

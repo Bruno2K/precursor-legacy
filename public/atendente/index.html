@@ -14,7 +14,7 @@
   <body>
     <a class="entry-skip" href="#login-form">Ir para o acesso</a>
     <header class="access-bar">
-      <img src="/brand/retorna-on-dark-animated.svg" alt="Retorna" width="170" height="34" />
+      <img src="/brand/retorna-on-light.svg" alt="Retorna" width="170" height="34" />
       <button
         type="button"
         class="entry-theme"
@@ -27,59 +27,63 @@
       </button>
     </header>
     <main class="access-main">
-      <h1 id="entry-title">Entrar no Retorna</h1>
-      <div class="access-lane">
-        <p id="access-area">Área de acesso</p>
-        <nav class="entry-areas" aria-label="Área de acesso">
-          <a href="/atendente/" aria-current="page">Atendimento</a><a href="/supervisor/">Gestão</a>
-        </nav>
-      </div>
-      <form id="login-form" data-application="3" aria-labelledby="entry-title" tabindex="-1">
-        <div id="login-error" class="entry-alert" role="alert" tabindex="-1" hidden></div>
-        <div class="entry-field">
-          <label for="iusuario">Usuário</label
-          ><input
-            id="iusuario"
-            type="text"
-            name="username"
-            autocomplete="username"
-            autocapitalize="none"
-            spellcheck="false"
-            maxlength="30"
-            required
-            aria-describedby="username-error"
-          />
-          <p id="username-error" class="entry-field-error" hidden></p>
+      <div class="access-workspace">
+        <h1 id="entry-title">Entrar no Retorna</h1>
+        <div class="access-lane">
+          <p id="access-area">Área de acesso</p>
+          <nav class="entry-areas" aria-label="Área de acesso">
+            <a href="/atendente/" aria-current="page">Atendimento</a
+            ><a href="/supervisor/">Gestão</a>
+          </nav>
         </div>
-        <div class="entry-field">
-          <label for="isenha">Senha</label>
-          <div class="entry-password">
-            <input
-              id="isenha"
-              type="password"
-              name="password"
-              autocomplete="current-password"
-              maxlength="256"
+        <form id="login-form" data-application="3" aria-labelledby="entry-title" tabindex="-1">
+          <div id="login-error" class="entry-alert" role="alert" tabindex="-1" hidden></div>
+          <div class="entry-field">
+            <label for="iusuario">Usuário</label
+            ><input
+              id="iusuario"
+              type="text"
+              name="username"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="30"
               required
-              aria-describedby="password-error"
-            /><button
-              id="entry-show-password"
-              type="button"
-              aria-controls="isenha"
-              aria-pressed="false"
-            >
-              Mostrar
-            </button>
+              aria-describedby="username-error"
+            />
+            <p id="username-error" class="entry-field-error" hidden></p>
           </div>
-          <p id="password-error" class="entry-field-error" hidden></p>
-        </div>
-        <label class="remember"
-          ><input id="cbLembrarUsuario" type="checkbox" />Lembrar meu usuário neste navegador</label
-        >
-        <p id="login-status" class="entry-status" role="status" aria-live="polite"></p>
-        <button id="btnlogin" class="entry-submit" type="submit">Entrar</button>
-        <p class="entry-help">Não consegue acessar? Solicite ajuda à gestão da sua equipe.</p>
-      </form>
+          <div class="entry-field">
+            <label for="isenha">Senha</label>
+            <div class="entry-password">
+              <input
+                id="isenha"
+                type="password"
+                name="password"
+                autocomplete="current-password"
+                maxlength="256"
+                required
+                aria-describedby="password-error"
+              /><button
+                id="entry-show-password"
+                type="button"
+                aria-controls="isenha"
+                aria-pressed="false"
+              >
+                Mostrar
+              </button>
+            </div>
+            <p id="password-error" class="entry-field-error" hidden></p>
+          </div>
+          <label class="remember"
+            ><input id="cbLembrarUsuario" type="checkbox" />Lembrar meu usuário neste
+            navegador</label
+          >
+          <p id="login-status" class="entry-status" role="status" aria-live="polite"></p>
+          <button id="btnlogin" class="entry-submit" type="submit">Entrar</button>
+          <p class="entry-help">Não consegue acessar? Solicite ajuda à gestão da sua equipe.</p>
+        </form>
+      </div>
     </main>
     <noscript
       ><p class="entry-noscript">

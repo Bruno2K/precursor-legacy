@@ -16,7 +16,8 @@
       navigation?.setAttribute('aria-expanded', 'false');
       details?.setAttribute('aria-expanded', 'false');
       if (scrim) scrim.hidden = true;
-      if (returnFocus === settings && innerWidth <= 767) navigation?.focus();
+      if (returnFocus === settings && settings?.closest('[hidden]'))
+        (document.querySelector('.lm-account-trigger') || navigation)?.focus();
       else returnFocus?.focus();
     }
     function togglePanel(name, trigger) {
@@ -27,7 +28,6 @@
       body.classList.add(name);
       trigger.setAttribute('aria-expanded', 'true');
       if (scrim) scrim.hidden = name === 'op-settings-open';
-      if (name === 'op-settings-open' && innerWidth <= 767) window.LMSidebar?.open();
       const panel = document.querySelector(
         name === 'op-settings-open'
           ? '.op-settings-panel'
@@ -42,7 +42,7 @@
         body.classList.contains('op-settings-open') &&
         innerWidth > 700 &&
         !event.target.closest('.modal') &&
-        !event.target.closest('.lm-sidebar')
+        !event.target.closest('.lm-sidebar, .lm-preferences-panel')
       )
         closePanels();
     });
@@ -52,7 +52,11 @@
     document.querySelector('[data-details-close]')?.addEventListener('click', closePanels);
     scrim?.addEventListener('click', closePanels);
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') closePanels();
+      if (
+        event.key === 'Escape' &&
+        (body.classList.contains('op-settings-open') || body.classList.contains('op-details-open'))
+      )
+        closePanels();
       if (event.key !== 'Tab' || scrim?.hidden !== false) return;
       const panel = document.querySelector(
         body.classList.contains('op-settings-open')

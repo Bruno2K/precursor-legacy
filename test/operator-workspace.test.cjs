@@ -47,15 +47,39 @@ test('Meu trabalho mostra grupos por origem e a busca mantém as conversas no gr
   assert.equal(doc.getElementById('work-search-empty').hidden, false);
   dom.window.close();
 });
-test('preferências no desktop não colocam o próprio menu atrás de uma sobreposição', async () => {
-  const dom = await page(),
-    doc = dom.window.document;
-  doc.querySelector('[data-settings-toggle]').click();
+test('Conta abre preferências fora do catálogo e recupera o foco ao fechar', async () => {
+  const dom = await page();
+  const doc = dom.window.document;
+  const account = doc.querySelector('.lm-account-trigger');
+  account.click();
+  doc.querySelector('[data-account-options]').click();
   assert.ok(doc.body.classList.contains('op-settings-open'));
+  assert.equal(doc.getElementById('sidebar').hidden, true);
   assert.equal(doc.querySelector('.op-scrim').hidden, true);
   doc.querySelector('[data-settings-close]').click();
   assert.ok(!doc.body.classList.contains('op-settings-open'));
-  assert.equal(doc.activeElement, doc.querySelector('[data-settings-toggle]'));
+  assert.equal(doc.activeElement, account);
+  dom.window.close();
+});
+test('catálogo pesquisa destinos liberados pelo papel e esc devolve o foco', async () => {
+  const dom = await page();
+  const doc = dom.window.document;
+  const trigger = doc.querySelector('[data-nav-toggle]');
+  const catalogue = doc.getElementById('sidebar');
+  assert.equal(catalogue.hidden, true);
+  trigger.click();
+  assert.equal(catalogue.hidden, false);
+  const search = doc.getElementById('product-destination-search');
+  search.value = 'resultados da agenda';
+  search.dispatchEvent(new dom.window.Event('input'));
+  const visible = [...catalogue.querySelectorAll('nav a:not([hidden])')];
+  assert.deepEqual(
+    visible.map((link) => link.pathname),
+    ['/atendente/indicadores.html'],
+  );
+  doc.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }));
+  assert.equal(catalogue.hidden, true);
+  assert.equal(doc.activeElement, trigger);
   dom.window.close();
 });
 test('interagir no diálogo preserva as preferências para devolver o foco ao acionador', async () => {

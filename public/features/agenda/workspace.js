@@ -749,6 +749,60 @@
     return daily.professional.revision;
   }
 
+  function capacityView(data, intervals) {
+    const view = element('section', '', { className: 'day-capacity' });
+    view.append(element('h3', 'Ocupação e capacidade'));
+    const statistics = element('dl');
+    for (const [value, label] of [
+      [data.bookings.length, 'Reservas no dia'],
+      [data.blocks.length, 'Bloqueios'],
+      [data.offers.length, 'Inícios disponíveis para o serviço'],
+    ]) {
+      const stat = element('div');
+      stat.append(element('dt', label), element('dd', String(value)));
+      statistics.append(stat);
+    }
+    view.append(statistics);
+    if (!intervals.length) {
+      view.append(element('p', 'Sem expediente, reservas ou bloqueios neste recorte.'));
+      return view;
+    }
+    const start = intervals[0].startMs;
+    const finish = Math.max(...intervals.map((item) => item.endMs));
+    const span = finish - start;
+    if (span <= 0) return view;
+    const time = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: data.timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    const scale = element('div', '', { className: 'day-capacity-scale' });
+    for (let index = 0; index <= 4; index++)
+      scale.append(element('span', time.format(start + (span * index) / 4)));
+    scale.setAttribute('aria-hidden', 'true');
+    view.append(scale);
+    for (const [kind, tone] of [
+      ['Expediente', 'work'],
+      ['Reserva', 'booked'],
+      ['Bloqueio', 'blocked'],
+    ]) {
+      const lane = element('div', '', { className: 'day-capacity-lane' });
+      const items = intervals.filter((interval) => interval.kind === kind);
+      const track = element('div', '', { className: 'day-capacity-track' });
+      track.setAttribute('aria-hidden', 'true');
+      for (const item of items) {
+        const mark = element('span');
+        mark.dataset.tone = tone;
+        mark.style.insetInlineStart = ((item.startMs - start) / span) * 100 + '%';
+        mark.style.insetInlineEnd = ((finish - item.endMs) / span) * 100 + '%';
+        track.append(mark);
+      }
+      lane.append(element('strong', kind), track);
+      view.append(lane);
+    }
+    return view;
+  }
+
   function renderDay(data) {
     const label = formatRange(data.timeZone);
     options(
@@ -780,6 +834,7 @@
       ...data.blocks.map((interval) => ({ ...interval, kind: 'Bloqueio' })),
     ].sort((a, b) => a.startMs - b.startMs || b.endMs - a.endMs);
     chronology.append(
+      capacityView(data, intervals),
       group(
         'Sequência do dia',
         intervals,

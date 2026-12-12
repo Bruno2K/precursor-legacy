@@ -207,3 +207,216 @@
     inset-inline: 0;
   }
 }
+
+/* Reception workbench and appointment steps */
+body[data-product-shell] .work-queue-header {
+  width: min(100%, 90rem);
+  padding-block: clamp(1.1rem, 3vw, 2.6rem);
+  gap: 1rem;
+  align-items: end;
+}
+
+.work-queue-header p {
+  color: var(--product-muted);
+  margin: 0.7rem 0 0;
+}
+
+body[data-product-shell] .work-list-scroll {
+  width: min(100%, 90rem);
+}
+
+.reception-workbench {
+  display: grid;
+  grid-template-columns: minmax(13rem, 0.65fr) minmax(0, 2.15fr);
+  gap: clamp(1rem, 3vw, 3rem);
+  align-items: start;
+}
+
+body[data-product-shell] .work-intake {
+  display: grid;
+  gap: 1rem;
+  padding: 1.35rem;
+  border: 0;
+  border-radius: 12px;
+  border-block-start: 4px solid var(--product-key);
+  background: var(--product-mint);
+}
+
+body[data-product-shell] .work-intake strong {
+  display: block;
+  margin-block: 0.45rem;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 650;
+  color: var(--product-key);
+  line-height: 1;
+}
+
+body[data-product-shell] .work-intake #filaButton {
+  justify-self: start;
+  background: var(--retorna-action);
+  color: white;
+}
+
+.reception-assigned {
+  min-width: 0;
+}
+.reception-assigned .work-queue-tools {
+  padding-top: 0;
+}
+.reception-assigned .work-list h2 {
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+
+body[data-product-shell] .work-conversation .chat-group {
+  width: min(100%, 64rem);
+}
+body[data-product-shell] .work-conversation .chat-header {
+  padding-block: 0.75rem;
+  border: 0;
+}
+body[data-product-shell] .work-conversation .op-conversation-actions {
+  position: relative;
+  border-top: 0;
+  margin-inline: 1rem;
+  border-radius: 7px;
+  flex-wrap: nowrap;
+  background: var(--product-mint);
+}
+
+.conversation-more {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.conversation-more summary {
+  min-height: 44px;
+  padding: 0.65rem 0.5rem;
+  cursor: pointer;
+  color: var(--product-ink);
+}
+
+.conversation-more > div {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.65rem;
+  border: 1px solid var(--product-line);
+  border-radius: 7px;
+  background: var(--product-surface);
+}
+
+body[data-product-shell] .work-conversation .op-booking {
+  inset: auto max(1rem, calc((100vw - 37rem) / 2)) 1rem;
+  max-height: min(85dvh, 50rem);
+  border: 0;
+  border-radius: 15px;
+  background: var(--product-surface);
+  box-shadow: 0 20px 70px #0f171356;
+}
+
+body[data-product-shell] .op-booking-header {
+  padding: 1.15rem;
+  background: var(--product-mint);
+  border-bottom: 1px solid var(--product-line);
+}
+
+body[data-product-shell] .op-booking-body {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1.15rem;
+}
+
+.booking-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.booking-progress li {
+  padding: 0.45rem 0;
+  border-top: 2px solid var(--product-line);
+  color: var(--product-muted);
+  font-size: 0.85rem;
+}
+
+.booking-progress [aria-current] {
+  border-color: var(--product-key);
+  color: var(--product-key);
+  font-weight: 720;
+}
+
+body[data-product-shell] .op-booking-filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.8rem;
+}
+.op-booking-filters h3 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.booking-rules {
+  padding: 0.65rem 0;
+  border-block: 1px solid var(--product-line);
+}
+.booking-rules summary {
+  cursor: pointer;
+}
+.booking-rules label {
+  margin-top: 0.65rem;
+}
+
+#op-booking-identity {
+  border: 0;
+  border-radius: 7px;
+  padding: 0.75rem;
+  background: var(--product-mint);
+}
+#op-booking-identity label {
+  display: grid;
+  gap: 0.4rem;
+}
+#op-booking-identity select {
+  width: 100%;
+  min-height: 44px;
+}
+#op-booking-scope {
+  margin: 0;
+  color: var(--product-muted);
+}
+
+body[data-product-shell] .op-booking-offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.4rem, 1fr));
+}
+body[data-product-shell] .op-booking-offers button {
+  width: 100%;
+}
+
+@media (max-width: 690px) {
+  .reception-workbench {
+    grid-template-columns: 1fr;
+  }
+  body[data-product-shell] .work-intake {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 0.5rem;
+    padding: 0.9rem;
+  }
+  body[data-product-shell] .work-queue-header {
+    align-items: start;
+  }
+  body[data-product-shell] .work-conversation .op-conversation-actions {
+    margin-inline: 0.5rem;
+    padding-inline: 0.4rem;
+  }
+  body[data-product-shell] .work-conversation .op-booking {
+    inset: auto 0 0;
+    border-radius: 14px 14px 0 0;
+  }
+}

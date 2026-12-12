@@ -42,6 +42,16 @@
   let listRequest = 0;
   let detailRequest = 0;
 
+  const identity = new Set(['mobile', 'fullName', 'birthDate', 'email', 'additionalPhone', 'cpf']);
+  const address = new Set([
+    'postalCode',
+    'street',
+    'addressNumber',
+    'addressComplement',
+    'neighborhood',
+    'city',
+    'state',
+  ]);
   for (const [key, label, type, max, required] of fields) {
     const wrapper = document.createElement('div');
     wrapper.className = 'crm-form-field';
@@ -71,7 +81,9 @@
       }
     }
     wrapper.append(title, input);
-    get('crm-fields').append(wrapper);
+    get(
+      identity.has(key) ? 'crm-identity' : address.has(key) ? 'crm-address' : 'crm-relationship',
+    ).append(wrapper);
     controls.set(key, input);
   }
   const age = document.createElement('p');
@@ -227,6 +239,14 @@
   });
   get('crm-new').addEventListener('click', (event) => fresh(event.currentTarget));
   get('crm-back').addEventListener('click', back);
+  form.addEventListener(
+    'invalid',
+    (event) => {
+      const collapsed = event.target.closest('details:not([open])');
+      if (collapsed) collapsed.open = true;
+    },
+    true,
+  );
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!form.reportValidity() || form.dataset.pending === 'true') return;

@@ -53,7 +53,8 @@
     activePane = 'assignment',
     decision,
     editVersion = 0,
-    controlsBound = false;
+    controlsBound = false,
+    selectedNode;
   const openSteps = new Set();
 
   function el(tag, value) {
@@ -208,6 +209,23 @@
   function sectorChoices() {
     return [reception, ...model.savedSectors.map(({ name }) => [name, name])];
   }
+  function showNode(id, focus = false) {
+    const children = [...get('nodes').children];
+    const match = children.find((node) => node.dataset.nodeId === id);
+    if (!match) return;
+    selectedNode = id;
+    for (const node of children) {
+      node.hidden = node !== match;
+      node.open = node === match;
+    }
+    for (const control of get('flow-outline').querySelectorAll('button')) {
+      const current = control.dataset.nodeId === id;
+      if (current) control.setAttribute('aria-current', 'step');
+      else control.removeAttribute('aria-current');
+    }
+    if (focus) match.querySelector('summary').focus();
+  }
+
   function renderDraft() {
     const graph = model.draft;
     for (const key of ['greeting', 'unknown', 'attempts', 'steps', 'idleMinutes'])
@@ -227,6 +245,7 @@
       ...graph.nodes.map((node, index) => {
         const box = el('details');
         box.className = 'journey-step';
+        box.dataset.nodeId = node.id;
         box.open = openSteps.has(node.id);
         box.addEventListener('toggle', () => {
           if (box.open) openSteps.add(node.id);
@@ -243,6 +262,8 @@
         });
         name.addEventListener('input', () => {
           caption.textContent = stepLabel();
+          const outlineLabel = get('flow-outline').children[index]?.firstElementChild;
+          if (outlineLabel) outlineLabel.textContent = stepLabel();
           for (const option of [get('start'), ...get('nodes').querySelectorAll('select')].flatMap(
             (field) => Array.from(field.options),
           )) {
@@ -355,6 +376,21 @@
         return box;
       }),
     );
+    const outline = get('flow-outline');
+    outline.replaceChildren();
+    for (const step of get('nodes').children) {
+      const item = el('li');
+      const control = button(step.querySelector('summary').textContent, () =>
+        showNode(step.dataset.nodeId, true),
+      );
+      control.dataset.nodeId = step.dataset.nodeId;
+      item.append(control);
+      outline.append(item);
+    }
+    const preferred = graph.nodes.some(({ id }) => id === selectedNode)
+      ? selectedNode
+      : graph.start;
+    showNode(graph.nodes.some(({ id }) => id === preferred) ? preferred : graph.nodes[0]?.id);
     syncDraftState();
   }
   function renderSectors() {
@@ -542,6 +578,7 @@
         if (model.draft.nodes.length >= 24) return notice('O limite é de 24 etapas.', true);
         const id = crypto.randomUUID();
         openSteps.add(id);
+        selectedNode = id;
         model.draft.nodes.push({
           id,
           name: '',

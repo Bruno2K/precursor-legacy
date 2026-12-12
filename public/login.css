@@ -60,7 +60,8 @@ body {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.9rem max(1rem, calc((100vw - 68rem) / 2));
-  background: #0f1713;
+  background: var(--entry-field);
+  border-bottom: 1px solid var(--entry-line);
 }
 
 .access-bar img {
@@ -77,12 +78,6 @@ body {
 
 .entry-theme:focus-visible {
   outline-color: #11d18b;
-}
-
-.access-main {
-  width: min(100%, 30rem);
-  margin: 0 auto;
-  padding: clamp(1.5rem, 7vh, 5rem) 1.1rem 2rem;
 }
 
 .access-main h1 {
@@ -203,4 +198,49 @@ button:disabled {
 
 .entry-status:empty {
   display: none;
+}
+
+[data-entry-theme='dark'] .access-bar img {
+  content: url('/brand/retorna-on-dark.svg');
+}
+.entry-theme {
+  border-color: var(--entry-line);
+  color: var(--entry-ink);
+}
+
+.access-main {
+  width: min(100%, 80rem);
+  margin-inline: auto;
+  min-height: calc(100dvh - 5rem);
+  padding: clamp(1.25rem, 6vw, 5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.82fr);
+  align-items: stretch;
+  gap: clamp(1rem, 5vw, 4rem);
+}
+
+.access-main::before {
+  content: '';
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 72% 36%, #2997ff 0 3%, transparent 3.5%),
+    radial-gradient(circle at 42% 61%, #11d18b 0 17%, transparent 17.5%),
+    linear-gradient(147deg, #0f1713 0 29%, #05764f 29% 70%, #e6fbf3 70%);
+}
+
+.access-workspace {
+  align-self: center;
+}
+.access-workspace h1 {
+  font-size: clamp(1.9rem, 4vw, 3.1rem);
+  letter-spacing: -0.055em;
+}
+
+@media (max-width: 690px) {
+  .access-main {
+    grid-template-columns: 1fr;
+  }
+  .access-main::before {
+    display: none;
+  }
 }

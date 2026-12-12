@@ -18,6 +18,8 @@
     <script defer src="/ui/shared/sidebar.js"></script>
     <script defer src="/application-shell.js"></script>
     <script defer src="/features/inbox-journey/journey.js"></script>
+    <link rel="stylesheet" href="/ui/shared/product.css" />
+    <link rel="stylesheet" href="/features/inbox-journey/studio.css" />
   </head>
   <body class="lm-journey">
     <header class="op-topbar lm-topbar" data-journey-header></header>
@@ -59,19 +61,28 @@
           >
         </p>
         <section id="channel-pane" data-pane aria-labelledby="channel-title" hidden>
-          <h2 id="channel-title" tabindex="-1">Publicação no canal</h2>
-          <p id="publication-note"></p>
-          <div class="actions">
-            <button id="publish" class="primary" type="button">Publicar rascunho salvo</button>
-            <button id="pause" type="button">Pausar jornada</button>
-          </div>
-          <details id="previous-versions">
-            <summary>Versões anteriores</summary>
-            <div class="actions">
-              <label>Versão publicada anteriormente<select id="versions"></select></label>
-              <button id="restore" type="button">Restaurar para novas entradas</button>
+          <header class="flow-phase-heading">
+            <div>
+              <h2 id="channel-title" tabindex="-1">Publicação no canal</h2>
+              <p id="publication-note"></p>
             </div>
-          </details>
+          </header>
+          <div class="flow-publish-workbench">
+            <section aria-labelledby="flow-publish-heading">
+              <h3 id="flow-publish-heading">Mudança para próximas entradas</h3>
+              <div class="actions">
+                <button id="publish" class="primary" type="button">Publicar rascunho salvo</button>
+                <button id="pause" type="button">Pausar jornada</button>
+              </div>
+            </section>
+            <details id="previous-versions" open>
+              <summary>Versões anteriores</summary>
+              <div class="actions">
+                <label>Versão publicada anteriormente<select id="versions"></select></label>
+                <button id="restore" type="button">Restaurar para novas entradas</button>
+              </div>
+            </details>
+          </div>
           <div id="channel-decision" class="journey-overview" hidden>
             <p id="channel-decision-text" tabindex="-1"></p>
             <div class="actions">
@@ -81,43 +92,58 @@
           </div>
         </section>
         <section id="edit-pane" data-pane aria-labelledby="draft-title" hidden>
-          <h2 id="draft-title" tabindex="-1">Rascunho da jornada</h2>
-          <p id="draft-state"></p>
           <form id="draft">
-            <div class="actions">
-              <button type="submit" class="primary">Salvar rascunho</button>
-              <button data-target="test-pane" type="button">Testar rascunho</button>
-            </div>
-            <div class="fields">
-              <label>Saudação <input id="greeting" maxlength="320" /></label>
-              <label
-                >Resposta quando a opção não existe <input id="unknown" maxlength="320"
-              /></label>
-              <label
-                >Pergunta inicial
-                <select id="start"></select
-              ></label>
-            </div>
-            <details>
-              <summary>Limites e inatividade</summary>
-              <div class="fields">
-                <label
-                  >Tentativas por etapa <input id="attempts" type="number" min="1" max="5" required
-                /></label>
-                <label
-                  >Limite de etapas <input id="steps" type="number" min="2" max="15" required
-                /></label>
-                <label
-                  >Inatividade em minutos
-                  <input id="idleMinutes" type="number" min="1" max="1440" required
-                /></label>
+            <header class="flow-phase-heading">
+              <div>
+                <h2 id="draft-title" tabindex="-1">Rascunho da jornada</h2>
+                <p id="draft-state"></p>
               </div>
-            </details>
-            <h3>Etapas e destinos</h3>
-            <div id="nodes"></div>
-            <div class="actions">
-              <button id="add-menu" type="button">Adicionar pergunta</button>
-              <button id="add-route" type="button">Adicionar encaminhamento</button>
+              <div class="actions">
+                <button type="submit" class="primary">Salvar rascunho</button>
+                <button data-target="test-pane" type="button">Testar rascunho</button>
+              </div>
+            </header>
+            <div class="flow-edit-workbench">
+              <aside aria-labelledby="flow-outline-heading">
+                <h3 id="flow-outline-heading">Estrutura do fluxo</h3>
+                <ol id="flow-outline"></ol>
+                <div class="actions flow-add">
+                  <button id="add-menu" type="button">Adicionar pergunta</button>
+                  <button id="add-route" type="button">Adicionar encaminhamento</button>
+                </div>
+              </aside>
+              <div class="flow-stage-workspace">
+                <details class="flow-entry-rules">
+                  <summary>Mensagem inicial e regras de entrada</summary>
+                  <div class="fields">
+                    <label>Saudação <input id="greeting" maxlength="320" /></label>
+                    <label
+                      >Resposta quando a opção não existe <input id="unknown" maxlength="320"
+                    /></label>
+                    <label
+                      >Pergunta inicial
+                      <select id="start"></select
+                    ></label>
+                  </div>
+                  <details>
+                    <summary>Limites e inatividade</summary>
+                    <div class="fields">
+                      <label
+                        >Tentativas por etapa
+                        <input id="attempts" type="number" min="1" max="5" required
+                      /></label>
+                      <label
+                        >Limite de etapas <input id="steps" type="number" min="2" max="15" required
+                      /></label>
+                      <label
+                        >Inatividade em minutos
+                        <input id="idleMinutes" type="number" min="1" max="1440" required
+                      /></label>
+                    </div>
+                  </details>
+                </details>
+                <div id="nodes"></div>
+              </div>
             </div>
           </form>
           <details>
@@ -133,32 +159,40 @@
         <section id="test-pane" data-pane aria-labelledby="simulate-title" hidden>
           <h2 id="simulate-title" tabindex="-1">Simular sem envio</h2>
           <p id="simulation-source"></p>
-          <div
-            id="simulation-options"
-            class="actions"
-            aria-label="Respostas da primeira pergunta"
-          ></div>
-          <form id="simulate">
-            <div class="fields">
-              <label
-                >Cenário
-                <select name="scenario">
-                  <option value="normal">Entrada administrativa</option>
-                  <option value="active_human">Conversa humana ativa</option>
-                  <option value="shared_phone">Telefone compartilhado</option>
-                  <option value="off_hours">Fora do expediente</option>
-                  <option value="send_failure">Falha no envio</option>
-                  <option value="sector_unavailable">Setor indisponível</option>
-                  <option value="reminder_reply">Resposta a lembrete</option>
-                </select></label
-              >
-              <label
-                >Respostas fictícias, uma por linha <textarea name="answers" rows="3"></textarea>
-              </label>
+          <div class="flow-sim-workbench">
+            <div>
+              <div
+                id="simulation-options"
+                class="actions"
+                aria-label="Respostas da primeira pergunta"
+              ></div>
+              <form id="simulate">
+                <div class="fields">
+                  <label
+                    >Cenário
+                    <select name="scenario">
+                      <option value="normal">Entrada administrativa</option>
+                      <option value="active_human">Conversa humana ativa</option>
+                      <option value="shared_phone">Telefone compartilhado</option>
+                      <option value="off_hours">Fora do expediente</option>
+                      <option value="send_failure">Falha no envio</option>
+                      <option value="sector_unavailable">Setor indisponível</option>
+                      <option value="reminder_reply">Resposta a lembrete</option>
+                    </select></label
+                  >
+                  <label
+                    >Respostas fictícias, uma por linha
+                    <textarea name="answers" rows="3"></textarea>
+                  </label>
+                </div>
+                <button type="submit" class="primary">Simular</button>
+              </form>
             </div>
-            <button type="submit" class="primary">Simular</button>
-          </form>
-          <div id="simulation" aria-live="polite"></div>
+            <div id="simulation" class="flow-transcript" aria-live="polite">
+              <h3>Conversa simulada</h3>
+              <p>Escolha um cenário para acompanhar o resultado aqui.</p>
+            </div>
+          </div>
           <button data-target="channel-pane" type="button">Ir para publicação</button>
         </section>
         <section id="queue-pane" data-pane aria-labelledby="queue-title" hidden>

@@ -285,3 +285,74 @@ html[data-theme='dark'] .lm-agenda {
   padding: 0.55rem 0;
   border-top: 1px solid var(--lm-line);
 }
+
+.day-capacity {
+  padding: clamp(0.85rem, 3vw, 1.55rem);
+  border-radius: 12px;
+  border: 1px solid var(--product-line);
+  background: var(--product-surface);
+}
+
+.day-capacity dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0.8rem 0 1rem;
+}
+
+.day-capacity dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: start;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  background: var(--product-mint);
+}
+
+.day-capacity dt {
+  font-size: 0.79rem;
+  line-height: 1.3;
+}
+.day-capacity dd {
+  margin: 0;
+  font-size: clamp(1.35rem, 4vw, 2rem);
+  color: var(--product-key);
+  font-weight: 650;
+}
+.day-capacity-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-inline-start: 5.5rem;
+  color: var(--product-muted);
+  font-size: 0.78rem;
+}
+.day-capacity-lane {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  min-height: 36px;
+  gap: 0.3rem;
+  font-size: 0.81rem;
+}
+.day-capacity-track {
+  position: relative;
+  height: 18px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--product-paper);
+}
+.day-capacity-track span {
+  position: absolute;
+  inset-block: 0;
+  min-width: 2px;
+  border-radius: 3px;
+}
+.day-capacity-track [data-tone='work'] {
+  background: #7eddb5;
+}
+.day-capacity-track [data-tone='booked'] {
+  background: #05764f;
+}
+.day-capacity-track [data-tone='blocked'] {
+  background: repeating-linear-gradient(135deg, #9d532c 0 3px, #f9d7b7 3px 6px);
+}
