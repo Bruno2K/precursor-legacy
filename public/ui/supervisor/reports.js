@@ -115,12 +115,16 @@
     busy = true;
     controls();
     timeout = setTimeout(() => {
+      currentRequest = '';
       offset = renderedOffset;
       complete();
       message('A resposta demorou mais que o esperado. Tente novamente.', true);
     }, 30000);
     socket.emit(event, payload);
   }
+  const breakdown = document.querySelector('.analysis-breakdown');
+  const results = get('sup-report-results');
+  results.dataset.empty = 'true';
   function search() {
     if (busy) return;
     try {
@@ -131,6 +135,9 @@
       get('sup-dirty').hidden = true;
       offset = 0;
       count = 0;
+      results.dataset.empty = 'true';
+      if (breakdown) breakdown.hidden = true;
+      get('sup-page-label').textContent = '';
       get('tableresult').replaceChildren();
       for (const id of Object.keys(statistics)) get(id).textContent = '—';
       get('sup-result-count').textContent = '—';
@@ -149,13 +156,16 @@
     return td;
   }
   function render(payload) {
-    if (!applied || payload.requestId !== currentRequest) return;
+    if (!applied || !currentRequest || payload.requestId !== currentRequest) return;
+    currentRequest = '';
     const focus = document.activeElement;
     const moveFocus =
       focus === document.body || form.contains(focus) || get('sup-report-results').contains(focus);
     complete();
     renderedOffset = offset;
     count = Number(payload.count) || 0;
+    results.dataset.empty = String(!count);
+    if (breakdown) breakdown.hidden = !count || !payload.messages;
     const tbody = get('tableresult');
     tbody.replaceChildren();
     for (const item of payload.reportadata || []) {
@@ -207,7 +217,7 @@
       const detailRow = document.createElement('tr');
       detailRow.className = 'lm-record-detail';
       detailRow.hidden = true;
-      detailRow.id = 'sup-detail-' + currentRequest + '-' + (offset + tbody.children.length);
+      detailRow.id = 'sup-detail-' + payload.requestId + '-' + (offset + tbody.children.length);
       toggle.setAttribute('aria-controls', detailRow.id);
       toggle.setAttribute('aria-label', 'Mais dados de ' + (item.nome || item.mobile || 'contato'));
       const detailCell = cell(detailRow, '');
@@ -262,12 +272,12 @@
         'Datas e período: ' +
         (payload.timezone ? 'UTC' + payload.timezone : 'fuso da operação') +
         '. A referência varia conforme a situação; veja o critério em cada registro. As mensagens usam o fuso do navegador.';
-    if (count > 0 && !form.hidden) {
+    if (count > 0 && !form.hidden && get('sup-dirty').hidden) {
       form.hidden = true;
       get('sup-filter-toggle').setAttribute('aria-expanded', 'false');
       get('sup-filter-toggle').textContent = 'Editar filtros';
     }
-    if (moveFocus) get('sup-results-title').focus();
+    if (moveFocus && get('sup-dirty').hidden) get('sup-results-title').focus();
     controls();
   }
   get('sup-filter-toggle').addEventListener('click', () => {
@@ -364,6 +374,7 @@
   });
   socket.on('disconnect', () => {
     disconnected = true;
+    currentRequest = '';
     offset = renderedOffset;
     complete();
     message('Conexão interrompida. Aguarde a reconexão para consultar novamente.', true);
@@ -398,9 +409,9 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       const size = fitSize();
-      if (applied && !busy && socket.connected && size !== pageSize) {
+      if (applied && count && !busy && socket.connected && size !== pageSize) {
         pageSize = size;
-        offset = 0;
+        offset = Math.floor(renderedOffset / size) * size;
         request('bi-report1', { filters: applied, limit: 0 });
       }
     }, 250);

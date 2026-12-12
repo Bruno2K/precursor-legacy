@@ -1,7 +1,7 @@
 /* Retorna product shell. Legacy hooks live in the adapters; these regions own placement. */
 body[data-product-shell] {
   --lm-sidebar-width: 0px;
-  --lm-header-height: 76px;
+  --lm-header-height: 68px;
   --product-paper: #f6fbf9;
   --product-surface: #fff;
   --product-ink: #0f1713;
@@ -10,7 +10,7 @@ body[data-product-shell] {
   --product-mint: #e6fbf3;
   --product-key: #05764f;
   --product-focus: #0a66c2;
-  --product-gutter: clamp(1rem, 4vw, 4.5rem);
+  --product-gutter: clamp(1rem, 3vw, 3.25rem);
   font-family: var(--retorna-font);
   color: var(--product-ink);
 }
@@ -272,9 +272,9 @@ body[data-product-shell].lm-supervisor .px-footer {
 }
 
 body[data-product-shell] :is(.decisions-heading h1, .clinic-day-heading h1, .work-queue-header h1) {
-  font-size: clamp(1.9rem, 5vw, 3.5rem);
+  font-size: clamp(1.6rem, 2.4vw, 2.15rem);
   font-weight: 670;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.035em;
   line-height: 1.07;
 }
 
@@ -314,7 +314,6 @@ body[data-product-shell] .decision-record {
   border: 0;
 }
 
-.people-workbench #crm-directory:not([hidden]),
 .team-workbench {
   display: grid;
   grid-template-columns: minmax(13rem, 0.7fr) minmax(0, 2fr);
@@ -535,8 +534,7 @@ body[data-product-shell] .lm-agenda {
   text-decoration: underline;
 }
 
-.history-workbench,
-.analysis-workbench {
+.history-workbench {
   grid-template-columns: minmax(13rem, 0.8fr) minmax(0, 2fr);
 }
 
@@ -572,17 +570,6 @@ body[data-product-shell] .history-evidence {
 .analysis-workbench .analysis-evidence {
   margin: 0;
 }
-.analysis-workbench .analysis-inquiry :is(.sup-period-fields, .sup-report-options) {
-  display: grid;
-  grid-template-columns: 1fr;
-}
-.analysis-workbench .analysis-inquiry .sup-filter-card {
-  padding-inline: 0;
-}
-.analysis-workbench:has(.analysis-scope[hidden]) {
-  grid-template-columns: minmax(9rem, 0.33fr) minmax(0, 2fr);
-}
-
 body[data-product-shell] .import-workbench {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(14rem, 1fr);
@@ -652,4 +639,246 @@ body[data-product-shell] .import-workbench {
   .rules-choices {
     grid-template-columns: 1fr;
   }
+}
+
+/* Shared clinic controls */
+body[data-product-shell] {
+  background: var(--product-paper);
+  --clinic-shadow: 0 2px 5px #0f171306, 0 8px 26px #0f171304;
+}
+body[data-product-shell] .decisions-heading {
+  margin: 0 0 1.15rem;
+  padding: 0;
+  border: 0;
+  align-items: center;
+}
+body[data-product-shell] .decisions-heading a,
+.work-context-bar a,
+.work-queue-tools a {
+  color: var(--product-key);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+body[data-product-shell] :is(.decisions-heading, .work-context-bar, .work-queue-tools) a:hover {
+  text-decoration: underline;
+}
+body[data-product-shell]
+  :is(
+    .decisions-page,
+    .lm-agenda,
+    .lm-staff-requests,
+    .op-booking,
+    .work-queue-tools,
+    .decision-editor
+  )
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden']),
+    select,
+    textarea
+  ) {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  background-color: var(--product-surface);
+  color: var(--product-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.6rem 0.75rem;
+  line-height: 1.35;
+  border: 1px solid color-mix(in srgb, var(--product-muted) 34%, var(--product-surface));
+  border-radius: 9px;
+}
+body[data-product-shell]
+  :is(.decisions-page, .lm-agenda, .lm-staff-requests, .op-booking, .decision-editor)
+  :is(label, legend) {
+  font-weight: 600;
+  color: var(--product-ink);
+  font-size: 0.855rem;
+}
+body[data-product-shell] :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--product-focus);
+  outline-offset: 2px;
+}
+body[data-product-shell] :is(.op-button, .btn, .lm-request-list button, .crm-pagination button) {
+  border-radius: 9px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+body[data-product-shell] :is(button, .op-button):disabled {
+  cursor: not-allowed;
+}
+body[data-product-shell]
+  :is(.lm-record-table tbody tr, .people-results #crm-results li button):hover {
+  background: var(--product-mint);
+}
+body[data-product-shell]
+  :is(
+    .turn-queue,
+    .analysis-inquiry,
+    .analysis-evidence,
+    .people-workbench > section,
+    .history-evidence,
+    .rules-choices > div,
+    .team-work-pane,
+    .day-capacity
+  ) {
+  border: 1px solid var(--product-line);
+  border-radius: 16px;
+  box-shadow: var(--clinic-shadow);
+  padding: clamp(0.85rem, 1.55vw, 1.5rem);
+  background: var(--product-surface);
+  min-width: 0;
+}
+body[data-product-shell] .decisions-page h2 {
+  font-size: 1.125rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+body[data-product-shell]
+  :is(.turn-workbench, .history-workbench, .team-workbench, .analysis-workbench) {
+  gap: 1.15rem;
+}
+body[data-product-shell] .turn-actions {
+  background: var(--product-surface);
+  border-radius: 16px;
+}
+.turn-actions a:hover {
+  background: var(--product-paper);
+}
+#operation-situation {
+  scroll-margin-top: calc(var(--lm-header-height) + 1rem);
+}
+#operation-review .lm-request-list {
+  max-height: 55dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-inline: 0.35rem;
+  scroll-padding-block: 0.5rem;
+}
+#operation-review .lm-request-list > li {
+  padding-block: 0.7rem;
+  align-items: center;
+}
+#operation-review .lm-request-list > li[hidden] {
+  display: none;
+}
+body[data-product-shell] .decisions-page .sup-kpis:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.85rem;
+  margin: 0 0 1.25rem;
+}
+body[data-product-shell] .decisions-page .sup-kpi:not([hidden]) {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  border-radius: 14px;
+  border: 1px solid var(--product-line);
+  background: var(--product-surface);
+  box-shadow: var(--clinic-shadow);
+}
+body[data-product-shell] .decisions-page .sup-kpi[data-tone='queue'] {
+  background: var(--product-mint);
+}
+body[data-product-shell] .decisions-page .sup-kpi strong {
+  color: var(--product-ink);
+  font-size: 1.65rem;
+  font-variant-numeric: tabular-nums;
+}
+body[data-product-shell] .decisions-page .sup-kpi span {
+  color: var(--product-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+body[data-product-shell] .history-workbench {
+  grid-template-columns: minmax(19rem, 1fr) minmax(0, 2.3fr);
+}
+@media (max-width: 850px) {
+  body[data-product-shell] .history-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  body[data-product-shell] .decisions-page .sup-kpis:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body[data-product-shell] .decisions-page .sup-kpi:not([hidden]) {
+    padding: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.product-quick-nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.product-quick-nav a svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 1199px) {
+  .product-quick-nav a svg {
+    display: none;
+  }
+}
+
+body[data-product-shell] .decisions-page .page-header-form > input {
+  width: 100% !important;
+  height: 44px !important;
+}
+body[data-product-shell] .decisions-page .page-header-form {
+  min-width: 0;
+}
+body[data-product-shell] .decisions-page .decision-return {
+  color: var(--product-key);
+  font-weight: 600;
+  text-decoration: none;
+  gap: 0.4rem;
+}
+.decision-return::before {
+  content: '←';
+}
+body[data-product-shell] .decisions-page nav.decision-links a {
+  padding: 0.45rem 0.8rem;
+  border-bottom: 2px solid transparent;
+  text-decoration: none;
+  color: var(--product-muted);
+}
+body[data-product-shell] .decisions-page nav.decision-links a[aria-current='page'] {
+  border-color: var(--product-key);
+  color: var(--product-key);
+  background: var(--product-mint);
+  font-weight: 600;
+}
+#sup-carteira-panel {
+  background: var(--product-surface);
+  padding: 1rem;
+  border-radius: 16px;
+  border: 1px solid var(--product-line);
+}
+.rules-choices dt a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--product-key);
+  text-decoration: none;
+  font-weight: 650;
+}
+.rules-choices dt a::after {
+  content: '→';
+}
+.rules-choices > div:focus-within,
+.rules-choices > div:hover {
+  border-color: var(--product-key);
 }

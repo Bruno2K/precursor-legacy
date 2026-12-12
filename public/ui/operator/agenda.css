@@ -258,15 +258,6 @@ html[data-theme='dark'] .lm-agenda {
   min-height: 44px;
 }
 
-#agenda-task-links .clinic-day-actions {
-  padding-block: 0;
-  border-top: 0;
-}
-
-.clinic-day-actions summary {
-  padding: 0.55rem;
-}
-
 .clinic-day-work {
   border-block: 1px solid var(--lm-line);
   padding-block: 1rem;
@@ -355,4 +346,90 @@ html[data-theme='dark'] .lm-agenda {
 }
 .day-capacity-track [data-tone='blocked'] {
   background: repeating-linear-gradient(135deg, #9d532c 0 3px, #f9d7b7 3px 6px);
+}
+
+.clinic-day-chronology li[data-kind] {
+  padding: 0.9rem 0.8rem;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.clinic-day-chronology li[data-kind='Reserva'] {
+  border-inline-start: 3px solid var(--product-key);
+  background: var(--product-surface);
+}
+.clinic-day-chronology li[data-kind='Bloqueio'] {
+  border-inline-start: 3px solid #bc732e;
+}
+.day-capacity dl div {
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+}
+#agenda-filters {
+  align-items: end;
+  gap: 1rem;
+}
+#agenda-filters label {
+  min-width: 0;
+}
+#agenda-filters button[type='submit'] {
+  background: var(--retorna-action);
+  color: white;
+  border-color: var(--retorna-action);
+}
+@media (max-width: 600px) {
+  .day-capacity dl div {
+    padding: 0.45rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+body[data-product-shell] #agenda-task-links {
+  gap: 0.35rem;
+  padding: 0.3rem;
+  background: var(--product-surface);
+  border: 1px solid var(--product-line);
+  border-radius: 12px;
+  width: fit-content;
+}
+body[data-product-shell] #agenda-task-links .op-button {
+  padding: 0.6rem 0.9rem;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--product-muted);
+  font-size: 0.9rem;
+}
+body[data-product-shell] #agenda-task-links [aria-pressed='true'].op-button {
+  background: var(--product-mint) !important;
+  color: var(--product-key) !important;
+  border-color: var(--product-line);
+}
+body[data-product-shell] #agenda-task-links button:hover {
+  text-decoration: underline;
+}
+body[data-product-shell] #agenda-filters label {
+  flex: 1 1 12rem;
+  gap: 0.45rem;
+}
+body[data-product-shell] #agenda-filters :is(input, select) {
+  width: 100%;
+  height: 44px;
+}
+body[data-product-shell] #agenda-filters button[type='submit'] {
+  min-height: 44px;
+  background: var(--retorna-action) !important;
+  color: white !important;
+}
+body[data-product-shell] .lm-agenda-day-heading {
+  margin-top: 1.25rem;
+}
+@media (max-width: 600px) {
+  body[data-product-shell] #agenda-task-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  body[data-product-shell] #agenda-task-links .op-button {
+    padding: 0.45rem 0.3rem;
+    white-space: normal;
+  }
 }

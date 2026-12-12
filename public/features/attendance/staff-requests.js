@@ -97,6 +97,7 @@
     content = node('div');
     dialog.append(header, context, status, content);
     dialog.addEventListener('close', () => {
+      document.dispatchEvent(new Event('lm-requests-closed'));
       view?.controller.abort();
       view = null;
       pending.clear();
@@ -208,7 +209,13 @@
     const filter = select({ open: 'Em aberto', done: 'Concluídas ou encerradas' }, 'Todas');
     const tools = node('div', '', { class: 'lm-request-filters' });
     const count = node('p', '', { role: 'status' });
-    tools.append(field('Buscar paciente ou pedido', search), field('Situação', filter));
+    tools.append(
+      field(
+        state.compactReview ? 'Buscar por referência ou ação' : 'Buscar paciente ou pedido',
+        search,
+      ),
+      field('Situação', filter),
+    );
     const more = button(
       'Carregar mais solicitações',
       async () => {
@@ -328,7 +335,7 @@
           .join(' · '),
       ),
     );
-    if (action) description.append(node('p', 'Próxima ação: ' + action));
+    if (action && !state.compactReview) description.append(node('p', 'Próxima ação: ' + action));
     const canBook =
       item.state === 'open' &&
       patient?.status === 'verified' &&
@@ -870,7 +877,41 @@
     if (dialog?.open && view) invalidate();
   }
 
+  // Only read the first open request on the returned page. Never infer a patient from a phone.
+  async function preview(sessionId, signal) {
+    const path = '/api/conversations/' + encodeURIComponent(sessionId);
+    async function read(resource) {
+      const response = await fetch(path + resource, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        signal,
+      });
+      if (!response.ok) throw Error('Consulta indisponível');
+      return response.json();
+    }
+    const list = await read('/requests');
+    const item = list.requests.find((row) => row.state === 'open');
+    if (!item)
+      return {
+        text: list.after ? 'Confira os demais pedidos na lista.' : 'Nenhum pedido em aberto.',
+      };
+    const request = await read('/requests/' + encodeURIComponent(item.id));
+    if (request.state !== 'open') return { text: 'O pedido mudou. Confira a lista.' };
+    const patient =
+      request.contextId && request.identityStatus === 'verified' && !list.closed
+        ? await read('/patient-contexts/' + encodeURIComponent(request.contextId))
+        : null;
+    const name = patient?.status === 'verified' ? patientLabel(patient) : 'Paciente a conferir';
+    return {
+      id: item.id,
+      text: [intents[request.intent] || 'Pedido em aberto', name, actions[request.nextAction]]
+        .filter(Boolean)
+        .join('\n'),
+    };
+  }
+
   window.LMStaffRequests = Object.freeze({
+    preview,
     open,
     openReview,
     revoke,

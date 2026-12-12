@@ -140,3 +140,95 @@
     display: none;
   }
 }
+
+.people-workbench .people-search {
+  display: flex;
+  align-items: end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background: transparent;
+  padding: 0 0 1.2rem;
+  border-bottom: 1px solid var(--product-line);
+  border-radius: 0;
+}
+.people-workbench .people-search h2 {
+  margin: 0;
+  align-self: center;
+}
+#crm-search-form {
+  flex: 1 1 18rem;
+  max-width: 42rem;
+}
+#crm-new {
+  margin-inline-start: auto;
+}
+.crm-results-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 1rem 0;
+}
+.crm-results-heading h2 {
+  margin: 0;
+}
+.crm-pagination {
+  font-size: 0.86rem;
+  color: var(--product-muted);
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+#crm-results {
+  gap: 0;
+  max-height: max(16rem, calc(100dvh - 23rem));
+  overflow: auto;
+  scroll-padding-block: 6px;
+  margin: 0;
+}
+#crm-results li {
+  min-width: 0;
+}
+#crm-results li button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) auto;
+  align-items: center;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+  padding: 1rem 0.85rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-size: 0.93rem;
+  color: var(--product-ink);
+}
+#crm-results li button:focus-visible {
+  outline-offset: -3px;
+}
+#crm-results small {
+  font-size: 0.85rem;
+  color: var(--product-muted);
+}
+#crm-list-status:empty {
+  display: none;
+}
+@media (max-width: 760px) {
+  #crm-results li button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem;
+  }
+  #crm-results small {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .people-search #crm-new {
+    margin: 0;
+  }
+  .crm-pagination {
+    width: 100%;
+    gap: 0.35rem;
+  }
+  .crm-layout .crm-pagination button {
+    padding: 0.5rem;
+  }
+}

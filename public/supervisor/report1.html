@@ -120,12 +120,10 @@
     <!-- Content -->
     <main class="px-content decisions-page">
       <header class="decisions-heading">
-        <h1>Análise</h1>
-        <a href="/atendente/indicadores.html">Investigar resultados da agenda</a>
+        <h1>Análise de atendimentos</h1>
+        <a href="/atendente/indicadores.html">Resultados da agenda →</a>
       </header>
-      <h2 class="decision-question" id="analysis-question">
-        Quais atendimentos aconteceram no período?
-      </h2>
+      <h2 class="decision-question" id="analysis-question">Consultar atendimentos por período</h2>
       <div class="analysis-workbench">
         <div class="analysis-inquiry">
           <div class="sup-filter-toolbar">
@@ -141,7 +139,7 @@
           </div>
           <form
             id="sup-report-form"
-            class="sup-filter-card analysis-scope"
+            class="analysis-scope"
             novalidate
             aria-labelledby="analysis-question"
           >
@@ -152,7 +150,9 @@
             >
               <legend>Período de atendimento</legend>
               <div class="sup-period-shortcuts" role="group" aria-label="Atalhos de período">
-                <button type="button" data-period-days="7" data-period-prefix="sup-period-">
+                <button type="button" data-period-days="1" data-period-prefix="sup-period-">
+                  Hoje</button
+                ><button type="button" data-period-days="7" data-period-prefix="sup-period-">
                   Últimos 7 dias</button
                 ><button type="button" data-period-days="30" data-period-prefix="sup-period-">
                   Últimos 30 dias
@@ -160,7 +160,7 @@
               </div>
               <div class="sup-period-fields">
                 <div class="sup-field">
-                  <label for="sup-period-start">Data inicial do atendimento</label
+                  <label for="sup-period-start">Data inicial</label
                   ><input
                     id="sup-period-start"
                     type="date"
@@ -169,7 +169,7 @@
                   />
                 </div>
                 <div class="sup-field">
-                  <label for="sup-period-end">Data final do atendimento</label
+                  <label for="sup-period-end">Data final</label
                   ><input
                     id="sup-period-end"
                     type="date"
@@ -178,7 +178,6 @@
                   />
                 </div>
               </div>
-              <p id="sup-period-hint">Inclui as duas datas. Consulte até 366 dias por vez.</p>
             </fieldset>
             <div class="sup-filter-grid sup-report-options">
               <div class="sup-field">
@@ -245,6 +244,7 @@
               </div>
             </details>
             <div class="sup-filter-footer">
+              <p id="sup-period-hint">Inclui as duas datas. Consulte até 366 dias por vez.</p>
               <span id="sup-filter-error" role="alert"></span
               ><button type="reset" class="btn sup-secondary">Limpar filtros</button
               ><button type="submit" id="btnbusca" class="btn btn-primary">
@@ -266,7 +266,9 @@
               <h2 id="sup-results-title" tabindex="-1">
                 Atendimentos encontrados <span id="sup-result-count" class="sup-count">—</span>
               </h2>
-              <p id="sup-applied" role="status">Faça uma consulta para carregar os dados.</p>
+              <p id="sup-applied" role="status">
+                Escolha o período e consulte para ver a lista e o volume de mensagens.
+              </p>
             </div>
             <div class="sup-result-actions">
               <button id="btnexcel" class="btn sup-secondary" type="button" disabled="">
@@ -274,11 +276,9 @@
               </button>
             </div>
           </div>
-          <div id="sup-report-status" class="sup-report-status" role="status">
-            Selecione um período e consulte os atendimentos.
-          </div>
-          <details class="analysis-breakdown">
-            <summary>Ver contagem de mensagens da consulta</summary>
+          <div id="sup-report-status" class="sup-report-status" role="status" hidden></div>
+          <details class="analysis-breakdown" hidden open>
+            <summary>Mensagens no período filtrado</summary>
             <section class="analysis-figures" aria-label="Mensagens dos atendimentos encontrados">
               <article><span>Recebidas</span><strong id="mensagens-recebidas">—</strong></article>
               <article><span>Enviadas</span><strong id="mensagens-enviadas">—</strong></article>
