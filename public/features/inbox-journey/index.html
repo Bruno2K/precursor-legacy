@@ -24,8 +24,8 @@
     <aside id="sidebar" data-lm-sidebar></aside>
     <main class="lm-journey-main" id="main-content">
       <header class="journey-page-heading">
-        <a id="journey-back" href="/atendente/chat.html">← Conversas e solicitações</a>
-        <h1>Jornada de atendimento</h1>
+        <a id="journey-back" href="/atendente/chat.html">Voltar a Meu trabalho</a>
+        <h1 id="journey-title">Repasses da jornada</h1>
         <p id="notice" role="status" tabindex="-1">Carregando jornada…</p>
         <button type="button" id="journey-retry" hidden>Tentar carregar novamente</button>
       </header>
@@ -42,15 +42,22 @@
           <strong id="channel-state"></strong>
           <span id="channel-context"></span>
         </div>
-        <nav id="journey-nav" class="actions" aria-label="Áreas da jornada">
-          <button data-target="edit-pane" aria-pressed="true" type="button">Rascunho</button>
-          <button data-target="test-pane" aria-pressed="false" type="button">Simulação</button>
-          <button data-target="channel-pane" aria-pressed="false" type="button">Publicação</button>
-          <button data-target="queue-pane" aria-pressed="false" type="button">
-            Fila e repasses
+        <nav id="journey-nav" class="actions" aria-label="Etapas da edição" hidden>
+          <button data-target="edit-pane" aria-pressed="true" type="button">Editar entrada</button>
+          <button data-target="test-pane" aria-pressed="false" type="button">
+            Testar antes de publicar
           </button>
-          <button data-target="assignment" aria-pressed="false" type="button">Meus repasses</button>
+          <button data-target="channel-pane" aria-pressed="false" type="button">
+            Publicar ou restaurar
+          </button>
         </nav>
+        <p id="journey-other-work" class="actions" hidden>
+          <a href="/jornada?modo=fila">Acompanhar entradas</a>
+          <a href="/jornada">Ver meus repasses</a>
+          <a href="/jornada?modo=edicao&amp;voltar=%2Fsupervisor%2Fregras.html"
+            >Editar fluxo de entrada</a
+          >
+        </p>
         <section id="channel-pane" data-pane aria-labelledby="channel-title" hidden>
           <h2 id="channel-title" tabindex="-1">Publicação no canal</h2>
           <p id="publication-note"></p>
@@ -73,7 +80,7 @@
             </div>
           </div>
         </section>
-        <section id="edit-pane" data-pane aria-labelledby="draft-title">
+        <section id="edit-pane" data-pane aria-labelledby="draft-title" hidden>
           <h2 id="draft-title" tabindex="-1">Rascunho da jornada</h2>
           <p id="draft-state"></p>
           <form id="draft">
@@ -155,7 +162,7 @@
           <button data-target="channel-pane" type="button">Ir para publicação</button>
         </section>
         <section id="queue-pane" data-pane aria-labelledby="queue-title" hidden>
-          <h2 id="queue-title" tabindex="-1">Entradas e repasses</h2>
+          <h2 id="queue-title" tabindex="-1">Entradas que aguardam intervenção</h2>
           <button id="refresh" type="button">Atualizar fila e indicadores</button>
           <div id="queue"></div>
           <details>

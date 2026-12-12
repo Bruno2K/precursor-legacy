@@ -45,7 +45,7 @@
         reset.href = 'atendein.html';
         reset.textContent = 'Ver carteira completa';
         scope.append(reset);
-        document.querySelector('.sup-register-card,.sup-card')?.prepend(scope);
+        document.querySelector('#sup-carteira-panel')?.prepend(scope);
       }
       const $ = window.jQuery;
       const search = document.getElementById('sup-live-search'),

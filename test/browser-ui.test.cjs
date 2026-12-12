@@ -42,11 +42,7 @@ test('telas não carregam scripts de CDN, jQuery duplicado ou os bundles aposent
     }
 });
 test('jQuery atualizado rejeita poluição de protótipo e tabelas tratam nomes como texto', () => {
-  const page = dom(
-      '<table id="tbodyNew"><thead><tr>' +
-        Array(4).fill('<th>Campo</th>').join('') +
-        '</tr></thead><tbody></tbody></table>',
-    ),
+  const page = dom(source('public/supervisor/atendein.html')),
     win = page.window;
   try {
     load(win, 'node_modules/jquery/dist/jquery.js');
@@ -83,9 +79,12 @@ test('jQuery atualizado rejeita poluição de protótipo e tabelas tratam nomes 
     const first = win.document.querySelector('tbody td');
     assert.equal(first.querySelector('strong').textContent, name);
     assert.equal(first.querySelector('img'), null);
+    first.closest('tr').querySelector('[data-open-record]').click();
+    assert.equal(win.document.querySelector('#portfolio-contact').textContent, name);
+    assert.equal(win.document.querySelector('#portfolio-record img'), null);
     assert.deepEqual(
       Array.from(
-        win.document.querySelectorAll('tbody button'),
+        win.document.querySelectorAll('#portfolio-record [data-conversation-action]'),
         (button) => button.dataset.conversationAction,
       ),
       ['history', 'requests', 'transfer', 'close'],

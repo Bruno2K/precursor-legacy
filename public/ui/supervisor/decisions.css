@@ -103,3 +103,89 @@
 body:not([data-lm-profile='1']) [data-rules-manager] {
   display: none;
 }
+
+.decision-record {
+  max-width: 58rem;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--lm-line);
+}
+
+.decision-return {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.decision-record .decision-links {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.op-history.decisions-page {
+  padding-inline: clamp(1rem, 4vw, 3rem);
+}
+
+.op-history .history-identifiers {
+  flex: 1 1 100%;
+}
+
+.history-identifiers summary {
+  min-height: 44px;
+  padding-block: 0.55rem;
+  font-weight: 650;
+}
+
+.history-identifiers[open] label {
+  margin-block: 0.5rem;
+}
+
+.decisions-page #sup-imported {
+  scroll-margin-top: 6rem;
+}
+
+.decisions-page #sup-import-file {
+  display: grid;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.decisions-page .page-header-form {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.decision-editor.modal .modal-dialog {
+  width: min(100%, 54rem);
+  max-width: none;
+  min-height: 100%;
+  margin: 0 auto;
+}
+
+.decision-editor.modal .modal-content {
+  min-height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  padding: clamp(0.65rem, 3vw, 2rem);
+  background: var(--lm-surface);
+  color: var(--lm-ink);
+}
+
+.decision-editor .modal-title {
+  padding-inline-end: 2.5rem;
+  font-size: clamp(1.25rem, 4vw, 1.85rem);
+}
+
+.lm-agenda .decision-metrics {
+  display: block;
+}
+
+.lm-agenda .decision-metrics .lm-indicator-card {
+  border: 0;
+  border-top: 1px solid var(--lm-line);
+  border-radius: 0;
+  padding: 1rem 0;
+  margin: 0;
+  background: transparent;
+  box-shadow: none;
+}

@@ -62,6 +62,7 @@
     <link rel="stylesheet" href="/ui/shared/controls.css" />
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
     <link rel="stylesheet" href="/attendance-requests.css" />
+    <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="atendein">
@@ -72,66 +73,84 @@
     <header class="op-topbar lm-topbar" data-lm-header="supervisor"></header>
     <script src="/ui/shared/header-mount.js"></script>
 
-    <!-- Content -->
-    <div class="px-content">
-      <div class="page-header">
-        <h1 class="ion-ios-paper">Atendimentos em andamento</h1>
-      </div>
-
-      <nav class="sup-work-views" aria-label="Acompanhamento da recepção">
+    <main class="px-content decisions-page">
+      <a class="decision-return" href="/supervisor/dashboard.html">Voltar para Operação</a>
+      <header class="decisions-heading"><h1>Trabalho em curso</h1></header>
+      <nav class="decision-links" aria-label="Recorte de Operação">
         <a id="sup-carteira-link" href="/supervisor/atendein.html" aria-current="page"
-          >Carteira em andamento</a
+          >Atendimentos em curso</a
         >
         <a id="sup-review-link" href="/supervisor/atendein.html?visao=pendencias"
           >Pendências da recepção</a
         >
       </nav>
       <div id="sup-review-panel" hidden></div>
-      <div class="col-md-12" style="padding: 0px !important">
-        <section class="sup-card sup-register-card" id="sup-carteira-panel">
-          <div class="sup-section-heading">
-            <div>
-              <h2>Carteira em andamento</h2>
-            </div>
+      <section id="sup-carteira-panel" aria-label="Atendimentos em curso">
+        <div class="sup-list-toolbar">
+          <div class="sup-field">
+            <label for="sup-live-search">Buscar na carteira</label
+            ><input
+              id="sup-live-search"
+              type="search"
+              placeholder="Nome, telefone, código ou protocolo"
+            />
           </div>
-          <div class="sup-list-toolbar">
-            <div class="sup-field">
-              <label for="sup-live-search">Buscar na carteira</label
-              ><input
-                id="sup-live-search"
-                type="search"
-                placeholder="Nome, telefone, código ou protocolo"
-              />
-            </div>
-            <div class="sup-field">
-              <label for="sup-owner-filter">Responsável</label
-              ><select id="sup-owner-filter">
-                <option value="">Todos os responsáveis</option>
-              </select>
-            </div>
-            <span id="sup-live-count" class="sup-toolbar-count" role="status"></span>
+          <div class="sup-field">
+            <label for="sup-owner-filter">Responsável</label
+            ><select id="sup-owner-filter">
+              <option value="">Todos os responsáveis</option>
+            </select>
           </div>
-          <div class="sup-table-scroll">
-            <p id="sup-carteira-context" class="sup-footnote" role="status"></p>
-            <table
-              id="tbodyNew"
-              aria-label="Carteira de atendimentos em andamento"
-              class="table lm-record-table sup-live-table"
-            >
-              <thead>
-                <tr>
-                  <th scope="col">Contato</th>
-                  <th scope="col">Responsável</th>
-                  <th scope="col">Protocolo</th>
-                  <th scope="col">Ações</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-    </div>
+          <span id="sup-live-count" class="sup-toolbar-count" role="status"></span>
+        </div>
+        <div class="sup-table-scroll">
+          <p id="sup-carteira-context" class="sup-footnote" role="status"></p>
+          <table
+            id="tbodyNew"
+            aria-label="Carteira de atendimentos em andamento"
+            class="table lm-record-table sup-live-table"
+          >
+            <thead>
+              <tr>
+                <th scope="col">Contato</th>
+                <th scope="col">Responsável</th>
+                <th scope="col">Protocolo</th>
+                <th scope="col">Abrir</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+      <section
+        id="portfolio-record"
+        class="decision-record"
+        aria-labelledby="portfolio-contact"
+        hidden
+      >
+        <button id="portfolio-return" type="button" class="btn sup-secondary">
+          Voltar ao recorte
+        </button>
+        <h2 id="portfolio-contact" tabindex="-1"></h2>
+        <p id="portfolio-owner"></p>
+        <p id="portfolio-context"></p>
+        <p id="portfolio-record-status" role="status"></p>
+        <div class="decision-links">
+          <button type="button" class="btn btn-primary" data-conversation-action="history">
+            Ver conversa
+          </button>
+          <button type="button" class="btn sup-secondary" data-conversation-action="requests">
+            Solicitações
+          </button>
+          <button type="button" class="btn sup-secondary" data-conversation-action="transfer">
+            Transferir
+          </button>
+          <button type="button" class="btn sup-secondary" data-conversation-action="close">
+            Encerrar
+          </button>
+        </div>
+      </section>
+    </main>
 
     <div class="modal fade" id="modalHistorico" tabindex="-1" style="height: 600px">
       <div class="modal-dialog">

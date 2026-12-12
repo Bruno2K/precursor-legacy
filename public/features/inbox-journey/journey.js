@@ -2,6 +2,7 @@
   'use strict';
   const get = (id) => document.getElementById(id);
   const base = '/api/inbox-journey';
+  const requestedMode = new URLSearchParams(location.search).get('modo');
   const intents = {
     first_appointment: 'Agendar',
     follow_up: 'Retorno',
@@ -49,9 +50,10 @@
     dirty = false,
     busy = false,
     manager = false,
-    activePane = 'edit-pane',
+    activePane = 'assignment',
     decision,
-    editVersion = 0;
+    editVersion = 0,
+    controlsBound = false;
   const openSteps = new Set();
 
   function el(tag, value) {
@@ -473,7 +475,7 @@
       }
       assignment.replaceChildren(list);
     }
-    if (!manager) return;
+    if (!manager || activePane !== 'queue-pane') return;
     const [queue, metrics] = await Promise.all([api('/queue'), api('/metrics')]);
     renderTable(
       get('queue'),
@@ -724,12 +726,28 @@
       renderChannel();
       renderSectors();
       renderDraft();
+      get('management').hidden = false;
+      get('journey-other-work').hidden = false;
+      get('journey-nav').hidden = requestedMode !== 'edicao';
+      const initial =
+        requestedMode === 'edicao'
+          ? 'edit-pane'
+          : requestedMode === 'fila'
+            ? 'queue-pane'
+            : 'assignment';
+      get('journey-title').textContent =
+        initial === 'edit-pane'
+          ? 'Fluxo de entrada'
+          : initial === 'queue-pane'
+            ? 'Entradas da jornada'
+            : 'Repasses da jornada';
+      showPane(initial, false);
+      if (!controlsBound) {
+        bind();
+        controlsBound = true;
+      }
     }
     await refresh();
-    if (manager) {
-      bind();
-      get('management').hidden = false;
-    }
     notice('');
   }
   async function load() {
