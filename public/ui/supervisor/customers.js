@@ -116,6 +116,7 @@
   function reveal(from) {
     if (from) opener = from;
     editor.hidden = false;
+    get('crm-directory').hidden = true;
     editor.parentElement.classList.add('crm-editing');
     get('crm-editor-title').focus();
   }
@@ -138,8 +139,14 @@
     if (form.dataset.pending === 'true') return;
     detailRequest++;
     editor.hidden = true;
+    get('crm-directory').hidden = false;
     editor.parentElement.classList.remove('crm-editing');
-    (opener?.isConnected ? opener : get('crm-search')).focus();
+    const restored =
+      opener?.dataset.mobile &&
+      [...get('crm-results').querySelectorAll('button')].find(
+        (button) => button.dataset.mobile === opener.dataset.mobile,
+      );
+    (opener?.isConnected ? opener : restored || get('crm-search')).focus();
   }
   async function show(phone, from, notice = '') {
     if (from && form.dataset.pending === 'true') return;

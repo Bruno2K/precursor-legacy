@@ -11,7 +11,7 @@
     const operator = role === 'operator';
     host.innerHTML =
       '<button type="button" class="op-icon op-mobile-nav" data-nav-toggle aria-label="Abrir navegação" aria-expanded="false"><i data-icon="menu"></i></button><a class="op-header-brand" aria-label="Retorna"><img src="/brand/retorna-on-dark.svg" alt="" width="132" height="26"></a><h1></h1>' +
-      '<div id="op-account-host"><button type="button" class="op-account lm-account-trigger" aria-label="Abrir menu da conta" aria-expanded="false" aria-controls="lm-account-panel"><span class="lm-account-avatar"><img alt=""><span data-account-dot data-state="syncing" aria-hidden="true"></span></span><span class="lm-account-identity"><small></small><strong></strong></span><svg class="lm-account-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><section id="lm-account-panel" class="lm-account-panel" aria-label="Sua conta" hidden><p class="lm-account-panel-title">Sua conexão</p><div data-account-connection></div><button type="button" id="buttonLogout" class="op-icon" aria-label="Sair da conta"><i data-icon="log-out" aria-hidden="true"></i><span>Sair da conta</span></button></section></div>';
+      '<div id="op-account-host"><button type="button" class="op-account lm-account-trigger" aria-label="Abrir menu da conta" aria-expanded="false" aria-controls="lm-account-panel"><span class="lm-account-avatar"><img alt=""><span data-account-dot data-state="syncing" aria-hidden="true"></span></span><span class="lm-account-identity"><small></small><strong></strong></span><svg class="lm-account-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><section id="lm-account-panel" class="lm-account-panel" aria-label="Sua conta" hidden><h2 class="lm-account-panel-title">Conta</h2><div class="lm-account-section"><p>Conexão da sessão</p><div data-account-connection></div></div><div class="lm-account-section"><p>Aparência e preferências</p><button type="button" data-account-theme role="switch" aria-checked="false">Tema escuro</button><button type="button" data-account-options hidden>Preferências deste espaço</button></div><button type="button" id="buttonLogout" class="op-icon" aria-label="Sair da conta"><i data-icon="log-out" aria-hidden="true"></i><span>Sair da conta</span></button></section></div>';
 
     const titleNode = host.querySelector('h1');
     if (heading) titleNode.textContent = title;
@@ -40,7 +40,25 @@
       '/atendente/assets/images/' + (/^AVT-[1-9]$/.test(avatar) ? avatar : 'AVT-1') + '.png';
     const trigger = host.querySelector('.lm-account-trigger'),
       panel = host.querySelector('#lm-account-panel');
+    const theme = panel.querySelector('[data-account-theme]');
+    const preferences = panel.querySelector('[data-account-options]');
+    function syncAppearance() {
+      theme.setAttribute('aria-checked', String(window.LMTheme?.get() === 'dark'));
+      preferences.hidden = !document.querySelector('[data-settings-toggle]');
+    }
+    theme.addEventListener('click', () => {
+      if (!window.LMTheme) return;
+      window.LMTheme.set(window.LMTheme.get() === 'dark' ? 'light' : 'dark');
+      syncAppearance();
+    });
+    preferences.addEventListener('click', () => {
+      const settings = document.querySelector('[data-settings-toggle]');
+      if (!settings) return;
+      setOpen(false, true);
+      settings.click();
+    });
     function setOpen(open, restore = false) {
+      if (open) syncAppearance();
       panel.hidden = !open;
       trigger.setAttribute('aria-expanded', String(open));
       if (restore) trigger.focus();

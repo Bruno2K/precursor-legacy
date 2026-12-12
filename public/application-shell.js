@@ -120,6 +120,10 @@
         });
       header.append(heading, actions);
     }
+    if (window.LMRuntime?.messagingProvider === 'baileys')
+      document.querySelectorAll('[data-legacy-messaging]').forEach((item) => {
+        item.hidden = true;
+      });
     document.querySelectorAll('.ubcDashGrid').forEach(function (grid, index) {
       grid.classList.add(index === 0 ? 'lm-metrics-grid' : 'lm-channel-grid');
     });

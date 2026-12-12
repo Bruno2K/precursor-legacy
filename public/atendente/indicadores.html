@@ -23,16 +23,18 @@
     <script src="/ui/shared/icons.js" defer></script>
     <script src="/features/attendance/staff-requests.js" defer></script>
     <script src="/features/agenda/indicators.js" defer></script>
+    <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
   </head>
   <body class="lm-operator lm-consulta">
     <div class="op-shell">
       <aside id="sidebar" data-lm-sidebar></aside>
       <header class="op-topbar lm-topbar"></header>
-      <main class="mainContent op-history lm-agenda" id="main-content">
-        <h2>Indicadores da clínica</h2>
-        <nav aria-label="Agenda">
-          <a href="/atendente/agenda.html">Abrir agenda e serviços</a>
-        </nav>
+      <main class="mainContent op-history lm-agenda decisions-page" id="main-content">
+        <header class="decisions-heading">
+          <h1>Resultados da agenda</h1>
+          <a href="/atendente/agenda.html">Voltar ao Dia da clínica</a>
+        </header>
+        <h2>Como a agenda funcionou no período?</h2>
         <div id="indicator-period" hidden></div>
         <form id="indicator-filters" class="op-filter-panel lm-agenda-fields" hidden>
           <div
@@ -65,7 +67,7 @@
           <button type="submit" class="op-button">Consultar indicadores</button>
         </form>
         <p id="indicator-status" role="status" aria-live="polite"></p>
-        <div id="indicator-results" class="lm-indicator-grid"></div>
+        <div id="indicator-results" class="lm-indicator-grid decision-metrics"></div>
         <section
           id="indicator-pending"
           class="op-results-panel"

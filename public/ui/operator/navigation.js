@@ -4,7 +4,7 @@
   window.LMHeader.mount(topbar, {
     role: 'operator',
     title: topbar?.querySelector('h1')?.textContent || 'Atendimento',
-    heading: !document.querySelector('.work-desk'),
+    heading: !document.querySelector('.work-desk, .decisions-page'),
   });
   const host = document.getElementById('sidebar');
   if (!host) return;

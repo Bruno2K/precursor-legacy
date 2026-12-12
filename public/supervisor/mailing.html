@@ -80,6 +80,7 @@
     <link rel="stylesheet" href="/ui/supervisor/compact.css" />
     <link rel="stylesheet" href="/ui/shared/controls.css" />
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
+    <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="mailing">
@@ -90,33 +91,16 @@
     <header class="op-topbar lm-topbar" data-lm-header="supervisor"></header>
     <script src="/ui/shared/header-mount.js"></script>
 
-    <!-- Content -->
-    <div class="px-content">
-      <div class="page-header">
-        <h1 class="ion-android-checkbox-outline">Listas de contatos</h1>
-        <!--<div id="expCSV" class="box-cell pull-right" style="width: 150px; border-style: none;">
-                <a class="btn btn-block btn-success">
-                    <span class="btn btn-success btn-label-icon left ion-archive"></span>Exportar CSV
-                </a>
-            </div>-->
-        <!--<div id="btnnovo" class="box-cell pull-right" style="width: 150px; border-style: none; margin-right: 15px">
-                <a id="btnNewReg" class="btn btn-block btn-primary">
-                    <span class="btn btn-primary btn-label-icon left fa fa-plus"></span>Novo Registro
-                </a>
-            </div>-->
-
-        <div class="box-cell pull-right" style="border-style: none"></div>
-      </div>
-      <details class="sup-card sup-import-setup">
-        <summary>Preparar importação de contatos</summary>
-        <div class="sup-section-heading">
-          <div>
-            <h2>Preparar uma importação</h2>
-          </div>
-        </div>
+    <main class="px-content decisions-page">
+      <a class="decision-return" href="/supervisor/clientes.html">Voltar a Pessoas</a>
+      <header class="decisions-heading">
+        <h1>Listas de contatos</h1>
+        <a href="#sup-imported">Consultar contatos importados</a>
+      </header>
+      <section class="decision-record" aria-labelledby="sup-import-heading">
+        <h2 id="sup-import-heading">Preparar e validar uma lista</h2>
         <div class="sup-import-steps">
           <div>
-            <span class="sup-step-number">1</span>
             <div id="sup-import-model">
               <label for="template_dropdown">Modelo de mensagem</label
               ><select id="template_dropdown" class="btn btn-block">
@@ -125,7 +109,6 @@
             </div>
           </div>
           <div>
-            <span class="sup-step-number">2</span>
             <div id="sup-import-file">
               <strong>Lista de contatos</strong>
               <p>
@@ -143,18 +126,18 @@
             </div>
           </div>
         </div>
-      </details>
-
-      <section class="sup-card sup-import-review" aria-label="Validação da importação">
-        <p id="sup-import-status" role="status" aria-live="polite">
-          Selecione o modelo e escolha um arquivo para validar. Nenhum contato será importado antes
-          da confirmação.
-        </p>
-        <button id="sup-import-confirm" class="btn btn-primary" type="button" hidden="">
-          Confirmar importação
-        </button>
+        <section class="sup-import-review" aria-label="Validação da importação">
+          <h3>Revisar e confirmar</h3>
+          <p id="sup-import-status" role="status" aria-live="polite">
+            Selecione o modelo e escolha um arquivo para validar. Nenhum contato será importado
+            antes da confirmação.
+          </p>
+          <button id="sup-import-confirm" class="btn btn-primary" type="button" hidden="">
+            Confirmar importação
+          </button>
+        </section>
       </section>
-      <section class="sup-card sup-register-card">
+      <section class="decision-record" id="sup-imported">
         <div class="sup-section-heading">
           <div>
             <h2>Contatos importados</h2>
@@ -176,7 +159,7 @@
           Carregando os contatos importados…
         </p>
       </section>
-    </div>
+    </main>
 
     <!-- Footer -->
     <footer class="px-footer px-footer-bottom">© 2018 Ubicua Cloud</footer>

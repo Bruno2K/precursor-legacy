@@ -377,7 +377,10 @@
   run(async () => {
     const user = await get('/auth/me');
     manager = [1, 2].includes(Number(user.perfil));
-    window.LMHeader.mount(document.querySelector('.op-topbar'), { title: 'Indicadores' });
+    window.LMHeader.mount(document.querySelector('.op-topbar'), {
+      title: 'Consultar',
+      heading: false,
+    });
     window.LMSidebar.mount(document.getElementById('sidebar'), manager ? 'supervisor' : 'operator');
     document.getElementById('buttonLogout').addEventListener('click', () => window.LMLogout());
     await refresh();

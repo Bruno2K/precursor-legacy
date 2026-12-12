@@ -1354,6 +1354,7 @@
 
   function showTask(next, focus = false) {
     task = next;
+    byId('back-to-day').hidden = task === 'calendar';
     const dailyTask = ['calendar', 'managed-day', 'standalone', 'configuration'].includes(task);
     day.hidden = task === 'configuration';
     calendar.hidden = !dailyTask || !catalog?.professionals.length;
@@ -1395,6 +1396,13 @@
       }
     }
   }
+  byId('back-to-day').addEventListener('click', () => {
+    if (task === 'standalone' && daily) {
+      task = 'calendar';
+      byId('availability')?.replaceWith(availabilityFor(daily, formatRange(daily.timeZone)));
+    }
+    showTask('calendar', true);
+  });
   for (const control of taskLinks.querySelectorAll('[data-agenda-jump]'))
     control.addEventListener('click', () => {
       const next = control.dataset.agendaJump;

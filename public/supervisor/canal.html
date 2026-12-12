@@ -44,17 +44,19 @@
     <link rel="stylesheet" href="/ui/supervisor/dashboard-preferences.css" />
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
     <link rel="stylesheet" href="/ui/supervisor/channel.css" />
+    <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="canal">
     <aside id="sidebar" data-lm-sidebar=""></aside>
     <header class="op-topbar lm-topbar" data-lm-header="supervisor"></header>
     <script src="/ui/shared/header-mount.js"></script>
-    <main class="px-content">
-      <div class="page-header"><h1>Conexão WhatsApp</h1></div>
-      <div class="lm-channel-layout">
-        <section class="lm-channel-panel" aria-labelledby="channel-heading">
-          <h2 id="channel-heading">Dispositivo vinculado</h2>
+    <main class="px-content decisions-page">
+      <a class="decision-return" href="/supervisor/regras.html">Voltar a Regras da clínica</a>
+      <header class="decisions-heading"><h1>Conexão WhatsApp</h1></header>
+      <div class="decision-record">
+        <section aria-labelledby="channel-heading">
+          <h2 id="channel-heading">O canal está disponível?</h2>
           <div class="lm-channel-status" role="status">
             <span class="lm-channel-dot" id="channel-dot" aria-hidden="true"></span
             ><strong id="channel-status">Carregando…</strong>
@@ -72,8 +74,8 @@
           </div>
           <p id="channel-notice" class="lm-channel-message" role="status"></p>
         </section>
-        <section class="lm-channel-panel" aria-labelledby="channel-details">
-          <h2 id="channel-details">Canal da operação</h2>
+        <details class="decision-record" aria-labelledby="channel-details">
+          <summary id="channel-details">Consultar configuração e orientações</summary>
           <p id="channel-setup" role="status">Conferindo configuração…</p>
           <ul id="channel-checks" aria-label="Configuração do canal"></ul>
           <h3>Comece por aqui</h3>
@@ -105,7 +107,7 @@
             Baileys é uma integração não oficial. Use um número dedicado aos testes; a sessão pode
             ser desconectada ou a conta sofrer restrições.
           </p>
-        </section>
+        </details>
       </div>
     </main>
     <script src="/vendor/jquery.min.js"></script>
