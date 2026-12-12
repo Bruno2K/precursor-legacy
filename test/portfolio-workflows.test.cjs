@@ -53,9 +53,11 @@ test('carteira distingue ações e não remove atendimento antes de confirmaçã
     protocolo: 'LOCAL',
     codigoDoador: 'CODE',
   };
+  doc.getElementById('sup-live-search').value = 'Contato fictício';
   handlers['bi-getatendein'](JSON.stringify([row]));
   assert.equal(doc.querySelector('.dt-paging').hidden, true);
   const table = win.jQuery('#tbodyNew').DataTable();
+  assert.equal(table.search(), 'Contato fictício');
   table.search('SEM-CORRESPONDENCIA').draw();
   assert.match(doc.querySelector('.dt-info').textContent, /Nenhum atendimento no resultado/);
   table.search('').draw();

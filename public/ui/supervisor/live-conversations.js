@@ -265,6 +265,7 @@
     }
     table = $(element).DataTable({
       data: records,
+      search: { search: document.getElementById('sup-live-search')?.value || '' },
       columns: [
         {
           data: 'name',
