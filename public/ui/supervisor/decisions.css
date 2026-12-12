@@ -1,0 +1,87 @@
+.lm-supervisor .decisions-page {
+  max-width: 76rem;
+  padding-inline: clamp(1rem, 4vw, 3rem);
+}
+
+.decisions-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-block: 1rem 2rem;
+  padding-block-end: 1rem;
+  border-bottom: 1px solid var(--lm-line);
+}
+
+.decisions-heading h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 5vw, 2.75rem);
+  letter-spacing: -0.04em;
+}
+
+.decisions-heading p {
+  margin: 0;
+}
+
+.decisions-page :is(h2, .decision-question) {
+  color: var(--lm-ink);
+}
+
+.decision-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-block: 0.75rem 1.25rem;
+}
+
+.decision-links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  text-decoration: underline;
+}
+
+.decisions-situation {
+  margin-block: 1rem;
+  padding-block: 0.85rem;
+  border-block: 1px solid var(--lm-line);
+}
+
+.decisions-situation > summary,
+.analysis-breakdown > summary {
+  padding: 0.65rem 0;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+#operation-review .lm-staff-requests {
+  border: 0;
+  border-radius: 0;
+  width: 100%;
+  max-width: none;
+  padding-inline: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.analysis-scope {
+  padding-block: 1rem;
+  border-block: 1px solid var(--lm-line);
+}
+
+.analysis-evidence {
+  margin-block: 1.75rem;
+}
+
+.analysis-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+  margin-block: 0.5rem 1rem;
+}
+
+.analysis-figures article {
+  display: grid;
+  gap: 0.25rem;
+}

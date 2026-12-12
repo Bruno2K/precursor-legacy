@@ -105,6 +105,7 @@
     <link rel="stylesheet" href="/ui/shared/conversation.css" />
     <link rel="stylesheet" href="/ui/shared/controls.css" />
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
+    <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="report1">
@@ -116,10 +117,14 @@
     <script src="/ui/shared/header-mount.js"></script>
 
     <!-- Content -->
-    <div class="px-content">
-      <div class="page-header">
-        <h1 class="ion-ios-paper">Análise de atendimentos</h1>
-      </div>
+    <main class="px-content decisions-page">
+      <header class="decisions-heading">
+        <h1>Análise</h1>
+        <a href="/atendente/indicadores.html">Investigar resultados da agenda</a>
+      </header>
+      <h2 class="decision-question" id="analysis-question">
+        Quais atendimentos aconteceram no período?
+      </h2>
       <div class="sup-filter-toolbar">
         <button
           id="sup-filter-toggle"
@@ -133,15 +138,10 @@
       </div>
       <form
         id="sup-report-form"
-        class="sup-card sup-filter-card"
+        class="sup-filter-card analysis-scope"
         novalidate
-        aria-labelledby="sup-filter-title"
+        aria-labelledby="analysis-question"
       >
-        <div class="sup-section-heading">
-          <div>
-            <h2 id="sup-filter-title">Defina o recorte da análise</h2>
-          </div>
-        </div>
         <fieldset
           id="daterange-1"
           class="sup-period"
@@ -244,23 +244,9 @@
           </button>
         </div>
       </form>
-      <section class="sup-kpis sup-report-kpis" aria-label="Mensagens dos atendimentos encontrados">
-        <article class="sup-kpi">
-          <span>Recebidas</span><strong id="mensagens-recebidas">—</strong>
-        </article>
-        <article class="sup-kpi">
-          <span>Enviadas</span><strong id="mensagens-enviadas">—</strong>
-        </article>
-        <article class="sup-kpi">
-          <span>Enviadas e lidas</span><strong id="mensagens-lidas">—</strong>
-        </article>
-        <article class="sup-kpi">
-          <span>Total de mensagens</span><strong id="total-mensagens">—</strong>
-        </article>
-      </section>
       <section
         id="sup-report-results"
-        class="sup-card sup-results"
+        class="sup-results analysis-evidence"
         aria-labelledby="sup-results-title"
       >
         <p id="sup-dirty" hidden="" class="sup-dirty">
@@ -282,6 +268,17 @@
         <div id="sup-report-status" class="sup-report-status" role="status">
           Selecione um período e consulte os atendimentos.
         </div>
+        <details class="analysis-breakdown">
+          <summary>Ver contagem de mensagens da consulta</summary>
+          <section class="analysis-figures" aria-label="Mensagens dos atendimentos encontrados">
+            <article><span>Recebidas</span><strong id="mensagens-recebidas">—</strong></article>
+            <article><span>Enviadas</span><strong id="mensagens-enviadas">—</strong></article>
+            <article><span>Enviadas e lidas</span><strong id="mensagens-lidas">—</strong></article>
+            <article>
+              <span>Total de mensagens</span><strong id="total-mensagens">—</strong>
+            </article>
+          </section>
+        </details>
         <p id="sup-report-timezone" class="sup-footnote">Datas e período no fuso da operação.</p>
         <div class="sup-table-scroll">
           <table
@@ -311,7 +308,7 @@
           </div>
         </div>
       </section>
-    </div>
+    </main>
 
     <!-- Footer -->
     <footer class="px-footer px-footer-bottom">© 2018 Ubicua Cloud</footer>
