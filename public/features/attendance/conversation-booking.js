@@ -18,7 +18,6 @@
   const verify = byId('verify');
   const more = byId('more');
   const scrim = byId('scrim');
-  const narrow = matchMedia('(max-width: 850px)');
   let state, attempt, receipt;
   let background = [];
 
@@ -43,19 +42,16 @@
   function syncLayout() {
     for (const [element, inert] of background) element.inert = inert;
     background = [];
-    const visible = !panel.hidden;
-    const modal = visible && narrow.matches;
-    scrim.hidden = !modal;
-    if (modal) {
+    scrim.hidden = panel.hidden;
+    if (!panel.hidden) {
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-modal', 'true');
       background = [
-        ...document.querySelectorAll('.op-topbar, .op-inbox, .chat-section, #sidebar, .lm-skip'),
+        ...document.querySelectorAll(
+          '.op-topbar, .op-inbox, .work-back, .chat-header, #chatPanel, .op-conversation-actions, #sidebar, .lm-skip',
+        ),
       ].map((element) => [element, element.inert]);
       for (const [element] of background) element.inert = true;
-    } else {
-      panel.removeAttribute('role');
-      panel.removeAttribute('aria-modal');
     }
   }
 
@@ -81,14 +77,13 @@
   scrim.addEventListener('click', () => {
     if (!close.disabled) hide();
   });
-  narrow.addEventListener('change', syncLayout);
   document.addEventListener('keydown', (event) => {
     if (panel.hidden) return;
     if (event.key === 'Escape' && !close.disabled) {
       event.preventDefault();
       hide();
     }
-    if (event.key !== 'Tab' || !narrow.matches) return;
+    if (event.key !== 'Tab') return;
     const controls = [...panel.querySelectorAll('button, input, select, a[href]')].filter(
       (control) => !control.disabled && control.getClientRects().length,
     );

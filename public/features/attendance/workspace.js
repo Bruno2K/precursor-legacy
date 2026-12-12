@@ -74,12 +74,12 @@
         first?.focus();
       }
     });
-    if (window.LMRuntime?.localTestMode && document.querySelector('.op-inbox')) {
+    if (window.LMRuntime?.localTestMode && document.querySelector('.work-queue-header')) {
       const preview = document.createElement('a');
       preview.className = 'op-simulation-link';
       preview.href = '/local-preview/conversation/';
       preview.textContent = 'Testar balões · conversa simulada';
-      document.querySelector('.op-inbox-heading')?.after(preview);
+      document.querySelector('.work-queue-tools')?.append(preview);
     }
     const queueCount = document.getElementById('fila'),
       queueAction = document.getElementById('filaButton');
@@ -99,66 +99,32 @@
     }
     const input = document.getElementById('op-contact-search');
     const inbox = document.querySelector('.op-inbox-scroll');
-    const tabs = Array.from(document.querySelectorAll('[data-inbox-tab]'));
-    const panes = Array.from(document.querySelectorAll('[data-inbox-pane]'));
-    const task = document.getElementById('op-inbox-requests');
-    const guide = document.getElementById('op-inbox-request-guide');
-    const listTabs = task && document.querySelector('.op-inbox-tabs');
-    let requestMode = false;
-    let selectedList = 'active';
-    function renderLists() {
-      const searching = !!input?.value.trim();
-      panes.forEach((pane) => {
-        pane.hidden = requestMode
-          ? pane.dataset.inboxPane !== 'active'
-          : !searching && pane.dataset.inboxPane !== selectedList;
-      });
-      tabs.forEach((tab) => {
-        const selected = tab.dataset.inboxTab === selectedList;
-        tab.setAttribute('aria-selected', String(selected));
-        tab.tabIndex = selected ? 0 : -1;
-      });
-      document.querySelectorAll('[data-count]').forEach((label) => {
-        label.textContent =
-          document.getElementById(label.dataset.count)?.querySelectorAll('.user-list-item')
-            .length || 0;
-      });
-    }
-    tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => {
-        selectedList = tab.dataset.inboxTab;
-        renderLists();
-      });
-      tab.addEventListener('keydown', (event) => {
-        let next;
-        if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
-        if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
-        if (event.key === 'Home') next = 0;
-        if (event.key === 'End') next = tabs.length - 1;
-        if (next !== undefined) {
-          event.preventDefault();
-          tabs[next].click();
-          tabs[next].focus();
-        }
-      });
-    });
-    renderLists();
+    const queue = document.querySelector('.work-queue');
+    const queueHeading = document.getElementById('work-heading');
+    const workScroll = document.querySelector('.work-list-scroll');
+    const conversationView = document.querySelector('.work-conversation');
+    const conversationHeading = document.getElementById('userMobileSpan');
+    let origin;
+
     function filterContacts() {
       const term = (input?.value || '').trim().toLocaleLowerCase('pt-BR');
       let visible = 0;
-      inbox?.querySelectorAll('.user-list-item').forEach((card) => {
-        card.hidden = !card.textContent.toLocaleLowerCase('pt-BR').includes(term);
-        if (!card.hidden && (!requestMode || card.closest('[data-inbox-pane="active"]'))) visible++;
+      inbox?.querySelectorAll('.work-list').forEach((group) => {
+        const list = group.querySelector('.calls-list-group');
+        const cards = Array.from(list.querySelectorAll('.user-list-item'));
+        let matching = 0;
+        for (const card of cards) {
+          card.hidden = !card.textContent.toLocaleLowerCase('pt-BR').includes(term);
+          if (!card.hidden) matching++;
+        }
+        group.hidden = !!term && !matching;
+        group.querySelector('.work-list-empty').hidden = cards.length > 0;
+        const count = group.querySelector('[data-count]');
+        if (count && count.textContent !== String(cards.length)) count.textContent = cards.length;
+        visible += matching;
       });
-      renderLists();
-      const empty = document.querySelector('.op-no-matches');
-      if (empty) {
-        empty.hidden = (!term && !requestMode) || visible > 0;
-        const message = requestMode
-          ? 'Nenhuma conversa disponível na sua carteira com esse filtro.'
-          : 'Nenhuma conversa corresponde à busca.';
-        if (empty.textContent !== message) empty.textContent = message;
-      }
+      const empty = document.getElementById('work-search-empty');
+      if (empty) empty.hidden = !term || visible > 0;
     }
     input?.addEventListener('input', filterContacts);
     if (inbox)
@@ -167,6 +133,31 @@
         subtree: true,
         characterData: true,
       });
+    filterContacts();
+
+    function presentConversation(card) {
+      if (queue && !queue.hidden) {
+        origin = { id: card?.id, scrollTop: workScroll?.scrollTop || 0 };
+      }
+      if (queue) queue.hidden = true;
+      if (conversationView) conversationView.hidden = false;
+      body.dataset.workView = 'conversation';
+      body.classList.add('op-conversation-view');
+      conversationHeading?.focus({ preventScroll: true });
+    }
+
+    function presentWork() {
+      if (conversationView?.hidden !== false) return;
+      if (conversationView) conversationView.hidden = true;
+      if (queue) queue.hidden = false;
+      body.dataset.workView = 'work';
+      body.classList.remove('op-conversation-view');
+      const row = origin?.id && document.getElementById(origin.id);
+      if (row && !row.hidden) row.focus({ preventScroll: true });
+      else queueHeading?.focus({ preventScroll: true });
+      if (workScroll) workScroll.scrollTop = origin?.scrollTop || 0;
+    }
+
     const chat = document.getElementById('chatPanel');
     if (!chat) return;
     const requests = document.getElementById('op-requests');
@@ -224,25 +215,12 @@
         trigger,
         requestId,
         onBooking: (context) => {
-          enterFromRequests = false;
-          body.classList.add('op-conversation-view');
           openBooking(active, context);
         },
       });
     }
     booking?.addEventListener('click', () => openBooking(selectedConversation()));
-    function showRequestMode(next) {
-      requestMode = next;
-      task.setAttribute('aria-pressed', String(next));
-      task.textContent = next ? 'Voltar à caixa de entrada' : 'Tratar solicitações';
-      guide.hidden = !next;
-      listTabs.hidden = next;
-      filterContacts();
-    }
-    task?.addEventListener('click', () => showRequestMode(!requestMode));
     requests?.addEventListener('click', () => openRequests(selectedConversation(), requests));
-    let previousMobile,
-      enterFromRequests = false;
     function synchronizeSelection() {
       if (requestedSession) {
         const requested = Array.from(chat.querySelectorAll('[data-session-id]')).find(
@@ -273,7 +251,7 @@
         card?.querySelector('[id^="protocol"]')?.textContent.trim() || '—';
       document.getElementById('op-conversation-caption').textContent = mobile
         ? '+' + mobile + ' · WhatsApp'
-        : 'Escolha um contato na caixa de entrada';
+        : 'Escolha uma conversa em Meu trabalho';
       [
         'messageInputBox',
         'attachMediaButton',
@@ -288,10 +266,7 @@
       inbox
         ?.querySelectorAll('.user-list-item')
         .forEach((node) => node.setAttribute('aria-pressed', String(node === card)));
-      if (mobile && mobile !== previousMobile && !requestMode && !enterFromRequests)
-        body.classList.add('op-conversation-view');
-      if (!mobile) body.classList.remove('op-conversation-view');
-      previousMobile = mobile;
+      if (!mobile) presentWork();
     }
     new MutationObserver(synchronizeSelection).observe(chat, {
       childList: true,
@@ -299,7 +274,7 @@
       attributes: true,
       attributeFilter: ['class', 'data-session-id'],
     });
-    // Clicking the already selected card must also reopen its mobile conversation.
+    // A row is the entry point to the same conversation on every viewport.
     inbox?.addEventListener('click', (event) => {
       const card = event.target.closest('.user-list-item');
       if (!card) return;
@@ -307,27 +282,19 @@
       if (card.dataset.openChat) openChat(card.id);
       const conversation = selectedConversation();
       const session = conversation?.dataset.sessionId;
+      if (!conversation || conversation.id !== 'chat' + card.id.slice(4)) return;
       if (session) {
         const route = new URL(location.href);
         route.hash = new URLSearchParams({ focusSession: session });
         history.replaceState(history.state, '', route);
       }
-      if (requestMode) {
-        enterFromRequests = true;
-        showRequestMode(false);
-        body.classList.remove('op-conversation-view');
-        openRequests(conversation, task);
-      } else {
-        enterFromRequests = false;
-        body.classList.add('op-conversation-view');
-      }
+      presentConversation(card);
     });
     document.querySelector('[data-inbox-back]')?.addEventListener('click', () => {
-      body.classList.remove('op-conversation-view');
       const route = new URL(location.href);
       route.hash = '';
       history.replaceState(history.state, '', route);
-      input?.focus();
+      presentWork();
     });
     window.addEventListener('hashchange', readRequestedSession);
     readRequestedSession();
