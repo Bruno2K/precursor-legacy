@@ -159,3 +159,37 @@ test('impressão de histórico não interpreta conteúdo nem injeta scripts', ()
     popup.window.close();
   }
 });
+
+test('cadastros divide lotes e volta à última parte do lote anterior', async (t) => {
+  const page = new JSDOM(source('public/supervisor/clientes.html'), {
+    url: 'http://localhost/supervisor/clientes.html',
+    runScripts: 'outside-only',
+  });
+  t.after(() => page.window.close());
+  const { window } = page;
+  const doc = window.document;
+  const pages = [];
+  window.fetch = async (url) => {
+    const batch = Number(new URL(url, window.location.href).searchParams.get('page'));
+    pages.push(batch);
+    const customers = Array.from({ length: batch ? 2 : 13 }, (_, i) => ({
+      fullName: 'Contato ' + (13 * batch + i),
+      mobile: String(5511000000000 + 13 * batch + i),
+    }));
+    return { ok: true, json: async () => ({ customers, hasMore: batch === 0 }) };
+  };
+  load(window, 'public/ui/supervisor/customers.js');
+  const rows = () => doc.querySelectorAll('#crm-results li');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(rows().length, 10);
+  doc.getElementById('crm-next').click();
+  assert.equal(rows().length, 3);
+  doc.getElementById('crm-next').click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(rows().length, 2);
+  assert.equal(doc.getElementById('crm-next').disabled, true);
+  doc.getElementById('crm-previous').click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(rows()[0].querySelector('strong').textContent, 'Contato 10');
+  assert.deepEqual(pages, [0, 1, 0]);
+});

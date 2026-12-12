@@ -19,6 +19,7 @@
       navigation?.setAttribute('aria-expanded', 'false');
       details?.setAttribute('aria-expanded', String(body.classList.contains('work-pinned')));
       if (scrim) scrim.hidden = true;
+      updatePreview();
       if (returnFocus === settings && settings?.closest('[hidden]'))
         (document.querySelector('.lm-account-trigger') || navigation)?.focus();
       else returnFocus?.focus();
@@ -205,6 +206,35 @@
 
     const chat = document.getElementById('chatPanel');
     if (!chat) return;
+    const unread = document.getElementById('work-unread');
+    let unreadPanel;
+    function clearUnread() {
+      if (unread) unread.hidden = true;
+      unreadPanel = null;
+    }
+    chat.addEventListener('lm-new-message', (event) => {
+      if (!unread || event.target !== selectedConversation()) return;
+      unreadPanel = event.target;
+      unread.hidden = false;
+    });
+    chat.addEventListener(
+      'scroll',
+      (event) => {
+        const panel = event.target;
+        if (
+          panel === unreadPanel &&
+          panel.scrollHeight - panel.scrollTop - panel.clientHeight <= 48
+        )
+          clearUnread();
+      },
+      true,
+    );
+    unread?.addEventListener('click', () => {
+      if (unreadPanel && unreadPanel === selectedConversation())
+        unreadPanel.scrollTop = unreadPanel.scrollHeight;
+      clearUnread();
+      document.getElementById('messageInputBox')?.focus();
+    });
     const requests = document.getElementById('op-requests');
     const booking = document.getElementById('op-booking-trigger');
     const summary = document.getElementById('work-request-summary');
@@ -345,6 +375,7 @@
       inbox
         ?.querySelectorAll('.user-list-item')
         .forEach((node) => node.setAttribute('aria-pressed', String(node === card)));
+      if (unreadPanel && unreadPanel !== active) clearUnread();
       if (!mobile) presentWork();
       updatePreview();
     }

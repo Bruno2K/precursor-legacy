@@ -720,3 +720,20 @@ body[data-product-shell] .op-support .op-support-heading {
 body[data-product-shell] .op-conversation-actions #op-requests {
   border: 1px solid var(--product-line);
 }
+
+#work-unread:not([hidden]) {
+  align-self: center;
+  order: 1;
+  flex-shrink: 0;
+  background: var(--product-mint);
+  color: var(--product-key);
+  border: 1px solid var(--product-key);
+  border-radius: 999px;
+  padding: 0.5rem 0.9rem;
+}
+#work-unread[hidden] {
+  display: none;
+}
+#chatPanel .chat-body-input {
+  order: 2;
+}

@@ -299,7 +299,13 @@
           );
         }
 
+        const panel = document.getElementById('chat' + userMobile);
+        const reading = panel && panel.clientHeight && !panel.classList.contains('closedChat');
+        const following =
+          reading && panel.scrollHeight - panel.scrollTop - panel.clientHeight <= 48;
         $('#chat' + userMobile).append(messageComponent);
+        if (following) panel.scrollTop = panel.scrollHeight;
+        else if (reading) panel.dispatchEvent(new CustomEvent('lm-new-message', { bubbles: true }));
 
         let notifica = $('#notifyUser' + userMobile).text();
         notifica = Number(notifica) + 1;
@@ -312,8 +318,6 @@
         setTimeout(() => {
           audio.play()?.catch(() => {});
         }, 500);
-
-        document.getElementById(`chat${state.selectedMobile}`)?.scrollBy(0, 9999999999999999);
 
         const parentDiv = $(`#list${userMobile}`).parent()[0]?.id;
         if (parentDiv) $(`#list${userMobile}`).prependTo(`#${parentDiv}`);

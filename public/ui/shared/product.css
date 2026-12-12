@@ -832,33 +832,53 @@ body[data-product-shell] .history-workbench {
     display: none;
   }
 }
-body[data-product-shell] .analysis-inquiry:has(form[hidden]) {
-  padding: 0;
-  background: transparent;
-  box-shadow: none;
-  border: 0;
+
+body[data-product-shell] .decisions-page .page-header-form > input {
+  width: 100% !important;
+  height: 44px !important;
 }
-body[data-product-shell] .decisions-page .analysis-workbench:has(form[hidden]) {
-  gap: 0.55rem;
-}
-body[data-product-shell] .decisions-page .analysis-inquiry .sup-filter-grid {
-  padding: 0;
-  margin: 0;
-  width: 100%;
-  gap: 0.85rem;
-}
-body[data-product-shell] .decisions-page .analysis-inquiry .sup-report-options {
-  align-self: end;
-  margin-bottom: 1.65rem;
-}
-body[data-product-shell] .analysis-inquiry .sup-field :is(input, select) {
-  width: 100%;
-  max-width: none;
+body[data-product-shell] .decisions-page .page-header-form {
   min-width: 0;
-  height: 44px;
 }
-@media (max-width: 1100px) {
-  body[data-product-shell] .decisions-page .analysis-inquiry .sup-report-options {
-    margin-bottom: 0;
-  }
+body[data-product-shell] .decisions-page .decision-return {
+  color: var(--product-key);
+  font-weight: 600;
+  text-decoration: none;
+  gap: 0.4rem;
+}
+.decision-return::before {
+  content: '←';
+}
+body[data-product-shell] .decisions-page nav.decision-links a {
+  padding: 0.45rem 0.8rem;
+  border-bottom: 2px solid transparent;
+  text-decoration: none;
+  color: var(--product-muted);
+}
+body[data-product-shell] .decisions-page nav.decision-links a[aria-current='page'] {
+  border-color: var(--product-key);
+  color: var(--product-key);
+  background: var(--product-mint);
+  font-weight: 600;
+}
+#sup-carteira-panel {
+  background: var(--product-surface);
+  padding: 1rem;
+  border-radius: 16px;
+  border: 1px solid var(--product-line);
+}
+.rules-choices dt a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--product-key);
+  text-decoration: none;
+  font-weight: 650;
+}
+.rules-choices dt a::after {
+  content: '→';
+}
+.rules-choices > div:focus-within,
+.rules-choices > div:hover {
+  border-color: var(--product-key);
 }

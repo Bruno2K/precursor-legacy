@@ -115,6 +115,7 @@
     busy = true;
     controls();
     timeout = setTimeout(() => {
+      currentRequest = '';
       offset = renderedOffset;
       complete();
       message('A resposta demorou mais que o esperado. Tente novamente.', true);
@@ -155,7 +156,8 @@
     return td;
   }
   function render(payload) {
-    if (!applied || payload.requestId !== currentRequest) return;
+    if (!applied || !currentRequest || payload.requestId !== currentRequest) return;
+    currentRequest = '';
     const focus = document.activeElement;
     const moveFocus =
       focus === document.body || form.contains(focus) || get('sup-report-results').contains(focus);
@@ -215,7 +217,7 @@
       const detailRow = document.createElement('tr');
       detailRow.className = 'lm-record-detail';
       detailRow.hidden = true;
-      detailRow.id = 'sup-detail-' + currentRequest + '-' + (offset + tbody.children.length);
+      detailRow.id = 'sup-detail-' + payload.requestId + '-' + (offset + tbody.children.length);
       toggle.setAttribute('aria-controls', detailRow.id);
       toggle.setAttribute('aria-label', 'Mais dados de ' + (item.nome || item.mobile || 'contato'));
       const detailCell = cell(detailRow, '');
@@ -372,6 +374,7 @@
   });
   socket.on('disconnect', () => {
     disconnected = true;
+    currentRequest = '';
     offset = renderedOffset;
     complete();
     message('Conexão interrompida. Aguarde a reconexão para consultar novamente.', true);
@@ -406,7 +409,7 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       const size = fitSize();
-      if (applied && !busy && socket.connected && size !== pageSize) {
+      if (applied && count && !busy && socket.connected && size !== pageSize) {
         pageSize = size;
         offset = Math.floor(renderedOffset / size) * size;
         request('bi-report1', { filters: applied, limit: 0 });
