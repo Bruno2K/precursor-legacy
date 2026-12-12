@@ -15,36 +15,37 @@
   };
   const groups = [
     [
-      'Atendimento',
+      'Atender',
       [
-        ['/atendente/chat.html', 'Conversas e solicitações', 'chat'],
-        ['/atendente/agenda.html', 'Agenda', 'list'],
-        ['/jornada', 'Jornada de atendimento', 'list'],
-        ['/atendente/consulta.html', 'Histórico', 'history'],
+        ['/atendente/chat.html', 'Meu trabalho', 'chat'],
+        ['/atendente/agenda.html', 'Dia da clínica', 'list'],
+        ['/jornada', 'Repasses da jornada', 'list'],
       ],
     ],
     [
-      'Acompanhamento',
+      'Acompanhar',
       [
-        ['/supervisor/dashboard.html', 'Visão da operação', 'dashboard', 'manager'],
-        ['/supervisor/atendein.html', 'Atendimentos em curso', 'chat', 'manager'],
-        ['/atendente/indicadores.html', 'Indicadores da clínica', 'reports'],
-        ['/supervisor/report1.html', 'Relatórios', 'reports', 'manager'],
+        ['/supervisor/dashboard.html', 'Operação', 'dashboard', 'manager'],
+        ['/supervisor/atendein.html', 'Trabalho em curso', 'chat', 'manager'],
+        ['/atendente/consulta.html', 'Atendimentos anteriores', 'history'],
+        ['/atendente/indicadores.html', 'Resultados da agenda', 'reports'],
+        ['/supervisor/report1.html', 'Análise de atendimentos', 'reports', 'manager'],
       ],
     ],
     [
-      'Contatos',
+      'Pessoas',
       [
-        ['/supervisor/clientes.html', 'Clientes', 'team', 'manager'],
-        ['/supervisor/mailing.html', 'Listas de contatos', 'list', 'legacy'],
-      ],
-    ],
-    [
-      'Configurações',
-      [
+        ['/supervisor/clientes.html', 'Localizar cadastro', 'team', 'manager'],
+        ['/supervisor/mailing.html', 'Importar contatos', 'list', 'legacy'],
         ['/supervisor/agentes.html', 'Equipe e acessos', 'team', 'manager'],
+      ],
+    ],
+    [
+      'Funcionamento',
+      [
+        ['/supervisor/regras.html', 'Regras da clínica', 'settings', 'manager'],
         ['/supervisor/template.html', 'Modelos de mensagem', 'chat', 'legacy'],
-        ['/supervisor/cadsta.html', 'Encerramentos', 'check', 'manager'],
+        ['/supervisor/cadsta.html', 'Motivos de encerramento', 'check', 'manager'],
         ['/supervisor/canal.html', 'Conexão WhatsApp', 'settings', 'manager'],
       ],
     ],
@@ -66,8 +67,8 @@
         return { href: url.pathname + url.search + url.hash, label: item[1] };
     }
     return manager
-      ? { href: '/supervisor/dashboard.html', label: 'Visão da operação' }
-      : { href: '/atendente/chat.html', label: 'Conversas e solicitações' };
+      ? { href: '/supervisor/dashboard.html', label: 'Operação' }
+      : { href: '/atendente/chat.html', label: 'Meu trabalho' };
   }
   function icon(name) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

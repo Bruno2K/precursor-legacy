@@ -82,6 +82,7 @@ test('modal mostra o contato como texto seguro e explica corretamente o envio au
 });
 test('abrir anexos coloca foco na primeira opção e cancelar retorna ao clipe sem emitir comandos', async () => {
   const { dom, w, doc, commands } = setup();
+  doc.querySelector('.work-conversation').hidden = false;
   const trigger = doc.getElementById('attachMediaButton');
   trigger.focus();
   trigger.click();

@@ -12,9 +12,7 @@
     host.innerHTML =
       '<button type="button" class="op-icon op-mobile-nav" data-nav-toggle aria-label="Abrir navegação" aria-expanded="false"><i data-icon="menu"></i></button><a class="op-header-brand" aria-label="Retorna"><img src="/brand/retorna-on-dark.svg" alt="" width="132" height="26"></a><h1></h1>' +
       '<div id="op-account-host"><button type="button" class="op-account lm-account-trigger" aria-label="Abrir menu da conta" aria-expanded="false" aria-controls="lm-account-panel"><span class="lm-account-avatar"><img alt=""><span data-account-dot data-state="syncing" aria-hidden="true"></span></span><span class="lm-account-identity"><small></small><strong></strong></span><svg class="lm-account-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><section id="lm-account-panel" class="lm-account-panel" aria-label="Sua conta" hidden><p class="lm-account-panel-title">Sua conexão</p><div data-account-connection></div><button type="button" id="buttonLogout" class="op-icon" aria-label="Sair da conta"><i data-icon="log-out" aria-hidden="true"></i><span>Sair da conta</span></button></section></div>';
-    host.querySelector('.op-header-brand').href = operator
-      ? '/atendente/chat.html'
-      : '/supervisor/dashboard.html';
+
     const titleNode = host.querySelector('h1');
     if (heading) titleNode.textContent = title;
     else {
@@ -28,6 +26,11 @@
     name.textContent =
       account?.nome || sessionStorage.getItem('fkname') || (operator ? 'Atendente' : 'Supervisor');
     const profile = Number(account?.perfil || sessionStorage.getItem('perfil'));
+    host.querySelector('.op-header-brand').href = operator
+      ? '/atendente/chat.html'
+      : profile === 1
+        ? '/supervisor/report1.html'
+        : '/supervisor/dashboard.html';
     host.querySelector('small').textContent =
       profile === 1 ? 'Gestor' : profile === 2 || !operator ? 'Supervisor' : 'Atendente';
     const avatar = account?.avatar || sessionStorage.getItem('avatar');

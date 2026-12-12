@@ -85,3 +85,21 @@
   display: grid;
   gap: 0.25rem;
 }
+
+.rules-choices > div {
+  padding-block: 0.85rem;
+  border-bottom: 1px solid var(--lm-line);
+}
+
+.rules-choices dt {
+  font-size: 1.1rem;
+}
+
+.rules-choices dd {
+  margin: 0.3rem 0 0;
+  color: var(--lm-muted);
+}
+
+body:not([data-lm-profile='1']) [data-rules-manager] {
+  display: none;
+}

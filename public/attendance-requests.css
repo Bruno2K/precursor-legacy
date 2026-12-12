@@ -162,7 +162,7 @@ html[data-theme='dark'] .lm-staff-requests :is(button, input:not([type='checkbox
   outline-offset: 2px;
 }
 
-#sup-review-panel .lm-staff-requests {
+:is(#sup-review-panel, #operation-review) .lm-staff-requests {
   position: static;
   width: min(100%, 58rem);
   max-width: none;

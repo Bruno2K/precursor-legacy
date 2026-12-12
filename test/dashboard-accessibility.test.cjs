@@ -23,7 +23,15 @@ function dashboard() {
   win.io = { connect: () => socket };
   require('./helpers/browser.cjs').installTransport(win);
   win.jQuery = () => ({ modal() {} });
+  let reviewHost;
+  win.LMStaffRequests = {
+    openReview(_from, _request, host) {
+      reviewHost = host;
+    },
+  };
   win.eval(read('public/ui/supervisor/dashboard.js'));
+  assert.equal(reviewHost, doc.getElementById('operation-review'));
+  doc.getElementById('operation-situation').open = true;
   const row = {
     fkid: '00000000-0000-4000-8000-000000000001',
     fkname: 'Pessoa fictícia',

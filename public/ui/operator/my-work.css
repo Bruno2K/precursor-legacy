@@ -35,6 +35,18 @@
   padding-block: 1.5rem 1rem;
 }
 
+.lm-chat .work-queue-header #inputClient {
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.lm-chat .work-intake #filaButton {
+  align-self: center;
+  margin: 0;
+}
+
 .work-queue-header h1,
 .lm-chat .op-chat-identity h1 {
   margin: 0;

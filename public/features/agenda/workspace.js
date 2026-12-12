@@ -770,14 +770,31 @@
     managed.id = 'agenda-managed-day';
     managed.firstElementChild.tabIndex = -1;
     managed.firstElementChild.textContent += ' · ' + data.manageableBookings.length;
-    const occupied = details(
-      'Horários reservados · ' + data.bookings.length,
-      'occupied',
-      element('div'),
-    );
-    occupied.append(
-      group('Ocupação do profissional', data.bookings, 'Sem reservas nesta data.', (booking) =>
-        element('li', label(booking) + (booking.outsideHours ? ' · fora do expediente' : '')),
+    const chronology = element('section', '', {
+      id: 'agenda-occupied',
+      className: 'clinic-day-chronology',
+    });
+    const intervals = [
+      ...data.windows.map((interval) => ({ ...interval, kind: 'Expediente' })),
+      ...data.bookings.map((interval) => ({ ...interval, kind: 'Reserva' })),
+      ...data.blocks.map((interval) => ({ ...interval, kind: 'Bloqueio' })),
+    ].sort((a, b) => a.startMs - b.startMs || b.endMs - a.endMs);
+    chronology.append(
+      group(
+        'Sequência do dia',
+        intervals,
+        'Sem expediente, reservas ou bloqueios neste recorte.',
+        (interval) => {
+          const row = element('li');
+          row.append(
+            element('strong', interval.kind),
+            element(
+              'span',
+              label(interval) + (interval.outsideHours ? ' · fora do expediente' : ''),
+            ),
+          );
+          return row;
+        },
       ),
     );
     const today = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full', timeZone: 'UTC' });
@@ -813,9 +830,12 @@
     const exceptions = details('Expediente e bloqueios do dia', 'day-exceptions', element('div'));
     exceptions.open = !!exceptionsWereOpen;
     exceptions.append(...schedule);
-    occupied.id = 'agenda-occupied';
     exceptions.id = 'agenda-exceptions';
-    day.replaceChildren(availability, managed, occupied, exceptions);
+    day.replaceChildren(
+      ...(linked ? [availability, chronology] : [chronology, availability]),
+      managed,
+      exceptions,
+    );
     showTask(task);
     const current = data.manageableBookings.find(({ id }) => id === receiptBooking?.id);
     if (current && !byId('booking-receipt').hidden) {
@@ -1422,7 +1442,7 @@
   date.addEventListener('change', () => {
     if (date.checkValidity()) refresh();
   });
-  window.LMHeader.mount(document.querySelector('.op-topbar'), { title: 'Agenda' });
+  window.LMHeader.mount(document.querySelector('.op-topbar'), { title: 'Agenda', heading: false });
   window.LMSidebar.mount(document.getElementById('sidebar'), 'operator');
   document.getElementById('buttonLogout').addEventListener('click', () => window.LMLogout());
   const retry = byId('retry');
@@ -1438,6 +1458,11 @@
           await openBooking(current, current.id, catalog.timeZone);
         } else if (fragment.get('tarefa') === 'recovery') {
           showTask('recovery');
+        } else if (
+          new URLSearchParams(location.search).get('tarefa') === 'configuracao' &&
+          catalog.canConfigure
+        ) {
+          showTask('configuration');
         } else {
           showTask(task);
         }

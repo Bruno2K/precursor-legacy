@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Agenda · Retorna</title>
+    <title>Dia da clínica · Retorna</title>
     <link rel="icon" href="/brand/retorna-favicon.svg" />
     <link rel="stylesheet" href="/ui/shared/palette.css" />
     <link rel="stylesheet" href="/design-system.css" />
@@ -28,65 +28,64 @@
       <aside id="sidebar" data-lm-sidebar></aside>
       <header class="op-topbar lm-topbar"></header>
       <main class="mainContent op-history lm-agenda" id="main-content">
-        <div class="lm-agenda-page-heading">
+        <header class="lm-agenda-page-heading clinic-day-heading">
           <a id="agenda-return" href="/atendente/chat.html" hidden>Voltar ao atendimento</a>
-          <h2>Agenda da clínica</h2>
-          <p id="agenda-status" role="status" aria-live="polite">Carregando agenda…</p>
+          <h1>Dia da clínica</h1>
+          <p id="agenda-status" role="status" aria-live="polite">Carregando dia da clínica…</p>
           <button type="button" id="agenda-retry" class="op-button" hidden>
             Tentar carregar novamente
           </button>
-        </div>
-        <nav
-          id="agenda-task-links"
-          class="lm-agenda-nav lm-agenda-task-nav"
-          aria-label="Tarefas da agenda"
-          hidden
-        >
+        </header>
+        <nav id="agenda-task-links" aria-label="Trabalho do dia" hidden>
           <button class="op-button" type="button" data-agenda-jump="calendar" aria-pressed="true">
-            Horários do dia
+            Capacidade do dia
           </button>
-          <button
-            class="op-button"
-            type="button"
-            data-agenda-jump="managed-day"
-            aria-pressed="false"
-          >
-            Reservas
-          </button>
-          <button class="op-button" type="button" data-agenda-jump="recovery" aria-pressed="false">
-            Recuperação e retornos
-          </button>
-          <button class="op-button" type="button" data-agenda-jump="pilot" aria-pressed="false">
-            Confirmações
-          </button>
-          <button
-            class="op-button"
-            type="button"
-            data-agenda-jump="standalone"
-            aria-pressed="false"
-          >
-            Reserva avulsa
-          </button>
-          <button
-            class="op-button"
-            type="button"
-            data-agenda-jump="configuration"
-            aria-pressed="false"
-            hidden
-          >
-            Configurar agenda
-          </button>
+          <details class="clinic-day-actions">
+            <summary>Tratar reservas e retornos</summary>
+            <button
+              class="op-button"
+              type="button"
+              data-agenda-jump="managed-day"
+              aria-pressed="false"
+            >
+              Gerenciar reservas
+            </button>
+            <button
+              class="op-button"
+              type="button"
+              data-agenda-jump="recovery"
+              aria-pressed="false"
+            >
+              Recuperar horários
+            </button>
+            <button class="op-button" type="button" data-agenda-jump="pilot" aria-pressed="false">
+              Confirmar presença
+            </button>
+            <button
+              class="op-button"
+              type="button"
+              data-agenda-jump="standalone"
+              aria-pressed="false"
+            >
+              Reserva avulsa
+            </button>
+            <button
+              class="op-button"
+              type="button"
+              data-agenda-jump="configuration"
+              aria-pressed="false"
+              hidden
+            >
+              Configurar agenda
+            </button>
+          </details>
         </nav>
         <section
           id="agenda-calendar"
-          class="op-results-panel"
+          class="clinic-day-work"
           aria-labelledby="agenda-calendar-title"
           hidden
         >
-          <div class="lm-agenda-day-heading">
-            <h3 id="agenda-calendar-title" tabindex="-1">Agenda do dia</h3>
-            <p id="agenda-timezone" hidden></p>
-          </div>
           <p id="agenda-linked-patient" class="lm-agenda-context" hidden></p>
           <form id="agenda-filters" class="lm-agenda-fields">
             <label for="agenda-professional"
@@ -109,6 +108,10 @@
             <p id="agenda-receipt-status" role="status"></p>
             <div id="agenda-receipt-actions"></div>
           </section>
+          <div class="lm-agenda-day-heading">
+            <h2 id="agenda-calendar-title" tabindex="-1">Capacidade do dia</h2>
+            <p id="agenda-timezone" hidden></p>
+          </div>
           <div id="agenda-day"></div>
         </section>
         <details id="agenda-pilot" class="op-results-panel">
