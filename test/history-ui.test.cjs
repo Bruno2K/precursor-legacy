@@ -35,6 +35,8 @@ test('histórico busca páginas no servidor com o filtro aplicado e ignora respo
   };
   require('./helpers/browser.cjs').installTransport(win);
   require('./helpers/browser.cjs').installHistoryView(win);
+  Object.defineProperty(win, 'innerHeight', { value: 720 });
+  win.document.getElementById('tableBody').getBoundingClientRect = () => ({ top: 335 });
   win.eval(source('public/features/history/history.js'));
   const doc = win.document;
   doc.getElementById('protocolSearch').value = 'APLICADO';
@@ -44,10 +46,11 @@ test('histórico busca páginas no servidor com o filtro aplicado e ignora respo
     .dispatchEvent(new win.Event('submit', { cancelable: true }));
   const first = sent.at(-1)[1];
   assert.equal(first.filters.codigoDoador, 'DOADOR-ABC.001');
+  assert.equal(first.pageSize, 5);
   events['bi-report2']({
     requestId: first.requestId,
     count: 45,
-    reportadata: Array.from({ length: 20 }, (_, index) => ({
+    reportadata: Array.from({ length: first.pageSize }, (_, index) => ({
       nome: 'Contato ' + index,
       mobile: '5500000000001',
       protocolo: 'APLICADO',
@@ -58,19 +61,17 @@ test('histórico busca páginas no servidor com o filtro aplicado e ignora respo
     })),
   });
   const table = win.jQuery('#dataTable').DataTable();
-  assert.equal(table.page.info().pages, 3);
+  assert.equal(table.page.info().pages, 9);
   doc.getElementById('protocolSearch').value = 'EDITADO';
   table.page(1).draw('page');
   const second = sent.at(-1)[1];
-  assert.equal(second.limit, 20);
+  assert.equal(second.limit, 5);
+  assert.equal(second.pageSize, 5);
   assert.equal(second.filters.protocolo, 'APLICADO');
   events['bi-report2']({ requestId: first.requestId, count: 1, reportadata: [] });
   assert.match(doc.getElementById('op-history-status').textContent, /Buscando/);
   events['bi-report2']({ requestId: second.requestId, count: 45, reportadata: [] });
-  assert.equal(
-    doc.getElementById('op-history-status').textContent,
-    '45 atendimento(s) encontrado(s).',
-  );
+  assert.equal(doc.getElementById('op-history-status').textContent, '45 atendimentos encontrados.');
   dom.window.close();
 });
 test('consulta usa filtros tipados, escapa dados e limpa resultados anteriores quando resposta está vazia', () => {
@@ -138,7 +139,12 @@ test('consulta usa filtros tipados, escapa dados e limpa resultados anteriores q
     });
     assert.equal(win.document.querySelector('#dataTable tbody img'), null);
     assert.ok(win.document.querySelector('#dataTable tbody').textContent.includes(hostile));
+    const dialog = win.document.getElementById('historicoModal');
+    // JSDOM does not implement the modal dialog methods.
+    dialog.showModal ??= () => dialog.setAttribute('open', '');
     win.document.querySelector('[data-history]').click();
+    assert.equal(dialog.open, true);
+    assert.match(win.document.getElementById('history-dialog-context').textContent, /Protocolo P/);
     assert.equal(sent.at(-1)[0], 'bi-historyone');
     assert.equal(sent.at(-1)[1].sessionid, 'session-1');
     win.document
@@ -148,7 +154,7 @@ test('consulta usa filtros tipados, escapa dados e limpa resultados anteriores q
     assert.ok(!win.document.querySelector('#dataTable tbody').textContent.includes(hostile));
     assert.equal(
       win.document.getElementById('op-history-status').textContent,
-      '0 atendimento(s) encontrado(s).',
+      'Nenhum atendimento corresponde aos filtros.',
     );
   } finally {
     win.close();

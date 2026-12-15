@@ -170,6 +170,11 @@
     activePane = id;
     if (id === 'test-pane') renderSimulationOptions();
     for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.id !== id;
+    const area = requestedMode === 'edicao' ? 'edit-pane' : id;
+    for (const link of get('journey-other-work').querySelectorAll('a')) {
+      if (link.dataset.paneLink === area) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
     for (const control of get('journey-nav').querySelectorAll('button'))
       control.setAttribute('aria-pressed', String(control.dataset.target === id));
     if (focus) get(id).querySelector('h2').focus();
@@ -446,38 +451,72 @@
     );
     get('restore').disabled = !get('versions').value;
   }
-  function renderTable(target, headings, records, empty) {
+  function renderTable(target, headings, records, empty, stack = false) {
     if (!records.length) {
-      target.replaceChildren(el('p', empty));
+      const message = el('p', empty);
+      message.className = 'journey-empty';
+      target.replaceChildren(message);
       return;
     }
     const table = el('table');
-    const header = table.createTHead().insertRow();
+    const head = table.createTHead();
+    const header = head.insertRow();
+    if (stack) {
+      table.setAttribute('role', 'table');
+      table.setAttribute('aria-labelledby', 'queue-title');
+      head.setAttribute('role', 'rowgroup');
+      header.setAttribute('role', 'row');
+    }
     for (const title of headings) {
       const cell = el('th', title);
       cell.scope = 'col';
+      if (stack) cell.setAttribute('role', 'columnheader');
       header.append(cell);
     }
     const body = table.createTBody();
+    if (stack) body.setAttribute('role', 'rowgroup');
     for (const record of records) {
       const line = body.insertRow();
-      for (const value of record) line.insertCell().append(value ?? '');
+      if (stack) line.setAttribute('role', 'row');
+      record.forEach((value, index) => {
+        const cell = line.insertCell();
+        if (stack) {
+          const label = el('span', headings[index]);
+          label.className = 'queue-cell-label';
+          label.setAttribute('aria-hidden', 'true');
+          cell.setAttribute('role', 'cell');
+          cell.append(label);
+        }
+        cell.append(value ?? '');
+      });
     }
-    target.replaceChildren(row('table-scroll', table));
+    if (stack) {
+      target.replaceChildren(table);
+    } else {
+      const scroll = row('table-scroll', table);
+      scroll.tabIndex = 0;
+      scroll.setAttribute('role', 'region');
+      scroll.setAttribute('aria-labelledby', 'journey-metrics-title');
+      target.replaceChildren(scroll);
+    }
   }
   async function refresh() {
     const assigned = await api('/assigned');
     get('assignment').hidden = manager && activePane !== 'assignment';
     const assignment = get('assigned');
-    if (!assigned.length)
-      assignment.replaceChildren(el('p', 'Nenhum atendimento encaminhado está atribuído a você.'));
-    else {
+    if (!assigned.length) {
+      const message = el('p', 'Nenhum atendimento encaminhado está atribuído a você.');
+      message.className = 'journey-empty';
+      assignment.replaceChildren(message);
+    } else {
       const list = el('ul');
       list.className = 'journey-assignments';
       for (const item of assigned) {
         const card = el('li');
         const protocol = el('h3', item.protocol);
         const link = el('a', 'Abrir conversa');
+        link.className = 'journey-resume';
+        link.setAttribute('aria-label', 'Abrir conversa ' + item.protocol);
         link.href = '/atendente/chat.html#' + new URLSearchParams({ focusSession: item.id });
         const review = el('details');
         review.append(
@@ -519,30 +558,38 @@
       queue.map((item) => {
         const sector = select(el('select'), sectorChoices(), item.sector);
         sector.setAttribute('aria-label', 'Fila do protocolo ' + item.protocol);
+        const correct = button(
+          item.state === 'automation' ? 'Encaminhar para equipe' : 'Corrigir fila',
+          run(async () => {
+            await api('/queue/correct', {
+              id: item.id,
+              sector: sector.value || null,
+              expectedSector: item.sector,
+              expectedState: item.state,
+            });
+            await refresh();
+            notice('Fila atualizada.');
+            const next = [...get('queue').querySelectorAll('button')].find(
+              (control) => control.dataset.queueId === String(item.id),
+            );
+            (next || get('queue-title')).focus();
+          }),
+        );
+        correct.dataset.queueId = item.id;
+        correct.setAttribute('aria-label', correct.textContent + ' · ' + item.protocol);
         return [
           item.protocol,
           intents[item.intent] || 'Triagem',
           details(item.reason),
           row(
-            'actions',
-            sector,
-            button(
-              item.state === 'automation' ? 'Encaminhar para equipe' : 'Corrigir fila',
-              run(async () => {
-                await api('/queue/correct', {
-                  id: item.id,
-                  sector: sector.value || null,
-                  expectedSector: item.sector,
-                  expectedState: item.state,
-                });
-                await refresh();
-                notice('Fila atualizada.');
-              }),
-            ),
+            'queue-routing',
+            el('span', 'Fila atual: ' + (item.sector || 'Recepção geral')),
+            row('queue-controls', sector, correct),
           ),
         ];
       }),
       'Nenhuma entrada da jornada está na fila.',
+      true,
     );
     renderTable(
       get('metrics'),
@@ -756,6 +803,11 @@
     const origin = window.LMSidebar.journeyReturn(supervisor);
     get('journey-back').href = origin.href;
     get('journey-back').textContent = '← Voltar: ' + origin.label;
+    for (const link of get('journey-other-work').querySelectorAll('a')) {
+      const target = new URL(link.href);
+      target.searchParams.set('voltar', origin.href);
+      link.href = target.pathname + target.search;
+    }
     if (manager) {
       model = await api('');
       model.savedSectors = structuredClone(model.sectors);
@@ -785,19 +837,22 @@
       }
     }
     await refresh();
-    notice('');
   }
-  async function load() {
+  async function load(retrying = false) {
     const retry = get('journey-retry');
     retry.hidden = true;
     notice('Carregando jornada…');
+    if (retrying) get('notice').focus();
     try {
       await initialize();
+      if (retrying && document.activeElement === get('notice'))
+        get(activePane).querySelector('h2').focus();
+      notice('');
     } catch (error) {
       notice(error.message || 'Não foi possível carregar a jornada.', true);
       retry.hidden = false;
     }
   }
-  get('journey-retry').addEventListener('click', load);
+  get('journey-retry').addEventListener('click', () => load(true));
   load();
 })();

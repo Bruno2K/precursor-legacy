@@ -28,105 +28,147 @@
     <div class="op-shell">
       <aside id="sidebar" data-lm-sidebar></aside>
       <header class="op-topbar lm-topbar"></header>
-      <main class="mainContent op-history lm-agenda" id="main-content">
+      <main class="mainContent op-history lm-agenda clinic-day" id="main-content">
         <header class="lm-agenda-page-heading clinic-day-heading">
           <a id="agenda-return" href="/atendente/chat.html" hidden>Voltar ao atendimento</a>
+          <p class="clinic-day-kicker">Operação da clínica</p>
           <h1>Dia da clínica</h1>
+          <p class="clinic-day-intro">
+            Encontre um horário, acompanhe reservas e resolva pendências do dia.
+          </p>
           <p id="agenda-status" role="status" aria-live="polite">Carregando dia da clínica…</p>
           <button type="button" id="agenda-retry" class="op-button" hidden>
             Tentar carregar novamente
           </button>
         </header>
-        <nav id="agenda-task-links" aria-label="Trabalho do dia" hidden>
-          <button class="op-button" type="button" data-agenda-jump="calendar" aria-pressed="true">
-            Capacidade do dia
+        <nav id="agenda-task-links" aria-label="Áreas da agenda" hidden>
+          <button
+            class="op-button"
+            type="button"
+            data-agenda-jump="calendar"
+            aria-pressed="true"
+            aria-controls="agenda-calendar"
+          >
+            Visão do dia
           </button>
-
           <button
             class="op-button"
             type="button"
             data-agenda-jump="managed-day"
             aria-pressed="false"
+            aria-controls="agenda-managed-day"
           >
-            Gerenciar reservas
-          </button>
-          <button class="op-button" type="button" data-agenda-jump="recovery" aria-pressed="false">
-            Recuperar horários
-          </button>
-          <button class="op-button" type="button" data-agenda-jump="pilot" aria-pressed="false">
-            Confirmar presença
+            Reservas
           </button>
           <button
             class="op-button"
             type="button"
-            data-agenda-jump="standalone"
+            data-agenda-jump="pilot"
             aria-pressed="false"
+            aria-controls="agenda-pilot"
           >
-            Reserva avulsa
+            Confirmações
+          </button>
+          <button
+            class="op-button"
+            type="button"
+            data-agenda-jump="recovery"
+            aria-pressed="false"
+            aria-controls="agenda-recovery"
+          >
+            Vagas e retornos
           </button>
           <button
             class="op-button"
             type="button"
             data-agenda-jump="configuration"
             aria-pressed="false"
+            aria-controls="agenda-settings"
             hidden
           >
-            Configurar agenda
+            Configuração
           </button>
         </nav>
-        <button type="button" class="op-button" id="agenda-back-to-day" hidden>
-          Voltar à capacidade do dia
-        </button>
         <section
           id="agenda-calendar"
           class="clinic-day-work"
           aria-labelledby="agenda-calendar-title"
           hidden
         >
+          <div class="clinic-day-toolbar">
+            <div class="lm-agenda-day-heading">
+              <h2 id="agenda-calendar-title" tabindex="-1">Visão do dia</h2>
+              <div class="clinic-day-day-meta">
+                <p id="agenda-professional-name" hidden></p>
+                <p id="agenda-timezone" hidden></p>
+              </div>
+            </div>
+            <div class="lm-agenda-nav" aria-label="Atalhos de data" role="group">
+              <button
+                type="button"
+                id="agenda-previous"
+                aria-label="Dia anterior"
+                class="op-button"
+              >
+                ←
+              </button>
+              <button type="button" id="agenda-today" class="op-button">Hoje</button>
+              <button type="button" id="agenda-next" aria-label="Próximo dia" class="op-button">
+                →
+              </button>
+            </div>
+          </div>
           <p id="agenda-linked-patient" class="lm-agenda-context" hidden></p>
           <form id="agenda-filters" class="lm-agenda-fields">
-            <label for="agenda-professional"
-              >Profissional<select id="agenda-professional" required></select
-            ></label>
+            <label>Profissional<select id="agenda-professional" required></select></label>
             <label
               >Data<input id="agenda-date" type="date" min="2000-01-01" max="2099-12-31" required
             /></label>
             <label>Serviço<select id="agenda-service"></select></label>
             <button type="submit" class="op-button">Consultar horários</button>
           </form>
-          <div class="lm-agenda-nav" aria-label="Atalhos de data" role="group">
-            <button type="button" id="agenda-previous" class="op-button">Dia anterior</button>
-            <button type="button" id="agenda-today" class="op-button">Hoje</button>
-            <button type="button" id="agenda-next" class="op-button">Próximo dia</button>
-          </div>
           <section id="agenda-booking-receipt" aria-labelledby="agenda-receipt-title" hidden>
             <h3 id="agenda-receipt-title" tabindex="-1"></h3>
             <p id="agenda-receipt-summary"></p>
             <p id="agenda-receipt-status" role="status"></p>
             <div id="agenda-receipt-actions"></div>
           </section>
-          <div class="lm-agenda-day-heading">
-            <h2 id="agenda-calendar-title" tabindex="-1">Capacidade do dia</h2>
-            <p id="agenda-timezone" hidden></p>
-          </div>
           <div id="agenda-day"></div>
         </section>
-        <details id="agenda-pilot" class="op-results-panel">
-          <summary>Acompanhamento de confirmações</summary>
+        <section
+          id="agenda-pilot"
+          class="clinic-day-card"
+          aria-labelledby="agenda-pilot-title"
+          hidden
+        >
+          <header class="clinic-day-panel-heading">
+            <h2 id="agenda-pilot-title" tabindex="-1">Acompanhamento de confirmações</h2>
+            <p>Veja quem confirmou e trate as exceções que precisam de uma pessoa.</p>
+          </header>
           <p id="agenda-pilot-status" role="status" aria-live="polite"></p>
           <div id="agenda-pilot-content"></div>
-        </details>
-        <details id="agenda-recovery" class="op-results-panel">
-          <summary>Recuperação de vagas e retornos</summary>
+        </section>
+        <section
+          id="agenda-recovery"
+          class="clinic-day-card"
+          aria-labelledby="agenda-recovery-title"
+          hidden
+        >
+          <header class="clinic-day-panel-heading">
+            <h2 id="agenda-recovery-title" tabindex="-1">Recuperação de vagas e retornos</h2>
+            <p>Use a lista de espera para ocupar vagas e acompanhe os retornos combinados.</p>
+          </header>
           <form class="lm-agenda-fields" role="search">
             <label>Filtrar por paciente<input type="search" maxlength="100" /></label>
             <button type="submit" class="op-button">Buscar ou atualizar</button>
           </form>
           <p role="status" aria-live="polite"></p>
           <div data-recovery-content></div>
-        </details>
-        <section id="agenda-setup" class="op-filter-panel" hidden></section>
-        <section id="agenda-configuration" class="op-filter-panel" hidden></section>
+        </section>
+        <section id="agenda-settings" aria-label="Configuração da agenda" hidden>
+          <section id="agenda-setup" class="clinic-day-card" hidden></section>
+          <section id="agenda-configuration" class="clinic-day-card" hidden></section>
+        </section>
       </main>
     </div>
   </body>

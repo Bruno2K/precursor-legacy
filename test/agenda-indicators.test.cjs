@@ -746,8 +746,9 @@ async function checkBrowser(origin, { manager, owner, localDate }) {
     await page.getByLabel('Presença após o horário').selectOption({ label: 'Realizada' });
     await page.getByRole('button', { name: 'Lançar presença' }).click();
     await page.getByText('Presença registrada.', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Configuração', exact: true }).click();
     const configuration = page.locator('#agenda-configuration');
-    await configuration.getByText('Serviços e tipos de consulta').click();
+    await configuration.getByRole('button', { name: 'Serviços', exact: true }).click();
     const service = configuration.getByLabel('Escolher serviço para configurar');
     await service.selectOption({ label: 'Retorno Azul' });
     await configuration

@@ -1,0 +1,293 @@
+[data-supervisor-page='atendein'] .decisions-heading {
+  margin-block: 0.5rem 1rem;
+}
+
+[data-supervisor-page='atendein'] .decisions-page > .decision-links {
+  margin-block: 0 1rem;
+  gap: 0.25rem 0.5rem;
+}
+
+#sup-carteira-panel,
+#portfolio-record {
+  min-width: 0;
+  padding: clamp(0.875rem, 2vw, 1.5rem);
+  overflow-wrap: anywhere;
+}
+
+#sup-carteira-panel [hidden],
+#portfolio-record[hidden] {
+  display: none !important;
+}
+
+.portfolio-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-block-end: 1rem;
+}
+
+.portfolio-heading h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+[data-supervisor-page='atendein'] #sup-carteira-context {
+  padding: 0;
+  margin: 0.35rem 0 0 !important;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#sup-carteira-context:empty,
+#portfolio-record-status:empty {
+  display: none;
+}
+
+#sup-carteira-reset {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--product-key, var(--retorna-link));
+  font-weight: 600;
+}
+
+.lm-supervisor[data-supervisor-page='atendein'] #sup-carteira-panel .sup-list-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+  gap: 0.75rem;
+  padding: 0;
+  margin-block-end: 1rem;
+}
+
+#sup-carteira-panel .sup-list-toolbar > .sup-field {
+  min-width: 0;
+  width: auto;
+}
+
+#sup-carteira-panel .sup-list-toolbar :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+#sup-owner-filter {
+  text-overflow: ellipsis;
+}
+
+#sup-live-count,
+.portfolio-status {
+  color: var(--product-muted, var(--lm-muted));
+  margin: 0 0 0.75rem;
+  padding: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.portfolio-status {
+  border-block-start: 1px solid var(--product-line, var(--lm-line));
+  padding-block-start: 0.75rem;
+}
+
+#sup-live-results {
+  overflow: visible;
+}
+
+#sup-live-results .dt-container {
+  padding: 0;
+}
+
+#sup-live-results .sup-live-table {
+  table-layout: fixed;
+}
+
+#sup-live-results .sup-live-table th:first-child {
+  width: 34% !important;
+}
+
+#sup-live-results .sup-live-table th:nth-child(2),
+#sup-live-results .sup-live-table th:nth-child(3) {
+  width: 21% !important;
+}
+
+#sup-live-results .sup-live-table th:last-child {
+  width: 24% !important;
+}
+
+.lm-supervisor #sup-live-results .sup-live-table td {
+  overflow-wrap: anywhere;
+}
+
+.lm-supervisor #sup-live-results .sup-live-table button[data-open-record] {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#sup-live-results .dt-container .dt-layout-row:not(.dt-layout-table) {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 0 0;
+}
+
+#sup-live-results:not([data-multipage]) .dt-container .dt-layout-row:not(.dt-layout-table) {
+  display: none;
+}
+
+#sup-live-results .dt-paging nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+#sup-live-results .dt-paging .dt-paging-button {
+  min-width: 44px;
+  min-height: 44px !important;
+  margin: 0;
+}
+
+#portfolio-record {
+  scroll-margin-top: calc(var(--lm-header-height, 68px) + 0.75rem);
+  border: 1px solid var(--product-line, var(--lm-line));
+  border-radius: 16px;
+  background: var(--product-surface, var(--lm-surface));
+}
+
+#portfolio-record h2 {
+  margin-block: 0.75rem 1rem;
+  line-height: 1.25;
+}
+
+#portfolio-record button {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+
+#portfolio-record .decision-links {
+  margin-block-end: 0;
+}
+
+.portfolio-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0;
+}
+
+.portfolio-details dt {
+  color: var(--product-muted, var(--lm-muted));
+}
+
+.portfolio-details dd {
+  margin: 0.25rem 0 0;
+}
+
+#portfolio-record-status:not(:empty) {
+  margin-block: 1rem 0;
+}
+
+body[data-supervisor-page='atendein'] #modalHistorico {
+  height: 100dvh !important;
+  overflow: auto;
+}
+
+#modalHistorico .modal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+#modalHistorico .modal-title {
+  margin: 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+#modalHistorico .portfolio-history-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#modalHistorico :is(#printToPdf, #fecharhis) {
+  position: static;
+  margin: 0;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+#modalHistorico .modal-body {
+  padding: 0.5rem;
+}
+
+.lm-supervisor #modalHistorico #chathistory.sup-history {
+  height: min(65dvh, 560px) !important;
+  padding: 0.75rem;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+  background: var(--lm-canvas, var(--product-paper));
+}
+
+#modalHistorico #chathistory > * {
+  flex-shrink: 0;
+}
+
+.portfolio-confirmation :is(.swal2-title, .swal2-html-container, .swal2-validation-message) {
+  overflow-wrap: anywhere;
+}
+
+.portfolio-confirmation .swal2-select {
+  width: calc(100% - 2rem);
+  margin-inline: 1rem;
+  text-overflow: ellipsis;
+}
+
+.portfolio-confirmation .swal2-actions {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 850px) {
+  #sup-live-results .sup-live-table tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.75rem 0;
+    gap: 0.5rem;
+  }
+
+  .lm-supervisor #sup-live-results .sup-live-table tbody td {
+    border: 0 !important;
+    padding: 0.25rem 0.4rem !important;
+  }
+
+  #sup-live-results .sup-live-table tbody td:first-child,
+  #sup-live-results .sup-live-table tbody td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  #sup-live-results .sup-live-table td:last-child::before {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .lm-supervisor[data-supervisor-page='atendein'] #sup-carteira-panel .sup-list-toolbar,
+  .portfolio-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #portfolio-record .decision-links > button {
+    flex: 1 0 100%;
+  }
+}
+
+@media (max-width: 359px) {
+  #sup-live-results .sup-live-table tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -4,10 +4,23 @@
     socket = window.LMTransport.getSocket();
   if (!get('sup-audit-start')) return;
   let busy = false,
-    timer;
+    timer,
+    opener;
   const status = get('sup-audit-scope');
   function controls() {
     for (const id of ['btnLogins', 'btnBloqueio']) get(id).disabled = busy || !socket.connected;
+  }
+  function finish() {
+    clearTimeout(timer);
+    busy = false;
+    controls();
+    if (
+      document.activeElement === document.body &&
+      opener?.getClientRects().length &&
+      !opener.disabled
+    )
+      opener.focus();
+    opener = undefined;
   }
   function period() {
     const start = get('sup-audit-start').value,
@@ -45,6 +58,7 @@
       try {
         const p = period();
         busy = true;
+        opener = get(id);
         controls();
         status.textContent =
           'Preparando auditoria de ' +
@@ -54,8 +68,7 @@
           ' · todos os usuários.';
         socket.emit(event, event === 'bi-blocktoxls' ? { dt: [p.start, p.end] } : { filters: p });
         timer = setTimeout(() => {
-          busy = false;
-          controls();
+          finish();
           status.textContent = 'A exportação demorou mais que o esperado. Tente novamente.';
         }, 30000);
       } catch (e) {
@@ -63,9 +76,7 @@
       }
     });
     socket.on(event, (p) => {
-      clearTimeout(timer);
-      busy = false;
-      controls();
+      finish();
       if (!p.url) {
         status.textContent = 'Não há dados para exportar neste período.';
         return;
@@ -99,15 +110,11 @@
     });
   socket.on('operation_error', (e) => {
     if (!['bi-loginstoxlsx', 'bi-blocktoxls'].includes(e.event)) return;
-    clearTimeout(timer);
-    busy = false;
-    controls();
+    finish();
     status.textContent = e.message || 'Não foi possível gerar a auditoria.';
   });
   socket.on('disconnect', () => {
-    clearTimeout(timer);
-    busy = false;
-    controls();
+    finish();
     status.textContent = 'Sem conexão. Aguarde para exportar.';
   });
   socket.on('connect', controls);

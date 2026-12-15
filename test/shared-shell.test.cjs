@@ -47,7 +47,7 @@ test('os dois perfis usam o mesmo componente e controles, com menus próprios', 
       '/atendente/indicadores.html',
     ],
   );
-  assert.equal(supervisor.window.document.querySelectorAll('.lm-sidebar-links a').length, 15);
+  assert.equal(supervisor.window.document.querySelectorAll('.lm-sidebar-links a').length, 16);
   assert.ok(supervisor.window.document.querySelector('a[href="/supervisor/canal.html"]'));
   assert.equal(operator.window.document.querySelector('.lm-sidebar a[href*="supervisor"]'), null);
   assert.equal(
@@ -135,7 +135,7 @@ test('gestor mantém navegação completa dentro do atendimento após validaçã
   w.eval(read('ui/shared/sidebar.js'));
   w.LMSidebar.mount(w.document.getElementById('sidebar'), 'operator');
   await new Promise((r) => setTimeout(r, 0));
-  assert.equal(w.document.querySelectorAll('.lm-sidebar-links a').length, 15);
+  assert.equal(w.document.querySelectorAll('.lm-sidebar-links a').length, 16);
   assert.ok(w.document.querySelector('a[href="/atendente/agenda.html"]'));
   assert.equal(w.document.querySelector('[aria-current="page"]').pathname, '/atendente/chat.html');
   assert.equal(w.document.querySelectorAll('.lm-sidebar-group').length, 4);
@@ -158,4 +158,64 @@ test('explicit login theme overrides an older preference once, then stays per us
     assert.equal(w.localStorage.getItem('lm:entry-appearance'), w.LMTheme.get());
     w.close();
   }
+});
+
+test('destinos têm título acessível, busca sem acento e ações fora dos resultados', () => {
+  const dom = page('supervisor');
+  const doc = dom.window.document;
+  const trigger = doc.querySelector('.lm-sidebar-mobile');
+  trigger.click();
+  const dialog = doc.querySelector('#sidebar');
+  assert.equal(dialog.getAttribute('role'), 'dialog');
+  assert.equal(
+    doc.getElementById(dialog.getAttribute('aria-labelledby')).textContent,
+    'Todos os destinos',
+  );
+  assert.equal(doc.activeElement, dialog.querySelector('.lm-sidebar-close'));
+  const search = doc.querySelector('#product-destination-search');
+  search.value = 'clinica';
+  search.dispatchEvent(new dom.window.Event('input'));
+  const matches = [...dialog.querySelectorAll('.lm-sidebar-links a:not([hidden])')];
+  assert.deepEqual(
+    matches.map((link) => link.textContent),
+    ['Dia da clínica', 'Regras da clínica'],
+  );
+  search.value = 'sem destino cadastrado';
+  search.dispatchEvent(new dom.window.Event('input'));
+  assert.equal(dialog.querySelector('[role=status]').hidden, false);
+  assert.ok(!dialog.querySelector('.lm-sidebar-footer').hidden);
+  dialog.querySelector('.lm-sidebar-close').click();
+  assert.equal(doc.activeElement, trigger);
+  trigger.click();
+  assert.equal(search.value, '');
+  assert.equal(dialog.querySelector('[role=status]').hidden, true);
+  dom.window.close();
+});
+
+test('barra lateral reflete o perfil e mantém a preferência ao trocar de área', () => {
+  const operator = page('operator');
+  const manager = page('supervisor');
+  const document = manager.window.document;
+  const rail = document.querySelector('.lm-product-rail');
+  const toggle = rail.querySelector('button');
+  assert.equal(rail.querySelectorAll('nav a').length, 16);
+  assert.equal(rail.querySelectorAll('[aria-current=page]').length, 1);
+  const config = rail.querySelector('[data-route="/atendente/agenda.html?tarefa=configuracao"]');
+  assert.equal(config.getAttribute('aria-label'), 'Configuração da agenda');
+  assert.equal(
+    operator.window.document.querySelector('.lm-rail-links [href*="configuracao"]'),
+    null,
+  );
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  toggle.click();
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(toggle.getAttribute('aria-label'), 'Expandir barra lateral');
+  const reopened = page('supervisor', 'user-1', { 'lm:sidebar:user-1': 'collapsed' });
+  assert.equal(
+    reopened.window.document.querySelector('.lm-rail-toggle').getAttribute('aria-expanded'),
+    'false',
+  );
+  toggle.click();
+  assert.equal(manager.window.localStorage.getItem('lm:sidebar:user-1'), 'expanded');
+  for (const dom of [operator, manager, reopened]) dom.window.close();
 });

@@ -43,9 +43,9 @@
     <link rel="stylesheet" href="/ui/shared/controls.css" />
     <link rel="stylesheet" href="/ui/supervisor/dashboard-preferences.css" />
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
-    <link rel="stylesheet" href="/ui/supervisor/channel.css" />
     <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
     <link rel="stylesheet" href="/ui/shared/product.css" />
+    <link rel="stylesheet" href="/ui/supervisor/channel.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="canal">
@@ -57,10 +57,10 @@
       <header class="decisions-heading"><h1>Conexão WhatsApp</h1></header>
       <div class="channel-workbench">
         <section class="channel-availability" aria-labelledby="channel-heading">
-          <h2 id="channel-heading">O canal está disponível?</h2>
+          <h2 id="channel-heading">Estado do canal</h2>
           <div class="lm-channel-status" role="status">
             <span class="lm-channel-dot" id="channel-dot" aria-hidden="true"></span
-            ><strong id="channel-status">Carregando…</strong>
+            ><strong id="channel-status" tabindex="-1">Carregando…</strong>
           </div>
           <dl class="channel-facts">
             <dt>Provedor</dt>
@@ -68,9 +68,11 @@
             <dt>Número conectado</dt>
             <dd id="channel-number">—</dd>
           </dl>
-          <div class="lm-channel-qr">
+          <p id="channel-placeholder" class="channel-next-step" role="status">
+            Aguarde a consulta do estado da conexão.
+          </p>
+          <div class="lm-channel-qr" id="channel-qr-panel" hidden>
             <img id="channel-qr" alt="QR code para vincular o WhatsApp" hidden />
-            <p id="channel-placeholder">Consultando conexão…</p>
           </div>
           <div class="lm-channel-actions">
             <button type="button" class="btn btn-primary" id="channel-connect" disabled>
@@ -79,18 +81,20 @@
               Desvincular
             </button>
           </div>
+          <p id="channel-action-feedback" class="lm-channel-message" role="status"></p>
           <p id="channel-notice" class="lm-channel-message" role="status"></p>
         </section>
         <details class="decision-record channel-diagnostics" aria-labelledby="channel-details">
           <summary id="channel-details">Consultar configuração e orientações</summary>
-          <p id="channel-setup" role="status">Conferindo configuração…</p>
+          <p id="channel-setup" role="status">Consultando a configuração do canal…</p>
           <ul id="channel-checks" aria-label="Configuração do canal"></ul>
-          <h3>Comece por aqui</h3>
+          <h3>Preparação e teste do canal</h3>
           <ol>
             <li>Confira a configuração e mantenha envios desligados durante a preparação.</li>
             <li>
-              Para WhatsApp Web, conecte pelo QR usando o número dedicado. Para Ótima, conclua a
-              ativação com o broker.
+              Para WhatsApp Web, use o número dedicado. No celular, abra WhatsApp → Aparelhos
+              conectados → Conectar um aparelho e escaneie o QR code. Para Ótima, conclua a ativação
+              com o broker.
             </li>
             <li>
               Envie uma mensagem de um contato autorizado, abra o atendimento e confira o
@@ -101,10 +105,6 @@
             </li>
           </ol>
 
-          <p>
-            No celular, abra WhatsApp → Aparelhos conectados → Conectar um aparelho e escaneie o QR
-            code.
-          </p>
           <p>
             Baileys é uma integração não oficial. Use um número dedicado aos testes; a sessão pode
             ser desconectada ou a conta sofrer restrições.

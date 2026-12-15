@@ -8,9 +8,18 @@
     connected: '✓ Conectado',
     managed_by_broker: 'Conexão gerenciada pela Ótima',
   };
+  const denied = 'Somente a gestão pode acessar a conexão.';
+  const expiredQR = 'O QR code expirou. Aguarde a atualização da conexão.';
   const status = document.getElementById('channel-status');
+  const dot = document.getElementById('channel-dot');
+  const provider = document.getElementById('channel-provider');
+  const number = document.getElementById('channel-number');
+  const setup = document.getElementById('channel-setup');
+  const checks = document.getElementById('channel-checks');
+  const qrPanel = document.getElementById('channel-qr-panel');
   const image = document.getElementById('channel-qr');
   const placeholder = document.getElementById('channel-placeholder');
+  const actionFeedback = document.getElementById('channel-action-feedback');
   const notice = document.getElementById('channel-notice');
   const connect = document.getElementById('channel-connect');
   const disconnect = document.getElementById('channel-disconnect');
@@ -20,80 +29,110 @@
     paused = false,
     busy = false;
   async function request(operation) {
+    const fallback = operation
+      ? 'Não foi possível concluir a ação. Tente novamente.'
+      : 'Não foi possível consultar a conexão.';
     const response = await fetch('/api/messaging-channel' + (operation ? '/' + operation : ''), {
       method: operation ? 'POST' : 'GET',
       credentials: 'same-origin',
       cache: 'no-store',
+    }).catch(() => {
+      throw Error(fallback);
     });
     if (response.status === 401) {
       location.href = '/supervisor/';
       throw Error('Sessão encerrada.');
     }
-    if (response.status === 403) throw Error('Somente a gestão pode acessar a conexão.');
-    const result = await response.json();
-    if (!response.ok) throw Error(result.message || 'Não foi possível consultar a conexão.');
+    if (response.status === 403) throw Error(denied);
+    const result = await response.json().catch(() => {
+      throw Error(fallback);
+    });
+    if (!response.ok) throw Error(result.message || fallback);
     return result;
   }
   function clearQR() {
     clearTimeout(expiryTimer);
-    image.hidden = true;
+    qrPanel.hidden = image.hidden = true;
     image.removeAttribute('src');
-    placeholder.hidden = false;
+  }
+  function setText(element, text) {
+    if (element.textContent !== text) element.textContent = text;
+  }
+  function nextStep(data, hasQR) {
+    if (hasQR) {
+      return 'No celular, abra WhatsApp → Aparelhos conectados → Conectar um aparelho e escaneie o QR code abaixo.';
+    }
+    if (data.provider !== 'baileys') {
+      return 'Para ativar o canal ou verificar o vínculo, fale com o responsável pela instalação ou com a Ótima.';
+    }
+    if (data.error === 'LOGGED_OUT') {
+      return 'O dispositivo foi desvinculado. Use Conectar WhatsApp para vinculá-lo novamente.';
+    }
+    if (data.error) return 'A conexão precisa de atenção. Desvincule e tente conectar novamente.';
+    switch (data.state) {
+      case 'connected':
+        return 'O dispositivo está vinculado.';
+      case 'connecting':
+      case 'reconnecting':
+        return 'Aguarde a atualização do estado da conexão.';
+      case 'qr':
+        return data.qrExpiresAt <= Date.now()
+          ? expiredQR
+          : 'Aguarde a disponibilização do QR code.';
+      case 'disconnected':
+        return 'Use Conectar WhatsApp para gerar o QR code de vinculação.';
+      default:
+        return 'Aguarde a próxima atualização do estado da conexão.';
+    }
   }
   function render(data) {
     if (data.readiness) {
-      document.getElementById('channel-setup').textContent = data.readiness.configured
-        ? 'Configuração preenchida. A conexão e o envio ainda precisam ser testados.'
-        : 'Preparação pendente. Peça ao responsável pela instalação para resolver os itens abaixo.';
-      const list = document.getElementById('channel-checks');
-      list.replaceChildren();
-      for (const check of data.readiness.checks.filter((item) => !item.ok)) {
-        const item = document.createElement('li');
-        item.textContent = check.message;
-        list.appendChild(item);
+      setText(
+        setup,
+        data.readiness.configured
+          ? 'Configuração preenchida. Consulte as orientações para testar a conexão e o envio.'
+          : 'Preparação pendente. Peça ao responsável pela instalação para resolver os itens abaixo.',
+      );
+      const pending = data.readiness.checks.filter((item) => !item.ok);
+      if (
+        checks.children.length !== pending.length ||
+        pending.some((item, index) => checks.children[index].textContent !== item.message)
+      ) {
+        const items = pending.map((check) => {
+          const item = document.createElement('li');
+          item.textContent = check.message;
+          return item;
+        });
+        checks.replaceChildren(...items);
       }
     }
-    clearTimeout(expiryTimer);
-    status.textContent = labels[data.state] || 'Indisponível';
-    document.getElementById('channel-dot').dataset.connected = String(data.state === 'connected');
-    document.getElementById('channel-number').textContent = data.number || '—';
-    document.getElementById('channel-provider').textContent =
-      data.provider === 'baileys' ? 'WhatsApp Web · Baileys' : 'Ótima';
+    setText(status, labels[data.state] || 'Indisponível');
+    dot.dataset.connected = String(data.state === 'connected');
+    setText(number, data.number || '—');
+    setText(provider, data.provider === 'baileys' ? 'WhatsApp Web · Baileys' : 'Ótima');
     const qr =
       typeof data.qr === 'string' &&
       data.qr.startsWith('data:image/png;base64,') &&
       data.qrExpiresAt > Date.now();
-    image.hidden = !qr;
+    clearTimeout(expiryTimer);
     if (qr) {
-      image.src = data.qr;
+      if (image.getAttribute('src') !== data.qr) image.src = data.qr;
+      qrPanel.hidden = image.hidden = false;
       expiryTimer = setTimeout(
         () => {
           clearQR();
-          placeholder.textContent = 'QR expirado. Aguarde a atualização da conexão.';
+          setText(placeholder, expiredQR);
         },
         Math.max(0, data.qrExpiresAt - Date.now()),
       );
-    } else image.removeAttribute('src');
-    placeholder.hidden = !!qr;
-    placeholder.textContent =
-      data.state === 'connected'
-        ? 'WhatsApp vinculado'
-        : data.provider !== 'baileys'
-          ? 'Este servidor utiliza o broker Ótima.'
-          : 'Clique em conectar para gerar o QR code.';
+    } else clearQR();
+    setText(placeholder, nextStep(data, qr));
     connect.disabled =
       busy ||
       data.provider !== 'baileys' ||
       ['connected', 'connecting', 'qr', 'reconnecting'].includes(data.state);
     disconnect.disabled = busy || data.provider !== 'baileys';
-    notice.textContent =
-      data.error === 'LOGGED_OUT'
-        ? 'O dispositivo foi desvinculado. Conecte novamente.'
-        : data.error
-          ? 'A conexão precisa de atenção. Desvincule e tente novamente.'
-          : data.sendsEnabled === false
-            ? 'Envios desativados no servidor.'
-            : '';
+    setText(notice, data.sendsEnabled === false ? 'Envios desativados no servidor.' : '');
   }
   async function refresh() {
     clearTimeout(timer);
@@ -109,7 +148,19 @@
       render(data);
     } catch (error) {
       if (current !== version || paused) return;
-      notice.textContent = error.message;
+      setText(status, 'Consulta indisponível');
+      dot.dataset.connected = 'false';
+      setText(provider, '—');
+      setText(number, '—');
+      setText(
+        placeholder,
+        error.message === denied
+          ? 'Volte a Regras da clínica.'
+          : 'Aguarde uma nova consulta do estado da conexão.',
+      );
+      setText(setup, 'Não foi possível consultar a configuração.');
+      checks.replaceChildren();
+      setText(notice, error.message);
       clearQR();
       connect.disabled = disconnect.disabled = true;
     }
@@ -125,18 +176,28 @@
         !window.confirm('Desvincular este WhatsApp? Será necessário escanear um novo QR code.')
       )
         return;
-      ++version;
+      const restoreFocus = document.activeElement === button;
+      const current = ++version;
       clearTimeout(timer);
       clearQR();
       busy = true;
+      setText(
+        placeholder,
+        operation === 'connect' ? 'Solicitando conexão…' : 'Solicitando desvinculação…',
+      );
+      setText(actionFeedback, '');
       connect.disabled = disconnect.disabled = true;
       try {
-        render(await request(operation));
+        const data = await request(operation);
+        if (current === version && !paused) render(data);
       } catch (error) {
-        notice.textContent = error.message;
+        if (!paused) setText(actionFeedback, error.message);
       } finally {
         busy = false;
-        refresh();
+        await refresh();
+        if (!paused && restoreFocus && document.activeElement === document.body) {
+          (button.disabled ? status : button).focus();
+        }
       }
     });
   window.addEventListener('pagehide', () => {

@@ -11,39 +11,26 @@
   ];
   const date = (value) => (value ? new Date(value).toLocaleDateString('pt-BR') : '—');
   let table, selected;
-  const selectedModel = document.createElement('p');
-  selectedModel.id = 'sup-import-selected-model';
-  selectedModel.setAttribute('role', 'status');
-  get('template_dropdown').after(selectedModel);
-  function describeModel() {
-    const select = get('template_dropdown');
-    selectedModel.textContent = select.value
-      ? select.selectedOptions[0].textContent
-      : 'Nenhum modelo selecionado.';
-    select.title = selectedModel.textContent;
-  }
-  get('template_dropdown').addEventListener('change', describeModel);
-  describeModel();
+  const listing = get('sup-mailing-empty');
+  socket.lmInlineErrors ||= new Set();
+  socket.lmInlineErrors.add('bi-getmailing');
   socket.on('connect', () => {
     socket.emit('add user', {});
-    socket.emit('list_template_with_code', {});
     socket.emit('bi-getmailing', {});
   });
-  socket.on('list_template_with_code', (rows) => {
-    const select = get('template_dropdown'),
-      previous = select.value;
-    select.replaceChildren(new Option('Selecione um modelo de mensagem', ''));
-    for (const row of rows || []) select.add(new Option(row.nome_template, row.codigo_template));
-    select.value = [...select.options].some((o) => o.value === previous) ? previous : '';
-    describeModel();
+  socket.on('operation_error', ({ event } = {}) => {
+    if (event !== 'bi-getmailing') return;
+    listing.hidden = false;
+    listing.textContent = table
+      ? 'Não foi possível atualizar a lista. Os registros exibidos são da última consulta.'
+      : 'Não foi possível carregar os contatos importados.';
   });
   socket.on('bi-getmailing', (payload) => {
     if (payload == null) return;
     const rows = typeof payload === 'string' ? JSON.parse(payload) : payload;
     if (!Array.isArray(rows)) return;
-    get('sup-mailing-empty').hidden = true;
-    get('sup-mailing-empty').textContent =
-      'Nenhum contato importado. Prepare uma importação para começar.';
+    listing.hidden = true;
+    get('mailtable').hidden = false;
     if (table) {
       table.clear().rows.add(rows).draw(false);
       return;

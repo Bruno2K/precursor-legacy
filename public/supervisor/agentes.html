@@ -44,6 +44,7 @@
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
     <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
     <link rel="stylesheet" href="/ui/shared/product.css" />
+    <link rel="stylesheet" href="/ui/supervisor/team.css" />
   </head>
   <body class="lm-supervisor" data-supervisor-page="agentes">
     <!-- Nav -->
@@ -54,7 +55,6 @@
     <main class="px-content decisions-page">
       <a class="decision-return" href="/supervisor/regras.html">Voltar a Regras da clínica</a>
       <header class="decisions-heading"><h1>Equipe e acessos</h1></header>
-      <h2>Qual acesso você precisa consultar?</h2>
       <div class="team-workbench">
         <div class="sup-tabs team-destinations" role="tablist" aria-label="Visões da equipe">
           <button
@@ -93,6 +93,7 @@
         </div>
         <div class="team-work-pane">
           <p id="sup-team-count" class="sup-team-count" role="status">Carregando equipe…</p>
+          <p id="team-action-status" class="team-action-status" role="status"></p>
           <div id="placeatend">
             <div
               class="decision-record"
@@ -100,20 +101,27 @@
               role="tabpanel"
               aria-labelledby="sup-team-tab-0"
             >
-              <div class="decision-links">
+              <div class="team-toolbar">
                 <form class="page-header-form" role="search">
-                  <label for="buscarlista">Buscar pessoas na equipe</label>
-                  <input type="search" id="buscarlista" aria-label="Buscar pessoas na equipe" />
+                  <label for="buscarlista">Buscar na equipe</label>
+                  <input
+                    type="search"
+                    id="buscarlista"
+                    aria-label="Buscar na equipe"
+                    placeholder="Nome, login, perfil ou atendimento"
+                  />
                 </form>
-                <div id="btntreinamento">
-                  <button type="button" id="nvtreinamento" class="btn sup-secondary">
-                    Ausência e horários
-                  </button>
-                </div>
-                <div id="atendenv" data-manager-only>
-                  <button type="button" id="nvatend" class="btn btn-primary">
-                    Adicionar pessoa
-                  </button>
+                <div class="team-toolbar-actions">
+                  <div id="btntreinamento">
+                    <button type="button" id="nvtreinamento" class="btn sup-secondary">
+                      Ausência e horários
+                    </button>
+                  </div>
+                  <div id="atendenv" data-manager-only>
+                    <button type="button" id="nvatend" class="btn btn-primary">
+                      Adicionar pessoa
+                    </button>
+                  </div>
                 </div>
               </div>
               <div class="table-responsive">
@@ -207,7 +215,7 @@
         </div>
       </div>
     </main>
-    <div class="modal fade decision-editor" id="modal-default" tabindex="-1">
+    <div class="modal fade team-dialog" id="modal-default" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
@@ -215,135 +223,71 @@
             <h4 class="modal-title" id="dialog-title-1">Adicionar pessoa</h4>
           </div>
           <div class="modal-body">
-            <div class="text-xs-center bigtext">
-              <i class="ion-person-add"></i
-              ><span class="sup-dialog-context"> Cadastrar Novo Usuário</span>
-            </div>
             <fieldset class="lm-role-options">
               <legend>Perfil de acesso</legend>
               <label><input type="radio" name="tcnew" value="2" /> Supervisor</label
               ><label><input type="radio" name="tcnew" value="3" checked="" /> Atendente</label>
             </fieldset>
-            <div class="gridmodal">
-              <div><i class="ion-information-circled"></i></div>
-              <div>
-                <input
-                  id="atdnome"
-                  maxlength="100"
-                  type="text"
-                  class="page-signup-form-control form-control"
-                  placeholder="Nome do Usuário"
-                />
+            <div class="team-dialog-fields">
+              <div class="sup-field">
+                <label for="atdnome">Nome</label>
+                <input id="atdnome" class="form-control" type="text" maxlength="100" />
               </div>
-              <div><i class="ion-person"></i></div>
-              <div>
-                <input
-                  id="atduser"
-                  maxlength="30"
-                  type="text"
-                  class="page-signup-form-control form-control"
-                  placeholder="Login"
-                />
+              <div class="sup-field">
+                <label for="atduser">Login</label>
+                <input id="atduser" class="form-control" type="text" maxlength="30" />
               </div>
-              <div id="changepass1" style="padding-left: 0px; width: 200px; display: none">
-                <label class="font-size-13 font-weight-bold">Alterar Senha do Usuário ?</label>
+              <div class="sup-field">
+                <label for="atdsenha">Senha</label>
+                <input id="atdsenha" class="form-control" type="password" />
               </div>
-              <div id="changepass2" style="padding-top: 15px; padding-left: 170px; display: none">
-                <label for="switcher-basic" class="switcher switcher-success">
-                  <input type="checkbox" id="switcher-basic" unchecked="" />
-                  <div class="switcher-indicator">
-                    <div class="switcher-no">NÃO</div>
-                    <div class="switcher-yes">SIM</div>
-                  </div>
-                </label>
-              </div>
-              <div><i class="ion-android-lock"></i></div>
-              <div>
-                <input
-                  id="atdsenha"
-                  type="password"
-                  class="page-signup-form-control form-control"
-                  placeholder="Senha"
-                />
-              </div>
-              <div><i class="ion-android-lock"></i></div>
-              <div>
-                <input
-                  id="atdsenhac"
-                  type="password"
-                  class="page-signup-form-control form-control"
-                  placeholder="Repita a senha"
-                />
+              <div class="sup-field">
+                <label for="atdsenhac">Confirme a senha</label>
+                <input id="atdsenhac" class="form-control" type="password" />
               </div>
             </div>
           </div>
           <div class="modal-footer">
-            <button
-              id="cancelreg"
-              type="button"
-              class="btn"
-              data-bs-dismiss="modal"
-              style="width: 90px"
-            >
+            <button id="cancelreg" type="button" class="btn" data-bs-dismiss="modal">
               Cancelar
             </button>
-            <button id="registeratend" type="button" class="btn btn-primary" style="width: 90px">
+            <button id="registeratend" type="button" class="btn btn-primary">
               Adicionar pessoa
             </button>
           </div>
         </div>
       </div>
     </div>
-    <div class="modal fade decision-editor" id="modal-default1" tabindex="-1">
+    <div class="modal fade team-dialog" id="modal-default1" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
             <button type="button" class="close" data-bs-dismiss="modal">×</button>
-            <h4 class="modal-title" id="dialog-title-2">Alterar Senha</h4>
+            <h4 class="modal-title" id="dialog-title-2">Alterar senha</h4>
           </div>
           <div class="modal-body">
-            <div class="text-xs-center bigtext">
-              <span id="snome"></span>
-            </div>
-            <div class="gridmodal">
-              <div><i class="ion-android-lock"></i></div>
-              <div>
-                <input
-                  id="edtsenha"
-                  type="password"
-                  class="page-signup-form-control form-control"
-                  placeholder="Nova Senha"
-                />
+            <p class="team-dialog-identity" id="snome"></p>
+            <div class="team-dialog-fields">
+              <div class="sup-field">
+                <label for="edtsenha">Nova senha</label>
+                <input id="edtsenha" class="form-control" type="password" />
               </div>
-              <div><i class="ion-android-lock"></i></div>
-              <div>
-                <input
-                  id="edtsenhac"
-                  type="password"
-                  class="page-signup-form-control form-control"
-                  placeholder="Repita a senha"
-                />
+              <div class="sup-field">
+                <label for="edtsenhac">Confirme a nova senha</label>
+                <input id="edtsenhac" class="form-control" type="password" />
               </div>
             </div>
           </div>
           <div class="modal-footer">
-            <button
-              id="cancelpass"
-              type="button"
-              class="btn"
-              data-bs-dismiss="modal"
-              style="width: 90px"
-            >
+            <button id="cancelpass" type="button" class="btn" data-bs-dismiss="modal">
               Cancelar
             </button>
-            <button id="registerpass" type="button" class="btn btn-primary" style="width: 90px">
-              Alterar senha
-            </button>
+            <button id="registerpass" type="button" class="btn btn-primary">Alterar senha</button>
           </div>
         </div>
       </div>
     </div>
-    <div class="modal fade decision-editor" id="modal-default2" tabindex="-1">
+    <div class="modal fade team-dialog" id="modal-default2" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
@@ -351,9 +295,6 @@
             <h4 class="modal-title" id="dialog-title-3">Editar pessoa</h4>
           </div>
           <div class="modal-body">
-            <div class="text-xs-center bigtext">
-              <span><i class="ion-edit"></i> Editar Usuário</span>
-            </div>
             <fieldset class="lm-role-options">
               <legend>Perfil de acesso</legend>
               <label id="team-manager-option" hidden=""
@@ -362,111 +303,70 @@
               <label><input type="radio" name="tcedt" value="2" /> Supervisor</label
               ><label><input type="radio" name="tcedt" value="3" /> Atendente</label>
             </fieldset>
-            <div class="gridmodal">
-              <div>
-                <i class="ion-information-circled"></i>
-              </div>
-              <div>
-                <input
-                  id="edtnome"
-                  type="text"
-                  class="page-signup-form-control form-control"
-                  placeholder="Nome"
-                />
-              </div>
-              <div>
-                <i class="ion-person"></i>
-              </div>
-              <div>
-                <input
-                  id="edtuser"
-                  type="text"
-                  class="page-signup-form-control form-control"
-                  placeholder="Login"
-                />
-              </div>
-              <div>
-                <i class="ion-person"></i>
+            <div class="team-dialog-fields">
+              <div class="sup-field">
+                <label for="edtnome">Nome</label>
+                <input id="edtnome" class="form-control" type="text" />
               </div>
               <div class="sup-field">
-                <label class="lm-field-label" for="userLock_status">Atendimento</label>
-                <select id="userLock_status" class="page-signup-form-control form-control" name="">
+                <label for="edtuser">Login</label>
+                <input id="edtuser" class="form-control" type="text" />
+              </div>
+              <div class="sup-field">
+                <label for="userLock_status">Estado do atendimento</label>
+                <select id="userLock_status" class="form-control">
                   <option value="0">Bloqueado</option>
                   <option value="1">Liberado</option>
                 </select>
               </div>
             </div>
-            <br />
           </div>
           <div class="modal-footer">
-            <button
-              id="canceledt"
-              type="button"
-              class="btn"
-              data-bs-dismiss="modal"
-              style="width: 90px"
-            >
+            <button id="canceledt" type="button" class="btn" data-bs-dismiss="modal">
               Cancelar
             </button>
-            <button id="cedtatend" type="button" class="btn btn-primary" style="width: 90px">
-              Salvar alterações
-            </button>
+            <button id="cedtatend" type="button" class="btn btn-primary">Salvar alterações</button>
           </div>
         </div>
       </div>
     </div>
-    <div class="modal fade" id="modal-unblock" tabindex="-1">
+    <div class="modal fade team-dialog" id="modal-unblock" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
             <button type="button" class="close" data-bs-dismiss="modal">×</button>
-            <h4 class="modal-title" id="dialog-title-4">Desbloqueio</h4>
+            <button type="button" class="close" data-bs-dismiss="modal">×</button>
+            <h4 class="modal-title" id="dialog-title-4">Desbloquear atendente</h4>
           </div>
           <div class="modal-body">
-            <div class="text-xs-center bigtext">
-              <span><i class="ion-ios-unlocked"></i> Desbloquear atendente</span>
-            </div>
-            <div class="gridmodal">
-              <span id="unb-id" style="display: none"></span>
-              <div><i class="ion-person"></i></div>
-              <div>
-                <input
-                  id="unb-name"
-                  type="text"
-                  class="page-signup-form-control form-control"
-                  placeholder="Usuario"
-                  readonly=""
-                />
+            <div class="team-dialog-fields">
+              <span id="unb-id" hidden></span>
+              <div class="sup-field">
+                <label for="unb-name">Pessoa</label>
+                <input id="unb-name" class="form-control" type="text" readonly />
               </div>
-              <div><i class="ion-information-circled"></i></div>
-              <div>
-                <textarea
-                  id="unb-motivo"
-                  class="page-signup-form-control form-control"
-                  placeholder="Motivo"
-                  style="resize: none; min-height: 15vh"
-                ></textarea>
+              <div class="sup-field">
+                <label for="unb-motivo">Motivo do desbloqueio</label>
+                <textarea id="unb-motivo" class="form-control" rows="4"></textarea>
               </div>
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn" data-bs-dismiss="modal" style="width: 90px">
-              Cancelar
-            </button>
-            <button id="btnunblock" type="button" class="btn btn-primary" style="width: 110px">
+            <button type="button" class="btn" data-bs-dismiss="modal">Cancelar</button>
+            <button id="btnunblock" type="button" class="btn btn-primary">
               Desbloquear atendente
             </button>
           </div>
         </div>
       </div>
     </div>
-    <div id="modal-default3" class="modal fade modal-alert modal-danger">
+    <div id="modal-default3" class="modal fade team-dialog" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
-            <i class="fa ion-alert-circled"></i>
+            <button type="button" class="close" data-bs-dismiss="modal">×</button>
+            <h4 class="modal-title">Excluir usuário</h4>
           </div>
-          <div class="modal-title">Excluir usuário</div>
           <div class="modal-body">
             <p id="sup-delete-agent-context"></p>
             <p>
@@ -480,7 +380,7 @@
         </div>
       </div>
     </div>
-    <div class="modal fade" id="modalDflt2" tabindex="-1">
+    <div class="modal fade team-dialog" id="modalDflt2" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
@@ -592,9 +492,7 @@
             </p>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn" data-bs-dismiss="modal" style="width: 90px">
-              Cancelar
-            </button>
+            <button type="button" class="btn" data-bs-dismiss="modal">Cancelar</button>
             <button id="btnsaveedt" type="button" class="btn btn-primary">
               Aplicar à operação
             </button>

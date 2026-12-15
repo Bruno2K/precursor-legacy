@@ -52,6 +52,7 @@
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
     <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
     <link rel="stylesheet" href="/ui/shared/product.css" />
+    <link rel="stylesheet" href="/ui/supervisor/statuses.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="cadsta">
@@ -63,7 +64,9 @@
     <script src="/ui/shared/header-mount.js"></script>
 
     <main class="px-content decisions-page">
-      <a class="decision-return" href="/supervisor/regras.html">Voltar a Regras da clínica</a>
+      <a class="decision-return" href="/supervisor/regras.html#rule-outcomes"
+        >Voltar a Regras da clínica</a
+      >
       <header class="decisions-heading">
         <h1>Motivos de encerramento</h1>
         <div id="btnnovo">
@@ -76,7 +79,13 @@
           <label for="buscarlista">Buscar motivos de encerramento</label>
           <input type="search" id="buscarlista" aria-label="Buscar motivos de encerramento" />
         </form>
-        <div class="table-responsive">
+        <div class="status-list-feedback" id="status-list-feedback">
+          <p role="status">Carregando motivos…</p>
+          <button id="status-list-retry" type="button" class="btn btn-default" hidden>
+            Tentar novamente
+          </button>
+        </div>
+        <div class="table-responsive" id="status-table" hidden>
           <table class="table lm-record-table" aria-label="Motivos de encerramento">
             <thead>
               <tr>
@@ -91,7 +100,7 @@
       </section>
     </main>
 
-    <div class="modal fade decision-editor" id="modal-default" tabindex="-1">
+    <div class="modal fade decision-editor status-dialog" id="modal-default" tabindex="-1">
       <div class="modal-dialog">
         <form
           class="modal-content"
@@ -111,25 +120,28 @@
               maxlength="100"
               placeholder="Ex.: Contato realizado"
             /><label class="sup-checkbox-line" for="switcher-basic"
-              ><input type="checkbox" id="switcher-basic" checked="" /> Classificar como contato
-              efetivo</label
+              ><input
+                type="checkbox"
+                id="switcher-basic"
+                aria-describedby="status-add-help"
+                checked=""
+              />
+              Classificar como contato efetivo</label
             >
-            <p class="sup-form-help">
+            <p class="sup-form-help" id="status-add-help">
               Mantenha a classificação acordada com a operação. Contato efetivo não confirma
               agendamento ou resolução da solicitação.
             </p>
           </div>
-          <div class="modal-footer" style="margin-top: 5vh">
-            <button type="button" class="btn" data-bs-dismiss="modal" style="width: 90px">
-              Cancelar
-            </button>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cancelar</button>
             <button id="btnsavenew" type="submit" class="btn btn-primary">Adicionar motivo</button>
           </div>
         </form>
       </div>
     </div>
 
-    <div class="modal fade decision-editor" id="modal-default2" tabindex="-1">
+    <div class="modal fade decision-editor status-dialog" id="modal-default2" tabindex="-1">
       <div class="modal-dialog">
         <form
           class="modal-content"
@@ -149,33 +161,40 @@
               maxlength="100"
               placeholder="Ex.: Contato realizado"
             /><label class="sup-checkbox-line" for="switcher-basic2"
-              ><input type="checkbox" id="switcher-basic2" checked="" /> Classificar como contato
-              efetivo</label
+              ><input
+                type="checkbox"
+                id="switcher-basic2"
+                aria-describedby="status-edit-help"
+                checked=""
+              />
+              Classificar como contato efetivo</label
             >
-            <p class="sup-form-help">
+            <p class="sup-form-help" id="status-edit-help">
               Mantenha a classificação acordada com a operação. Contato efetivo não confirma
               agendamento ou resolução da solicitação.
             </p>
           </div>
-          <div class="modal-footer" style="margin-top: 5vh">
-            <button type="button" class="btn" data-bs-dismiss="modal" style="width: 90px">
-              Cancelar
-            </button>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cancelar</button>
             <button id="btnsaveedt" type="submit" class="btn btn-primary">Salvar alterações</button>
           </div>
         </form>
       </div>
     </div>
 
-    <div id="modal-default3" class="modal fade modal-alert modal-danger">
+    <div
+      id="modal-default3"
+      class="modal fade status-dialog"
+      tabindex="-1"
+      aria-describedby="status-delete-context"
+    >
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
-            <i class="fa ion-alert-circled"></i>
+            <h4 class="modal-title">Desativar motivo</h4>
           </div>
-          <div class="modal-title">Desativar motivo</div>
-          <div class="modal-body" id="status-delete-context">
-            Confirma Deletar o Status de Atendimento ?
+          <div class="modal-body">
+            <p id="status-delete-context"></p>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cancelar</button>

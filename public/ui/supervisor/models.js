@@ -4,15 +4,7 @@
     $ = window.jQuery;
   const socket = window.LMTransport.getSocket();
   const rows = new Map();
-  const savedPreview = document.createElement('div');
-  savedPreview.className = 'modal fade';
-  savedPreview.id = 'model-preview';
-  savedPreview.tabIndex = -1;
-  savedPreview.setAttribute('role', 'dialog');
-  savedPreview.setAttribute('aria-labelledby', 'model-preview-title');
-  savedPreview.innerHTML =
-    '<div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h2 class="modal-title" id="model-preview-title">Prévia do modelo</h2><button type="button" class="close" data-bs-dismiss="modal" aria-label="Fechar prévia">×</button></div><div class="modal-body"><p id="model-preview-name"></p><div class="sup-saved-preview"><img alt="Imagem do modelo" hidden><p class="sup-saved-preview-text"></p></div></div><div class="modal-footer"><button type="button" class="btn btn-default" data-bs-dismiss="modal">Fechar</button></div></div></div>';
-  document.body.append(savedPreview);
+  const savedPreview = get('model-preview');
   savedPreview.addEventListener('hidden.bs.modal', () => {
     const image = savedPreview.querySelector('img');
     image.removeAttribute('src');
@@ -41,9 +33,12 @@
   window.addEventListener('pagehide', clearPreview);
 
   let selected,
-    page = 0;
+    page = 0,
+    loaded = false,
+    listState = 'loading';
   get('lboperador').textContent = sessionStorage.getItem('fkname') || 'Supervisor';
-  socket.on('connect', () => socket.emit('list_template'));
+  socket.lmInlineErrors ||= new Set();
+  socket.lmInlineErrors.add('list_template');
   const button = (text, action, item, danger = false) => {
     const node = document.createElement('button');
     node.type = 'button';
@@ -56,6 +51,47 @@
   };
   const library = get('model-library');
   const search = get('model-search');
+  const results = get('model-results-status');
+  const retry = get('model-retry');
+  function showListStatus(count, term) {
+    retry.hidden = listState !== 'error';
+    if (listState === 'error') {
+      results.textContent = loaded
+        ? 'Não foi possível atualizar os modelos. A lista anterior continua disponível.'
+        : 'Não foi possível carregar os modelos.';
+    } else if (listState === 'loading') {
+      results.textContent = loaded ? 'Atualizando modelos…' : 'Carregando mensagens…';
+    } else {
+      results.textContent = count
+        ? count === 1
+          ? '1 modelo'
+          : count + ' modelos'
+        : term
+          ? 'Nenhum modelo corresponde à busca.'
+          : 'Nenhum modelo cadastrado.';
+    }
+  }
+  function listFailed() {
+    listState = 'error';
+    showListStatus();
+  }
+  function requestList() {
+    if (!socket.connected) {
+      listFailed();
+      return;
+    }
+    if (document.activeElement === retry) search.focus();
+    listState = 'loading';
+    showListStatus();
+    socket.emit('list_template');
+  }
+  socket.on('connect', requestList);
+  socket.on('disconnect', listFailed);
+  socket.on('connect_error', listFailed);
+  socket.on('operation_error', ({ event } = {}) => {
+    if (event === 'list_template') listFailed();
+  });
+  retry.addEventListener('click', requestList);
   function draw() {
     const term = search.value.trim().toLocaleLowerCase('pt-BR');
     const filtered = [...rows.values()].filter(
@@ -72,6 +108,7 @@
       const card = document.createElement('li');
       const title = document.createElement('h3');
       title.textContent = item.nome_template;
+      title.tabIndex = -1;
       const code = document.createElement('p');
       code.className = 'message-code';
       code.textContent = item.codigo_template || 'Sem código vinculado';
@@ -88,14 +125,10 @@
         extra,
         button('Excluir', 'delete', item, true),
       );
-      card.append(code, title, excerpt, actions);
+      card.append(title, code, excerpt, actions);
       library.append(card);
     }
-    get('model-results-status').textContent = filtered.length
-      ? filtered.length + ' modelos'
-      : term
-        ? 'Nenhum modelo corresponde à busca.'
-        : 'Nenhum modelo cadastrado.';
+    showListStatus(filtered.length, term);
     get('model-prev').disabled = page === 0;
     get('model-next').disabled = page + 1 === total;
     get('model-pages').hidden = total === 1;
@@ -105,16 +138,20 @@
     page = 0;
     draw();
   });
-  get('model-prev').addEventListener('click', () => {
-    page--;
+  function changePage(offset) {
+    page += offset;
     draw();
-  });
-  get('model-next').addEventListener('click', () => {
-    page++;
-    draw();
-  });
+    library.querySelector('h3')?.focus();
+  }
+  get('model-prev').addEventListener('click', () => changePage(-1));
+  get('model-next').addEventListener('click', () => changePage(1));
   socket.on('list_template', (payload) => {
-    if (!Array.isArray(payload)) return;
+    if (!Array.isArray(payload)) {
+      listFailed();
+      return;
+    }
+    loaded = true;
+    listState = 'ready';
     const active = library.contains(document.activeElement) ? document.activeElement.dataset : null;
     rows.clear();
     payload.forEach((item) => rows.set(String(item.id), item));
@@ -147,6 +184,7 @@
       if (previous) {
         previous.remove();
         target.textContent = 'Mais dados';
+        target.setAttribute('aria-label', 'Mais dados: ' + selected.nome_template);
         target.setAttribute('aria-expanded', 'false');
         return;
       }
@@ -169,6 +207,7 @@
       details.dataset.modelDetail = '';
       card.append(details);
       target.textContent = 'Ocultar dados';
+      target.setAttribute('aria-label', 'Ocultar dados: ' + selected.nome_template);
       target.setAttribute('aria-expanded', 'true');
     } else if (target.dataset.action === 'code') {
       get('nome_template_uni').value = selected.nome_template;
@@ -262,6 +301,7 @@
         controls.forEach(([field, disabled]) => {
           field.disabled = disabled;
         });
+        get('registeratend').focus();
       }
     }
     await window.LMAdmin.run(
@@ -270,7 +310,7 @@
       { nome_template: name, texto_template: text, image_template: image || null },
       'modal-default',
       'registeratend',
-      () => socket.emit('list_template'),
+      requestList,
     );
   });
   get('registeratend-uni').addEventListener('click', () => {
@@ -290,7 +330,7 @@
       { id: selected.id, codigo_template: code },
       'modal-default-unique',
       'registeratend-uni',
-      () => socket.emit('list_template'),
+      requestList,
     );
   });
   get('confirmaenc').addEventListener('click', () =>
@@ -300,7 +340,7 @@
       { id: selected.id },
       'modal-default3',
       'confirmaenc',
-      () => socket.emit('list_template'),
+      requestList,
     ),
   );
 })();

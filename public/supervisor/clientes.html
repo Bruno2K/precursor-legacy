@@ -46,13 +46,20 @@
           <div class="people-results">
             <div class="crm-results-heading">
               <h2>Resultados da busca</h2>
-              <div class="crm-pagination">
-                <button id="crm-previous" type="button" disabled>Anterior</button>
-                <span id="crm-page" role="status">Buscando…</span>
-                <button id="crm-next" type="button" disabled>Próxima</button>
-              </div>
+              <nav class="crm-pagination" aria-label="Paginação de cadastros">
+                <button id="crm-previous" type="button" aria-controls="crm-results" disabled>
+                  Anterior
+                </button>
+                <span id="crm-page" tabindex="-1">
+                  <strong id="crm-range" role="status"></strong>
+                  <span id="crm-limit"></span>
+                </span>
+                <button id="crm-next" type="button" aria-controls="crm-results" disabled>
+                  Próxima
+                </button>
+              </nav>
             </div>
-            <p id="crm-list-status" role="status">Carregando clientes…</p>
+            <p id="crm-list-status" role="status">Buscando cadastros…</p>
             <ul id="crm-results" aria-label="Resultados da busca"></ul>
           </div>
         </section>

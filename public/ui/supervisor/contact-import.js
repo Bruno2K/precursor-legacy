@@ -1,6 +1,9 @@
 (function () {
   'use strict';
   const socket = window.LMTransport.getSocket();
+  socket.lmInlineErrors ||= new Set();
+  socket.lmInlineErrors.add('list_template_with_code');
+  socket.lmInlineErrors.add('bi-addativo');
   const expected = ['telefone', 'nome', 'codigocliente', 'banco'];
   function parseRows(data, filename, template) {
     const header = (data[0] || []).map((value) =>
@@ -49,112 +52,209 @@
     return rows.map((row) => ({ ...row, quantidade: rows.length }));
   }
   window.LMContactImport = { parseRows };
-  const file = document.getElementById('csvFile');
-  const model = document.getElementById('template_dropdown');
-  const status = document.getElementById('sup-import-status');
-  const confirm = document.getElementById('sup-import-confirm');
-  const choose = document.querySelector('#regCSV a');
-  let rows = [],
-    busy = false;
-  function message(text, error = false) {
-    status.textContent = text;
-    status.dataset.error = String(error);
-  }
-  function controls() {
-    confirm.disabled = busy || !rows.length || !socket.connected;
-    choose.setAttribute('aria-disabled', String(busy || !socket.connected));
-    model.disabled = busy;
+  const get = (id) => document.getElementById(id);
+  const file = get('csvFile');
+  const model = get('template_dropdown');
+  const modelName = get('sup-import-selected-model');
+  const filename = get('sup-import-filename');
+  const status = get('sup-import-status');
+  const review = get('sup-import-review-heading');
+  const confirm = get('sup-import-confirm');
+  const resultLink = get('sup-import-result-link');
+  const choose = get('regCSV');
+  const start = status.textContent.trim().replace(/\s+/g, ' ');
+  let selectedFile,
+    feedback,
+    rows = [];
+  let parsing = 0;
+  let busy = false;
+  let catalogAvailable = model.options.length > 1;
+  let finished = false;
+
+  function render() {
+    const offline = !socket.connected;
+    const text = offline
+      ? 'Sem conexão. Aguarde a reconexão para confirmar a importação.'
+      : feedback?.text || start;
+    if (status.textContent !== text) status.textContent = text;
+    status.dataset.error = String(offline || Boolean(feedback?.error));
+
+    const selectedName = model.value ? model.selectedOptions[0].textContent : '';
+    modelName.hidden = !selectedName;
+    modelName.textContent = selectedName;
+    filename.hidden = !selectedFile;
+    filename.textContent = selectedFile ? 'Arquivo: ' + selectedFile.name : '';
+    choose.textContent = selectedFile && !finished ? 'Trocar CSV' : 'Carregar CSV';
+    choose.disabled = busy || !catalogAvailable;
+    model.disabled = busy || !catalogAvailable;
+    confirm.hidden = !rows.length;
+    confirm.disabled = busy || !rows.length || offline;
     confirm.textContent = busy ? 'Importando…' : 'Confirmar importação';
-    status.setAttribute('aria-busy', String(busy));
+    resultLink.hidden = !finished && !feedback?.checkList;
   }
-  choose.addEventListener('click', (event) => {
-    event.preventDefault();
-    if (busy || !socket.connected) return;
+
+  function message(text, error = false, checkList = false) {
+    feedback = { text, error, checkList };
+    render();
+  }
+
+  function showValidation(text, error = false) {
+    message(text, error);
+    if (document.activeElement === choose) review.focus();
+  }
+
+  function validateFile() {
+    const attempt = ++parsing;
+    const selected = selectedFile;
+    const template = model.value;
+    rows = [];
+    finished = false;
+    if (!template) {
+      message('Selecione o modelo de mensagem para validar o CSV.');
+      return;
+    }
+    if (!selected) {
+      message('Escolha o arquivo CSV para validar os contatos.');
+      return;
+    }
+    if (!/\.csv$/i.test(selected.name)) {
+      showValidation('Escolha um arquivo com extensão .csv.', true);
+      return;
+    }
+    if (selected.size > 2 * 1024 * 1024) {
+      showValidation('O arquivo deve ter até 2 MB. Reduza o CSV e escolha-o novamente.', true);
+      return;
+    }
+
+    message('Validando arquivo…');
+    window.Papa.parse(selected, {
+      skipEmptyLines: 'greedy',
+      complete(result) {
+        if (attempt !== parsing) return;
+        try {
+          if (result.errors.length)
+            throw new Error('Não foi possível ler o CSV. Revise aspas e separadores.');
+          rows = parseRows(result.data, selected.name, template);
+          const count =
+            rows.length === 1 ? '1 contato validado' : rows.length + ' contatos validados';
+          showValidation(
+            count +
+              '. Confira o arquivo e o modelo. Contatos já pendentes e telefones repetidos serão ignorados.',
+          );
+        } catch (error) {
+          showValidation(error.message, true);
+        }
+      },
+      error() {
+        if (attempt === parsing)
+          showValidation('Não foi possível ler o arquivo. Escolha-o novamente.', true);
+      },
+    });
+  }
+
+  choose.addEventListener('click', () => {
     if (!model.value) {
       message('Selecione o modelo de mensagem antes de escolher o arquivo.', true);
       model.focus();
       return;
     }
+    file.value = '';
     file.click();
   });
   model.addEventListener('change', () => {
-    rows = [];
-    confirm.hidden = true;
-    file.value = '';
-    message('Modelo alterado. Escolha o arquivo CSV.');
-    controls();
+    if (finished) selectedFile = undefined;
+    validateFile();
   });
   file.addEventListener('change', () => {
-    rows = [];
-    confirm.hidden = true;
-    const selected = file.files[0];
-    if (!selected) return;
-    if (!/\.csv$/i.test(selected.name)) {
-      message('Selecione um arquivo com extensão .csv.', true);
-      return;
-    }
-    if (selected.size > 2 * 1024 * 1024) {
-      message('O arquivo deve ter até 2 MB e 1000 contatos.', true);
-      return;
-    }
-    message('Validando arquivo…');
-    const selectedModel = model.value;
-    window.Papa.parse(selected, {
-      skipEmptyLines: 'greedy',
-      complete(result) {
-        if (model.value !== selectedModel) return;
-        try {
-          if (result.errors.length)
-            throw new Error('Não foi possível ler o CSV. Revise aspas e separadores.');
-          rows = parseRows(result.data, selected.name, selectedModel);
-          message(
-            `${selected.name}: ${rows.length} contatos validados. Modelo: ${model.selectedOptions[0].textContent}. Revise o arquivo antes de confirmar. Contatos já pendentes e telefones repetidos serão ignorados.`,
-          );
-          confirm.hidden = false;
-        } catch (error) {
-          message(error.message, true);
-        }
-        controls();
-      },
-      error() {
-        message('Não foi possível ler o arquivo. Escolha-o novamente.', true);
-      },
-    });
+    if (!file.files[0] || busy) return;
+    selectedFile = file.files[0];
+    validateFile();
   });
   confirm.addEventListener('click', () => {
     if (busy || !rows.length || !socket.connected) return;
     busy = true;
-    controls();
+    review.focus();
     message('Importando contatos. Aguarde a confirmação do servidor…');
     socket.timeout(60000).emit('bi-addativo', rows, (error, result) => {
       busy = false;
       if (error)
         message(
-          'Resultado ainda não confirmado. Atualize a lista antes de repetir. Contatos pendentes não serão duplicados.',
+          'Resultado ainda não confirmado. Confira a lista abaixo antes de repetir. Contatos pendentes não serão duplicados.',
+          true,
           true,
         );
       else if (!result?.ok)
         message(
           result?.message ||
-            'Não foi possível importar. Nenhum sucesso foi confirmado; revise o arquivo e tente novamente.',
+            'Não foi possível importar. Revise o arquivo ou tente novamente com a mesma seleção.',
           true,
         );
       else {
-        message(
-          `Importação confirmada: ${result.inserted} adicionados e ${result.skipped} ignorados por repetição ou por já estarem pendentes.`,
-        );
-        rows = [];
-        file.value = '';
-        confirm.hidden = true;
+        messageResult(result);
       }
+      if (!finished && !model.value) {
+        rows = [];
+        render();
+      }
+      if (!finished && document.activeElement === review && !confirm.disabled) confirm.focus();
       socket.emit('bi-getmailing');
-      controls();
     });
   });
-  socket.on('disconnect', () => {
-    message('Sem conexão. Aguarde a reconexão para importar.', true);
-    controls();
+
+  function messageResult(result) {
+    rows = [];
+    file.value = '';
+    finished = true;
+    const inserted = result.inserted === 1 ? 'contato adicionado' : 'contatos adicionados';
+    const skipped = result.skipped === 1 ? 'ignorado' : 'ignorados';
+    message(
+      `Importação confirmada: ${result.inserted} ${inserted} e ${result.skipped} ${skipped} por repetição ou pendência.`,
+    );
+  }
+
+  socket.on('list_template_with_code', (options) => {
+    const previous = model.value;
+    const wasAvailable = catalogAvailable;
+    catalogAvailable = Boolean(options?.length);
+    const placeholder = new Option(
+      catalogAvailable ? 'Selecione um modelo de mensagem' : 'Nenhum modelo disponível',
+      '',
+    );
+    placeholder.disabled = true;
+    model.options.length = 0;
+    model.add(placeholder);
+    for (const option of options || [])
+      model.add(new Option(option.nome_template, option.codigo_template));
+    model.value = [...model.options].some((option) => option.value === previous) ? previous : '';
+    if (!catalogAvailable && !busy && !finished) {
+      ++parsing;
+      rows = [];
+      message('Nenhum modelo está disponível para validar o arquivo.');
+    } else if (!busy && !finished && ((previous && !model.value) || !wasAvailable)) {
+      if (selectedFile) validateFile();
+      else {
+        feedback = undefined;
+        render();
+      }
+    } else {
+      render();
+    }
   });
-  socket.on('connect', controls);
-  controls();
+  socket.on('operation_error', ({ event } = {}) => {
+    if (event !== 'list_template_with_code') return;
+    if (catalogAvailable) {
+      modelName.textContent =
+        'Não foi possível atualizar os modelos. As opções anteriores estão disponíveis.';
+      modelName.hidden = false;
+    } else {
+      model.options[0].textContent = 'Modelos indisponíveis';
+      message('Não foi possível carregar os modelos de mensagem.', true);
+    }
+  });
+  socket.on('disconnect', render);
+  socket.on('connect', () => {
+    render();
+    socket.emit('list_template_with_code', {});
+  });
+  render();
 })();

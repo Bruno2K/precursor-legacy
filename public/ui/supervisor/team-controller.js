@@ -4,6 +4,31 @@
     socket = window.LMTransport.getSocket();
   let currentAgentName, currentAgentId, selectedAccountId, selectedBlockId, blockedAccountId;
   const operatorName = sessionStorage.getItem('fkname');
+  const actionStatus = document.getElementById('team-action-status');
+
+  document.querySelectorAll('.team-dialog').forEach((dialog) => {
+    let opener;
+    dialog.addEventListener('show.bs.modal', () => {
+      opener = document.activeElement;
+      actionStatus.textContent = '';
+    });
+    dialog.addEventListener('hidden.bs.modal', () => window.LMTeam.restoreFocus(opener));
+  });
+
+  function openDialog(id, opener) {
+    opener?.focus();
+    $(document.getElementById(id)).modal();
+  }
+
+  function announce(id, message) {
+    const dialog = document.getElementById(id);
+    const showMessage = () => {
+      actionStatus.textContent = message;
+    };
+    if (dialog.classList.contains('show') || dialog.getAttribute('aria-modal') === 'true')
+      dialog.addEventListener('hidden.bs.modal', showMessage, { once: true });
+    else showMessage();
+  }
 
   $('#lboperador').text(operatorName);
 
@@ -43,14 +68,14 @@
     return LMLogout();
   }
 
-  $('#atendenv').on('click', function () {
+  $('#nvatend').on('click', function () {
     window.LMForms.clear(document.getElementById('modal-default'));
     $('#atdnome').val('');
     $('#atdsenha').val('');
     $('#atdsenhac').val('');
     $('#atduser').val('');
     $('[name=tcnew]').val(['3']);
-    $('#modal-default').modal();
+    openDialog('modal-default', this);
   });
 
   $('#registeratend').on('click', function () {
@@ -72,8 +97,10 @@
       issues.push(['atdsenhac', 'A confirmação deve ser igual à senha.']);
     if (!window.LMForms.validate(document.getElementById('modal-default'), issues)) return;
     const button = document.getElementById('registeratend');
+    const dialog = document.getElementById('modal-default');
     if (button.disabled) return;
     button.disabled = true;
+    window.LMAdmin.status(dialog, 'Aguardando confirmação do cadastro…');
     socket
       .timeout(30000)
       .emit(
@@ -81,6 +108,7 @@
         { perfil, nome: nomeatend.trim(), usuario: useratend.trim(), senha: csenhaatend },
         function (error, result) {
           button.disabled = false;
+          window.LMAdmin.status(dialog, '');
           if (error || !result?.ok) {
             window.LMForms.validate(document.getElementById('modal-default'), [
               [
@@ -92,6 +120,7 @@
             ]);
             return;
           }
+          announce('modal-default', 'Pessoa adicionada.');
           $('#modal-default').modal('hide');
           socket.emit('bi-listagents', {});
         },
@@ -114,6 +143,7 @@
       'modal-default1',
       'registerpass',
       () => {
+        announce('modal-default1', 'Senha alterada.');
         $('#edtsenha,#edtsenhac').val('');
         socket.emit('upd_agent_tracking', {
           operador: currentAgentName,
@@ -147,6 +177,7 @@
       'modal-default2',
       'cedtatend',
       () => {
+        announce('modal-default2', 'Alterações salvas.');
         socket.emit('upd_agent_tracking', {
           operador: currentAgentName,
           operadorId: currentAgentId,
@@ -157,8 +188,8 @@
     );
   });
 
-  $('#btntreinamento').on('click', function () {
-    $('#modalDflt2').modal();
+  $('#nvtreinamento').on('click', function () {
+    openDialog('modalDflt2', this);
   });
 
   $('#confirmaenc').on('click', function () {
@@ -169,6 +200,7 @@
       'modal-default3',
       'confirmaenc',
       () => {
+        announce('modal-default3', 'Usuário excluído.');
         socket.emit('upd_agent_tracking', {
           operador: currentAgentName,
           operadorId: currentAgentId,
@@ -197,6 +229,7 @@
       'modal-unblock',
       'btnunblock',
       () => {
+        announce('modal-unblock', 'Atendente desbloqueado.');
         $('#unb-motivo').val('');
         socket.emit('bi-listblock', {});
         socket.emit('bi-listagents', {});
@@ -204,7 +237,7 @@
     );
   });
 
-  function openEditDialog(box) {
+  function openEditDialog(box, opener) {
     const perfil = $('#pf' + box).text();
     const nome = $('#nm' + box).text();
     const user = $('#us' + box).text();
@@ -228,10 +261,10 @@
       document.getElementById('userLock_status').value = 1;
     }
 
-    $('#modal-default2').modal();
+    openDialog('modal-default2', opener);
   }
 
-  function openDeleteDialog(box) {
+  function openDeleteDialog(box, opener) {
     const nome = $('#nm' + box).text();
     const user = $('#us' + box).text();
 
@@ -241,27 +274,27 @@
     selectedAccountId = $('#id' + box).text();
 
     $('#sup-delete-agent-context').text('Excluir ' + nome + ' (' + user + ')?');
-    $('#modal-default3').modal();
+    openDialog('modal-default3', opener);
   }
 
-  function openPasswordDialog(box) {
+  function openPasswordDialog(box, opener) {
     currentAgentName = $('#us' + box).text();
     currentAgentId = $('#id' + box).text();
 
     selectedAccountId = $('#id' + box).text();
     const nome = $('#nm' + box).text();
-    $('#snome').text(' Usuário: ' + nome);
+    $('#snome').text(nome + ' · Login: ' + currentAgentName);
     $('#edtsenha').val('');
     $('#edtsenhac').val('');
-    $('#modal-default1').modal();
+    openDialog('modal-default1', opener);
   }
 
-  function openUnlockDialog(box) {
+  function openUnlockDialog(box, opener) {
     selectedBlockId = $('#selectedBlockId' + box).text();
     blockedAccountId = $('#blockedAccountId' + box).text();
     const nome = $('#unm' + box).text();
     $('#unb-name').val(nome);
-    $('#modal-unblock').modal();
+    openDialog('modal-unblock', opener);
   }
   window.LMTeamController = {
     openEditDialog,

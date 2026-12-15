@@ -96,7 +96,6 @@
     <link rel="stylesheet" href="/ui/shared/sidebar.css" />
     <link rel="stylesheet" href="/ui/shared/theme.css" />
     <link rel="stylesheet" href="/ui/shared/records.css" />
-    <link rel="stylesheet" href="/ui/supervisor/reports.css" />
     <link rel="stylesheet" href="/ui/shared/header.css" />
     <link rel="stylesheet" href="/ui/shared/tabs.css" />
     <link rel="stylesheet" href="/ui/shared/tables.css" />
@@ -107,6 +106,7 @@
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
     <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
     <link rel="stylesheet" href="/ui/shared/product.css" />
+    <link rel="stylesheet" href="/ui/supervisor/reports.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="report1">
@@ -120,13 +120,18 @@
     <!-- Content -->
     <main class="px-content decisions-page">
       <header class="decisions-heading">
-        <h1>Análise de atendimentos</h1>
+        <div>
+          <h1>Análise de atendimentos</h1>
+          <p class="lm-subtitle">
+            Investigue os atendimentos e suas mensagens. Consulte o histórico ou exporte os dados.
+          </p>
+        </div>
         <a href="/atendente/indicadores.html">Resultados da agenda →</a>
       </header>
-      <h2 class="decision-question" id="analysis-question">Consultar atendimentos por período</h2>
       <div class="analysis-workbench">
         <div class="analysis-inquiry">
           <div class="sup-filter-toolbar">
+            <h2 id="analysis-question">Consultar atendimentos por período</h2>
             <button
               id="sup-filter-toggle"
               type="button"
@@ -182,11 +187,11 @@
             <div class="sup-filter-grid sup-report-options">
               <div class="sup-field">
                 <label for="iOper">Atendente</label
-                ><input id="iOper" type="text" class="form-control" placeholder="Atendente" />
+                ><input id="iOper" type="text" class="form-control" />
               </div>
               <div class="sup-field">
                 <label for="iDirection">Direção da interação</label
-                ><select id="iDirection" type="text" class="form-control" placeholder="Interação">
+                ><select id="iDirection" class="form-control">
                   <option value="">Todas</option>
                   <option value="in">Receptivo</option>
                   <option value="out">Ativo</option>
@@ -194,12 +199,7 @@
               </div>
               <div class="sup-field">
                 <label for="iStatusQueue">Situação do atendimento</label
-                ><select
-                  id="iStatusQueue"
-                  type="text"
-                  class="form-control"
-                  placeholder="Status Atendimento"
-                >
+                ><select id="iStatusQueue" class="form-control">
                   <option value="">Todas</option>
                   <option value="Fila">Fila</option>
                   <option value="Atendimento">Atendimento</option>
@@ -245,11 +245,13 @@
             </details>
             <div class="sup-filter-footer">
               <p id="sup-period-hint">Inclui as duas datas. Consulte até 366 dias por vez.</p>
-              <span id="sup-filter-error" role="alert"></span
-              ><button type="reset" class="btn sup-secondary">Limpar filtros</button
-              ><button type="submit" id="btnbusca" class="btn btn-primary">
-                Consultar atendimentos
-              </button>
+              <div class="sup-filter-actions">
+                <button type="reset" class="btn sup-secondary">Limpar filtros</button>
+                <button type="submit" id="btnbusca" class="btn btn-primary">
+                  Consultar atendimentos
+                </button>
+              </div>
+              <p id="sup-filter-error" role="alert"></p>
             </div>
           </form>
         </div>
@@ -311,13 +313,13 @@
               <tbody id="tableresult"></tbody>
             </table>
           </div>
-          <div class="sup-pagination">
-            <span id="sup-page-label">Nenhuma consulta realizada</span>
+          <nav class="sup-pagination" aria-label="Páginas dos atendimentos">
+            <span id="sup-page-label" role="status">Nenhuma consulta realizada</span>
             <div>
               <button id="sup-prev" class="btn sup-secondary" disabled="">← Anterior</button
               ><button id="sup-next" class="btn sup-secondary" disabled="">Próxima →</button>
             </div>
-          </div>
+          </nav>
         </section>
       </div>
     </main>
@@ -347,11 +349,17 @@
         </div>
       </div>
     </div>
-    <div id="modalubc2" class="modal fade modal-alert modal-info" style="display: none">
-      <div class="modal-dialog" style="width: 30vw">
+    <div
+      id="modalubc2"
+      class="modal fade modal-alert modal-info"
+      tabindex="-1"
+      aria-labelledby="modaltitle4"
+      style="display: none"
+    >
+      <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
           <div class="modal-header">
-            <i class="font-size-52 ion-ios-cloud-download-outline"></i>
+            <i class="font-size-52 ion-ios-cloud-download-outline" aria-hidden="true"></i>
           </div>
           <div class="modal-body">
             <a href="#" id="modaltitle4" class="font-size-14 font-weight-bold"
@@ -359,7 +367,7 @@
             >
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-info" data-bs-dismiss="modal">OK</button>
+            <button type="button" class="btn btn-info" data-bs-dismiss="modal">Fechar</button>
           </div>
         </div>
       </div>
@@ -371,9 +379,8 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="sup-history-title"
-      style="height: 600px"
     >
-      <div class="modal-dialog">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
           <div class="modal-header">
             <button
@@ -392,15 +399,8 @@
               </button>
             </h4>
           </div>
-          <div
-            class="modal-body"
-            style="padding-left: 10px; padding-right: 10px; padding-top: 10px; padding-bottom: 10px"
-          >
-            <div
-              id="chathistory"
-              class="panel scrollstyle"
-              style="overflow-y: auto; height: 500px"
-            ></div>
+          <div class="modal-body" role="region" aria-label="Mensagens da conversa" tabindex="0">
+            <div id="chathistory" class="panel scrollstyle"></div>
           </div>
         </div>
       </div>

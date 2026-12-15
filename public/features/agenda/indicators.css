@@ -1,0 +1,191 @@
+.lm-agenda-indicators {
+  --indicator-surface: var(--product-surface, var(--lm-surface));
+  --indicator-ink: var(--product-ink, var(--lm-ink));
+  --indicator-muted: var(--product-muted, var(--lm-muted));
+  --indicator-line: var(--product-line, var(--lm-line));
+  --indicator-padding: clamp(0.75rem, 2vw, 1.25rem);
+  color: var(--indicator-ink);
+}
+
+.lm-agenda-indicators :is(#indicator-filters, .lm-indicator-card, #indicator-pending) {
+  padding: var(--indicator-padding);
+  border: 1px solid var(--indicator-line);
+  border-radius: 10px;
+  background: var(--indicator-surface);
+}
+
+.lm-agenda-indicators #indicator-filters:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(3, minmax(0, 1.4fr)) auto;
+  gap: 0.75rem;
+  margin-block: 0 1rem;
+}
+
+.lm-agenda-indicators .lm-indicator-presets {
+  grid-column: 1 / -1;
+}
+
+.lm-agenda-indicators .lm-indicator-submit {
+  display: flex;
+  justify-content: flex-end;
+}
+
+html[data-theme='dark'] .lm-agenda-indicators .lm-indicator-submit .op-primary {
+  background: var(--retorna-action) !important;
+  border-color: var(--retorna-action) !important;
+  color: white !important;
+}
+
+.lm-agenda-indicators .lm-indicator-submit .op-primary:not(:disabled):hover {
+  background: var(--retorna-action-hover) !important;
+  border-color: var(--retorna-action-hover) !important;
+}
+
+.lm-agenda-indicators #indicator-filters :is(input, select) {
+  width: 100%;
+}
+
+.lm-agenda-indicators .op-button {
+  min-height: 42px;
+  white-space: normal;
+}
+
+.lm-agenda-indicators #indicator-status:empty {
+  margin: 0;
+}
+
+.lm-agenda-indicators #indicator-status:not(:empty) {
+  border-inline-start: 3px solid var(--lm-primary);
+  padding: 0.5rem 0.75rem;
+  background: var(--indicator-surface);
+}
+
+.lm-agenda-indicators #indicator-period {
+  margin: 0 0 1rem;
+  color: var(--indicator-muted);
+  overflow-wrap: anywhere;
+}
+
+.lm-agenda-indicators #indicator-period p {
+  margin: 0.2rem 0;
+}
+
+.lm-agenda-indicators #indicator-period p:first-child {
+  color: var(--indicator-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.lm-agenda-indicators .lm-indicator-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: stretch;
+}
+
+.lm-agenda-indicators .lm-indicator-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.lm-agenda-indicators .lm-indicator-card :is(h3, p) {
+  margin: 0;
+}
+
+.lm-agenda-indicators .lm-indicator-card h3 {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.lm-agenda-indicators .lm-indicator-card p {
+  color: var(--indicator-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.lm-agenda-indicators #indicator-results .lm-indicator-value {
+  color: var(--indicator-ink) !important;
+  font-size: 1.85rem;
+  line-height: 1.2;
+}
+
+.lm-agenda-indicators #indicator-results .lm-indicator-no-base .lm-indicator-value {
+  color: var(--indicator-muted) !important;
+  font-size: 1rem;
+  line-height: 2.22;
+}
+
+.lm-agenda-indicators .lm-indicator-card-footer {
+  margin-top: auto;
+  padding-top: 0.25rem;
+}
+
+.lm-agenda-indicators .lm-indicator-card details {
+  margin-bottom: 0.4rem;
+  padding-block: 0.55rem 0.25rem;
+  font-size: 0.875rem;
+}
+
+.lm-agenda-indicators .lm-indicator-card details p {
+  margin-top: 0.4rem;
+}
+
+.lm-agenda-indicators #indicator-pending {
+  align-self: start;
+  scroll-margin-block-start: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.lm-agenda-indicators .lm-indicator-wide {
+  color: var(--indicator-muted);
+  font-size: 0.875rem;
+}
+
+@media (63rem <= width <= 84rem) {
+  .lm-agenda-indicators .lm-indicator-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 70rem) {
+  .lm-agenda-indicators #indicator-filters:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(3, minmax(0, 1.4fr));
+  }
+
+  .lm-agenda-indicators .lm-indicator-submit {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 59rem) {
+  .lm-agenda-indicators #indicator-filters:not([hidden]) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .lm-agenda-indicators #indicator-filters label:has(input) {
+    grid-column: span 3;
+  }
+
+  .lm-agenda-indicators #indicator-filters label:has(select) {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 38rem) {
+  .lm-agenda-indicators #indicator-filters label:has(select) {
+    grid-column: 1 / -1;
+  }
+
+  .lm-agenda-indicators .lm-indicator-presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .lm-agenda-indicators .lm-indicator-presets .op-button {
+    padding-inline: 0.25rem;
+  }
+
+  .lm-agenda-indicators .lm-indicator-submit .op-button {
+    width: 100%;
+  }
+}

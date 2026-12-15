@@ -13,6 +13,12 @@
   const pilot = byId('pilot');
   const taskLinks = byId('task-links');
   let task = 'calendar';
+  let bookingFocus = null;
+  let selectedSettings = 'profile';
+  let selectedPilotLane = null;
+  let pilotLoad = 0;
+  let reservationPage = 0;
+  let reservationScope = '';
   const weekdays = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
   const url = '/api/agenda';
   const fragment = new URLSearchParams(location.hash.slice(1));
@@ -66,12 +72,32 @@
     return item;
   }
 
-  function details(label, key, parent) {
-    const item = element('details');
+  function sectionPanel(label, key, parent, className = '') {
+    const item = element('section', '', { className });
     item.dataset.section = key;
-    item.append(element('summary', label));
+    item.append(element('h3', label, { tabIndex: -1 }));
     parent.append(item);
     return item;
+  }
+
+  function switchPanels(parent, label, definitions, selected, onChange = () => {}) {
+    const nav = element('div', '', { className: 'clinic-day-switch' });
+    nav.setAttribute('role', 'group');
+    nav.setAttribute('aria-label', label);
+    const choose = (key) => {
+      for (const entry of definitions) {
+        entry.pane.hidden = entry.key !== key;
+        entry.control.setAttribute('aria-pressed', String(entry.key === key));
+      }
+      onChange(key);
+    };
+    for (const entry of definitions) {
+      entry.control = button(entry.label, () => choose(entry.key));
+      if (entry.pane.id) entry.control.setAttribute('aria-controls', entry.pane.id);
+      nav.append(entry.control);
+    }
+    parent.append(nav, ...definitions.map(({ pane }) => pane));
+    choose(definitions.find(({ key }) => key === selected)?.key || definitions[0].key);
   }
 
   async function api(path, payload, method = 'POST') {
@@ -107,7 +133,8 @@
     if (saving) return;
     saving = true;
     const focused = document.activeElement;
-    const priorBooking = focused?.closest('#agenda-managed-day details')?.dataset.section;
+    const priorBooking = focused?.closest('#agenda-managed-day [data-booking-id]')?.dataset
+      .bookingId;
     feedback.textContent = '';
     setBusy(true);
     try {
@@ -122,7 +149,9 @@
         if (focused?.isConnected) focused.focus();
         else if (priorBooking)
           day
-            .querySelector('details[data-section="' + CSS.escape(priorBooking) + '"] summary')
+            .querySelector(
+              '[data-booking-id="' + CSS.escape(priorBooking) + '"] [data-open-booking]',
+            )
             ?.focus();
       }
     }
@@ -140,8 +169,8 @@
     setup.replaceChildren();
     setup.hidden = !catalog.canConfigure;
     if (setup.hidden) return;
-    const pane = details('Configurar agenda da clínica', 'setup', setup);
-    pane.open = !catalog.professionals.length;
+    const pane = sectionPanel('Agenda da clínica', 'setup', setup);
+    pane.append(element('p', 'Defina o fuso da operação e cadastre quem atende pela clínica.'));
     if (!catalog.professionals.length) {
       const zone = element('input', '', {
         required: true,
@@ -187,7 +216,7 @@
           ? 'Nenhum profissional cadastrado.'
           : 'Agenda aguardando configuração do fuso.');
     taskLinks.hidden = false;
-    if (calendar.hidden && notice && pilot.open) await loadPilot();
+    if (calendar.hidden && notice && task === 'pilot') await loadPilot();
   }
 
   function formatRange(zone) {
@@ -202,6 +231,33 @@
       timeZoneName: 'shortOffset',
     });
     return ({ startMs, endMs }) => format.format(startMs) + ' – ' + format.format(endMs);
+  }
+
+  function formatDayTime(zone, full) {
+    const local = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: zone,
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZoneName: 'shortOffset',
+    });
+    const parts = (ms) =>
+      Object.fromEntries(local.formatToParts(ms).map(({ type, value }) => [type, value]));
+    return (interval) => {
+      const start = parts(interval.startMs);
+      const end = parts(interval.endMs);
+      if (
+        start.day !== end.day ||
+        start.month !== end.month ||
+        start.year !== end.year ||
+        start.timeZoneName !== end.timeZoneName
+      )
+        return full(interval);
+      return start.hour + ':' + start.minute + ' – ' + end.hour + ':' + end.minute;
+    };
   }
 
   function group(title, entries, empty, makeItem, className = '') {
@@ -256,10 +312,12 @@
     });
     const heading = element('h3', 'Horários disponíveis', { tabIndex: -1 });
     const selectedService = data.services.find(({ id }) => id === data.serviceId);
-    const guidance = element('div');
+    const guidance = element('div', '', { className: 'clinic-day-guidance' });
     const serviceNotes = (target) => {
       if (guidance.childElementCount)
-        details('Orientações do serviço', 'service-notes', target).append(guidance);
+        sectionPanel('Orientações do serviço', 'service-notes', target, 'clinic-day-note').append(
+          guidance,
+        );
     };
     if (selectedService?.adminInstruction)
       guidance.append(
@@ -311,22 +369,17 @@
       return availability;
     }
 
-    const canReserve = linked ? linkChecked : task === 'standalone';
+    const canReserve = !linked || linkChecked;
     const choices = element('div');
-    const review = element('section', '', { hidden: true });
+    const review = element('section', '', { hidden: true, className: 'lm-agenda-review' });
     availability.append(choices, review);
     choices.append(
       heading,
       element(
         'p',
         canReserve
-          ? data.offers.length +
-              ' opções de início para ' +
-              selectedService.displayName +
-              '. Escolha um horário para revisar a reserva.'
-          : linked
-            ? 'Confira um vínculo vigente na conversa para reservar.'
-            : data.offers.length + ' opções abertas para ' + selectedService.displayName + '.',
+          ? data.offers.length + ' opções. Escolha um horário para reservar.'
+          : 'Confira um vínculo vigente na conversa para reservar.',
       ),
     );
     const timeOptions = {
@@ -367,14 +420,17 @@
       const startHour = Number(hour.format(offer.startMs));
       periods.get(startHour < 12 ? 'Manhã' : startHour < 18 ? 'Tarde' : 'Noite').push(offer);
     }
-    let first = true;
+    const periodPanes = [];
     for (const [period, offers] of periods) {
       if (!offers.length) continue;
-      const pane = details(period + ' · ' + offers.length + ' opções', period, choices);
-      pane.open = first;
+      const pane = element('div', '', {
+        className: 'clinic-day-slot-pane',
+        id: 'agenda-period-' + period.toLowerCase().replace('ã', 'a'),
+      });
       slotList(offers, pane);
-      first = false;
+      periodPanes.push({ key: period, label: period + ' · ' + offers.length, pane });
     }
+    switchPanels(choices, 'Período dos horários disponíveis', periodPanes);
     serviceNotes(choices);
 
     function reviewOffer(offer, selected) {
@@ -430,30 +486,22 @@
       );
       review.replaceChildren(
         heading,
-        element(
-          'p',
-          [label(offer), data.professional.displayName, selectedService?.displayName].join(' · '),
-        ),
+        element('p', label(offer), { className: 'lm-agenda-review-time' }),
+        element('p', data.professional.displayName + ' · ' + selectedService.displayName),
         feedback,
       );
       if (linked) review.append(element('p', 'Paciente: ' + patientName), bookingForm);
       else {
-        const context = element('div', '', { className: 'lm-agenda-context' });
+        const context = element('div', '', { className: 'clinic-day-booking-hint' });
         context.append(
-          element(
-            'p',
-            'Para reservar pelo nome, abra Solicitações na conversa e use o vínculo conferido do paciente.',
-          ),
-          element('a', 'Abrir Conversas em outra aba', {
+          element('p', 'Para reservar pelo nome, use o cadastro conferido na conversa.'),
+          element('a', 'Abrir Meu trabalho em outra aba', {
             href: '/atendente/chat.html',
             target: '_blank',
             rel: 'noopener',
           }),
         );
-        review.append(context);
-        details('Reserva avulsa com identificador administrativo', 'standalone', review).append(
-          bookingForm,
-        );
+        review.append(element('h4', 'Reserva avulsa'), bookingForm, context);
       }
       review.append(
         button('Escolher outro horário', () => {
@@ -557,7 +605,7 @@
     return control;
   }
 
-  function manageBooking(booking, data, label) {
+  function manageBooking(booking, data, shortTime, label) {
     const row = element('li');
     const time = new Intl.DateTimeFormat('pt-BR', {
       timeZone: data.timeZone,
@@ -573,21 +621,54 @@
         : booking.status === 'scheduled'
           ? 'Conferir confirmação'
           : '';
-    const controls = details(
-      [
-        time.formatRange(booking.startMs, booking.endMs),
-        booking.patientName,
-        bookingStates[booking.status],
-        serviceName,
-        next,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-      booking.id,
-      row,
+    row.dataset.bookingId = booking.id;
+    const patient = booking.patientName || 'Paciente sem nome disponível';
+    const range = time.formatRange(booking.startMs, booking.endMs);
+    const info = element('div', '', { className: 'clinic-day-reservation-info' });
+    const tags = element('div', '', { className: 'clinic-day-tags' });
+    tags.append(element('span', bookingStates[booking.status], { className: 'clinic-day-tag' }));
+    if (next) tags.append(element('span', next, { className: 'clinic-day-tag' }));
+    info.append(element('strong', patient), element('span', serviceName), tags);
+    const dialog = element('dialog', '', { className: 'clinic-day-booking-dialog' });
+    const id = 'agenda-reservation-' + booking.id;
+    const heading = element('h2', 'Reserva de ' + range, { id, tabIndex: -1 });
+    dialog.setAttribute('aria-labelledby', id);
+    const openDialog = () => {
+      if (!dialog.open) dialog.showModal();
+      heading.focus();
+    };
+    const open = button('Abrir reserva', openDialog);
+    open.dataset.openBooking = '';
+    open.setAttribute('aria-label', 'Abrir reserva · ' + patient + ' · ' + range);
+    const close = button('Fechar', () => dialog.close());
+    const dialogHeader = element('header');
+    dialogHeader.append(
+      heading,
+      close,
+      element('p', patient, { className: 'clinic-day-booking-patient' }),
+      element('p', [data.professional.displayName, serviceName].filter(Boolean).join(' · ')),
     );
-    controls.open =
-      day.querySelector('details[data-section="' + CSS.escape(booking.id) + '"]')?.open || false;
+    const feedback = element('p', '', { role: 'status', className: 'clinic-day-dialog-status' });
+    const actionContent = element('div');
+    dialog.append(dialogHeader, feedback, actionContent);
+    row.append(
+      element('span', range, { className: 'clinic-day-reservation-time' }),
+      info,
+      open,
+      dialog,
+    );
+    dialog.addEventListener('close', () => open.focus());
+    row.addEventListener('retorna:agenda-show-booking', openDialog);
+    const actions = [];
+    function action(key, title) {
+      const pane = element('section', '', {
+        className: 'clinic-day-dialog-action',
+        id: id + '-' + key,
+      });
+      pane.append(element('h3', title));
+      actions.push({ key, label: title, pane });
+      return pane;
+    }
     const route = url + '/bookings/' + booking.id;
     const submit = async (action, fields) => {
       const current = await api(route + '/' + action, { revision: booking.revision, ...fields });
@@ -602,14 +683,20 @@
       return current;
     };
     const eventContent = element('div');
-    const confirmation = bookingConfirmation(booking, async (fields) => {
-      await submit('confirm', fields);
-      await loadDay('Confirmação registrada.');
-    });
-    if (confirmation) controls.append(confirmation);
+    const confirmation = bookingConfirmation(
+      booking,
+      async (fields) => {
+        await submit('confirm', fields);
+        dialog.close();
+        bookingFocus = booking.id;
+        await loadDay('Confirmação registrada.');
+      },
+      feedback,
+    );
+    if (confirmation) action('confirm', 'Confirmar presença').append(confirmation);
     if (booking.status === 'scheduled') {
       const preview = element('p', '', { role: 'status' });
-      controls.append(
+      action('preview', 'Prévia').append(
         button('Ver prévia administrativa', () =>
           write(async () => {
             preview.textContent = '';
@@ -627,7 +714,7 @@
               ') · Revisão ' +
               current.revision +
               '.';
-          }),
+          }, feedback),
         ),
         preview,
       );
@@ -637,7 +724,7 @@
       const slot = chooseOption({}, 'Consulte as opções');
       const results = element('div');
       targetDay.addEventListener('change', () => results.replaceChildren());
-      controls.append(
+      action('reschedule', 'Remarcar').append(
         form(
           [field('Nova data no mesmo profissional', targetDay)],
           'Consultar remarcação',
@@ -655,17 +742,26 @@
             slot.replaceChildren(
               element('option', 'Selecione a nova oferta', { value: '' }),
               ...offers.offers.map((entry) =>
-                element('option', label(entry), { value: entry.startMs }),
+                element('option', shortTime(entry), { value: entry.startMs }),
               ),
             );
             results.append(
-              form([field('Novo horário ofertado', slot)], 'Confirmar remarcação', async () => {
-                await submit('reschedule', { startMs: Number(slot.value) });
-                date.value = targetDay.value;
-                await loadDay('Reserva remarcada.');
-              }),
+              form(
+                [field('Novo horário ofertado', slot)],
+                'Confirmar remarcação',
+                async () => {
+                  await submit('reschedule', { startMs: Number(slot.value) });
+                  date.value = targetDay.value;
+                  dialog.close();
+                  bookingFocus = booking.id;
+                  await loadDay('Reserva remarcada.');
+                },
+                feedback,
+              ),
             );
+            slot.focus();
           },
+          feedback,
         ),
         results,
       );
@@ -679,11 +775,19 @@
         },
         'Selecione o motivo',
       );
-      controls.append(
-        form([field('Motivo administrativo', reason)], 'Cancelar reserva', async () => {
-          await submit('cancel', { reason: reason.value });
-          await loadDay('Reserva cancelada.');
-        }),
+      action('cancel', 'Cancelar').append(
+        element('p', 'Selecione o motivo antes de confirmar o cancelamento.'),
+        form(
+          [field('Motivo administrativo', reason)],
+          'Cancelar reserva',
+          async () => {
+            await submit('cancel', { reason: reason.value });
+            dialog.close();
+            bookingFocus = booking.id;
+            await loadDay('Reserva cancelada.');
+          },
+          feedback,
+        ),
       );
     }
     if (booking.actions.recordAttendance) {
@@ -691,11 +795,18 @@
         { completed: bookingStates.completed, no_show: bookingStates.no_show },
         'Selecione a presença',
       );
-      controls.append(
-        form([field('Presença após o horário', outcome)], 'Lançar presença', async () => {
-          await submit('attendance', { status: outcome.value });
-          await loadDay('Presença registrada.');
-        }),
+      action('attendance', 'Lançar presença').append(
+        form(
+          [field('Presença após o horário', outcome)],
+          'Lançar presença',
+          async () => {
+            await submit('attendance', { status: outcome.value });
+            dialog.close();
+            bookingFocus = booking.id;
+            await loadDay('Presença registrada.');
+          },
+          feedback,
+        ),
       );
     }
     if (booking.actions.correctAttendance) {
@@ -704,18 +815,21 @@
         { attendance_record_error: bookingReasons.attendance_record_error },
         'Selecione o motivo',
       );
-      controls.append(
+      action('correct', 'Corrigir presença').append(
         form(
           [field('Motivo da correção para ' + bookingStates[correction], reason)],
           'Corrigir presença',
           async () => {
             await submit('attendance', { status: correction, reason: reason.value });
+            dialog.close();
+            bookingFocus = booking.id;
             await loadDay('Presença corrigida.');
           },
+          feedback,
         ),
       );
     }
-    controls.append(
+    action('history', 'Histórico').append(
       button('Consultar histórico', () =>
         write(async () => {
           const snapshot = await api(route);
@@ -739,10 +853,23 @@
               );
             }),
           );
-        }),
+        }, feedback),
       ),
       eventContent,
     );
+    actions.sort((a, b) => {
+      const priority = [
+        'attendance',
+        'confirm',
+        'reschedule',
+        'correct',
+        'preview',
+        'cancel',
+        'history',
+      ];
+      return priority.indexOf(a.key) - priority.indexOf(b.key);
+    });
+    switchPanels(actionContent, 'Ações da reserva', actions);
     return row;
   }
 
@@ -815,16 +942,84 @@
       data.serviceId,
       'Nenhum serviço',
     );
+    const shortTime = formatDayTime(data.timeZone, label);
     const availability = availabilityFor(data, label);
-    const managed = group(
-      'Gerenciar reservas',
-      data.manageableBookings,
-      'Nenhuma reserva disponível para sua equipe nesta data.',
-      (booking) => manageBooking(booking, data, label),
-    );
-    managed.id = 'agenda-managed-day';
-    managed.firstElementChild.tabIndex = -1;
-    managed.firstElementChild.textContent += ' · ' + data.manageableBookings.length;
+    const managed = element('section', '', {
+      id: 'agenda-managed-day',
+      className: 'clinic-day-card clinic-day-reservations',
+    });
+    const headings = [
+      element('h3', 'Reservas do dia', { tabIndex: -1 }),
+      element('p', 'Abra uma reserva para confirmar, remarcar, cancelar ou lançar o desfecho.'),
+    ];
+    const rows = data.manageableBookings;
+    const scope = data.professional.id + ':' + data.date;
+    if (reservationScope !== scope) reservationPage = 0;
+    reservationScope = scope;
+    const pageSize = 8;
+    const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+    const list = element('ul', '', { className: 'clinic-day-reservation-list' });
+    const pageText = element('p', '', { role: 'status' });
+    const previous = button('Anterior', () => {
+      if (reservationPage > 0) renderPage(reservationPage - 1);
+    });
+    const next = button('Próxima', () => {
+      if (reservationPage < totalPages - 1) renderPage(reservationPage + 1);
+    });
+    const pageNav = element('nav', '', {
+      className: 'clinic-day-page-nav',
+      hidden: totalPages === 1,
+    });
+    pageNav.setAttribute('aria-label', 'Paginação das reservas');
+    pageNav.append(pageText, previous, next);
+
+    function renderPage(index) {
+      reservationPage = Math.max(0, Math.min(totalPages - 1, index));
+      const first = reservationPage * pageSize;
+      list.replaceChildren(
+        ...rows
+          .slice(first, first + pageSize)
+          .map((booking) => manageBooking(booking, data, shortTime, label)),
+      );
+      pageText.textContent =
+        first +
+        1 +
+        '–' +
+        Math.min(rows.length, first + pageSize) +
+        ' de ' +
+        rows.length +
+        ' reservas';
+      previous.setAttribute('aria-disabled', String(reservationPage === 0));
+      next.setAttribute('aria-disabled', String(reservationPage >= totalPages - 1));
+    }
+
+    managed.addEventListener('retorna:agenda-booking', (event) => {
+      const index = rows.findIndex(({ id }) => id === event.detail.id);
+      if (index < 0) return;
+      event.detail.found = true;
+      const targetPage = Math.floor(index / pageSize);
+      if (targetPage !== reservationPage) renderPage(targetPage);
+      const target = list.querySelector('[data-booking-id="' + CSS.escape(event.detail.id) + '"]');
+      if (event.detail.open) target?.dispatchEvent(new Event('retorna:agenda-show-booking'));
+      else {
+        const trigger = target?.querySelector('[data-open-booking]');
+        if (trigger?.disabled)
+          queueMicrotask(() => {
+            if (!trigger.disabled) trigger.focus();
+          });
+        else trigger?.focus();
+      }
+    });
+    managed.append(...headings);
+    if (rows.length) {
+      renderPage(reservationPage);
+      managed.append(list, pageNav);
+    } else
+      managed.append(
+        element('p', 'Nenhuma reserva disponível para sua equipe nesta data.', {
+          className: 'clinic-day-empty',
+        }),
+      );
     const chronology = element('section', '', {
       id: 'agenda-occupied',
       className: 'clinic-day-chronology',
@@ -835,7 +1030,6 @@
       ...data.blocks.map((interval) => ({ ...interval, kind: 'Bloqueio' })),
     ].sort((a, b) => a.startMs - b.startMs || b.endMs - a.endMs);
     chronology.append(
-      capacityView(data, intervals),
       group(
         'Sequência do dia',
         intervals,
@@ -845,18 +1039,17 @@
           row.dataset.kind = interval.kind;
           row.append(
             element('strong', interval.kind),
-            element(
-              'span',
-              [
-                label(interval),
-                interval.patientName,
-                bookingStates[interval.status],
-                interval.outsideHours && 'Fora do expediente',
-              ]
-                .filter(Boolean)
-                .join(' · '),
-            ),
+            element('span', shortTime(interval), { className: 'lm-agenda-interval-time' }),
           );
+          const description = [
+            interval.patientName,
+            bookingStates[interval.status],
+            interval.outsideHours && 'Fora do expediente',
+          ]
+            .filter(Boolean)
+            .join(' · ');
+          if (description)
+            row.append(element('span', description, { className: 'lm-agenda-interval-note' }));
           return row;
         },
       ),
@@ -865,6 +1058,9 @@
       chronology.append(element('p', 'Nenhuma reserva para este profissional nesta data.'));
     const today = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full', timeZone: 'UTC' });
     byId('calendar-title').textContent = today.format(new Date(data.date + 'T12:00:00Z'));
+    const name = byId('professional-name');
+    name.textContent = data.professional.displayName;
+    name.hidden = false;
     const zone = byId('timezone');
     zone.textContent = 'Fuso da clínica: ' + data.timeZone;
     zone.hidden = false;
@@ -892,17 +1088,33 @@
         return item;
       }),
     ];
-    const exceptionsWereOpen = day.querySelector('[data-section="day-exceptions"]')?.open;
-    const exceptions = details('Expediente e bloqueios do dia', 'day-exceptions', element('div'));
-    exceptions.open = !!exceptionsWereOpen;
+    const exceptions = element('section', '', {
+      id: 'agenda-exceptions',
+      className: 'clinic-day-schedule-rules',
+    });
     exceptions.append(...schedule);
-    exceptions.id = 'agenda-exceptions';
-    day.replaceChildren(
-      ...(linked ? [availability, chronology] : [chronology, availability]),
-      managed,
-      exceptions,
+    const dayDetails = element('section', '', {
+      id: 'agenda-day-details',
+      className: 'clinic-day-card',
+    });
+    dayDetails.append(element('h3', 'Como o dia está organizado'));
+    switchPanels(
+      dayDetails,
+      'Detalhes do dia',
+      [
+        { key: 'timeline', label: 'Sequência do dia', pane: chronology },
+        { key: 'rules', label: 'Expediente e bloqueios', pane: exceptions },
+      ],
+      day.querySelector('#agenda-exceptions:not([hidden])') ? 'rules' : 'timeline',
     );
+    const capacity = capacityView(data, intervals);
+    capacity.id = 'agenda-capacity';
+    day.replaceChildren(availability, capacity, dayDetails, managed);
     showTask(task);
+    if (bookingFocus) {
+      displayBooking(bookingFocus, false);
+      bookingFocus = null;
+    }
     const current = data.manageableBookings.find(({ id }) => id === receiptBooking?.id);
     if (current && !byId('booking-receipt').hidden) {
       const receiptHadFocus = byId('booking-receipt').contains(document.activeElement);
@@ -1057,10 +1269,13 @@
     );
   }
 
-  function renderConfiguration(data, expanded) {
-    configuration.hidden = false;
-    configuration.replaceChildren(element('h3', 'Configuração do profissional'));
-    const profile = details('Nome do profissional', 'profile', configuration);
+  function renderConfiguration(data) {
+    configuration.replaceChildren(
+      element('h2', 'Configuração do profissional', { tabIndex: -1 }),
+      element('p', 'As configurações abaixo valem para o profissional selecionado.'),
+    );
+    const panes = element('div');
+    const profile = sectionPanel('Nome do profissional', 'profile', panes);
     const name = element('input', '', {
       required: true,
       maxLength: 100,
@@ -1072,7 +1287,7 @@
         await loadCatalog('Profissional atualizado.');
       }),
     );
-    const services = details('Serviços e tipos de consulta', 'services', configuration);
+    const services = sectionPanel('Serviços e tipos de consulta', 'services', panes);
     const choice = element('select');
     options(
       choice,
@@ -1091,8 +1306,9 @@
     choice.addEventListener('change', showService);
     services.append(field('Escolher serviço para configurar', choice), editor);
     showService();
-    renderHours(details('Expediente semanal', 'hours', configuration), data.hours);
-    const blocks = details('Criar bloqueio', 'blocks', configuration);
+    const hours = sectionPanel('Expediente semanal', 'hours', panes);
+    renderHours(hours, data.hours);
+    const blocks = sectionPanel('Criar bloqueio', 'blocks', panes);
     const start = element('input', '', {
       type: 'datetime-local',
       required: true,
@@ -1117,16 +1333,25 @@
         },
       ),
     );
-    for (const item of configuration.querySelectorAll('details'))
-      item.open = expanded.has(item.dataset.section);
+    switchPanels(
+      configuration,
+      'Configurações do profissional',
+      [
+        { key: 'profile', label: 'Profissional', pane: profile },
+        { key: 'services', label: 'Serviços', pane: services },
+        { key: 'hours', label: 'Expediente semanal', pane: hours },
+        { key: 'blocks', label: 'Bloqueios', pane: blocks },
+      ],
+      selectedSettings,
+      (key) => {
+        selectedSettings = key;
+      },
+    );
   }
 
   async function loadDay(notice = '', { conflicts = [], bookingConflicts = [] } = {}) {
     const turn = ++loading;
     const selected = professional.value;
-    const expanded = new Set(
-      Array.from(configuration.querySelectorAll('details[open]'), (item) => item.dataset.section),
-    );
     configuration.hidden = true;
     status.textContent = 'Carregando horários do dia…';
     const path = `${url}/professionals/${encodeURIComponent(selected)}`;
@@ -1140,6 +1365,7 @@
       if (turn !== loading) return;
       day.replaceChildren();
       byId('calendar-title').textContent = 'Agenda do dia';
+      byId('professional-name').hidden = true;
       byId('timezone').hidden = true;
       status.textContent = '';
       throw error;
@@ -1171,12 +1397,12 @@
       const config = await api(path + '/configuration');
       if (turn !== loading) return;
       if (config.professional.revision === data.professional.revision) {
-        renderConfiguration(config, expanded);
+        renderConfiguration(config);
         showTask(task);
       } else notice = 'A agenda mudou durante a consulta. Atualize para editar a revisão vigente.';
     }
     status.textContent = notice;
-    if (pilot.open) await loadPilot();
+    if (task === 'pilot') await loadPilot();
   }
 
   const pilotLabels = {
@@ -1214,6 +1440,12 @@
     REFERENCE_NOT_FOUND: 'Envio de origem não identificado',
   };
 
+  function displayBooking(id, open) {
+    const detail = { id, open, found: false };
+    byId('managed-day')?.dispatchEvent(new CustomEvent('retorna:agenda-booking', { detail }));
+    return detail.found;
+  }
+
   async function openBooking(row, bookingId, timeZone) {
     showTask('managed-day');
     professional.value = row.professionalId;
@@ -1221,21 +1453,19 @@
     date.value = local.format(Number(row.startMs));
     service.value = row.serviceId ?? '';
     await loadDay();
-    const target = [...day.querySelectorAll('details')].find(
-      (item) => item.dataset.section === bookingId,
-    );
-    if (!target) throw Error('A reserva não está mais disponível neste recorte.');
-    target.open = true;
-    target.querySelector('summary')?.focus();
+    if (!displayBooking(bookingId, true))
+      throw Error('A reserva não está mais disponível neste recorte.');
   }
 
   async function loadPilot(notice = '') {
     if (!pilot) return;
+    const turn = ++pilotLoad;
     const feedback = byId('pilot-status');
     feedback.textContent = 'Carregando acompanhamento…';
     const content = byId('pilot-content');
     try {
       const data = await api(url + '/pilot');
+      if (turn !== pilotLoad) return;
       feedback.textContent = notice;
       const renderRange = data.timeZone ? formatRange(data.timeZone) : () => '';
       const update = (message, perform) =>
@@ -1243,7 +1473,7 @@
           await perform();
           await loadPilot(message);
         });
-      const management = element('section');
+      const management = element('section', '', { className: 'clinic-day-pilot-list' });
       management.append(
         element('h3', 'Gestão dos lembretes'),
         element('p', data.paused ? 'Piloto pausado' : 'Piloto ativo para ensaio'),
@@ -1257,158 +1487,200 @@
           ),
         );
       }
-      content.replaceChildren(
+      const bookings = group(
+        'Próximos horários · 7 dias',
+        data.bookings,
+        'Nenhuma reserva visível neste período.',
+        (row) => {
+          const state =
+            row.status === 'scheduled'
+              ? row.confirmed
+                ? 'Confirmada'
+                : 'Pendente'
+              : bookingStates[row.status];
+          const item = element('li');
+          item.append(
+            element('p', [renderRange(row), row.professional, row.service, state].join(' · ')),
+            element(
+              'p',
+              'Responsável: ' + (row.owner || 'Supervisão') + ' · ' + pilotLabels[row.eligibility],
+            ),
+            button('Abrir reserva', () =>
+              write(() => openBooking(row, row.id, data.timeZone), feedback),
+            ),
+          );
+          if (row.contextId && row.status === 'scheduled' && row.eligibility !== 'opposed') {
+            const decision = element('dialog', '', { className: 'clinic-day-booking-dialog' });
+            const decisionTitle = element('h3', 'Permissão e oposição do contato', {
+              id: 'agenda-pilot-permission-' + row.id,
+              tabIndex: -1,
+            });
+            decision.setAttribute('aria-labelledby', decisionTitle.id);
+            const trigger = button('Permissão de contato', () => {
+              decision.showModal();
+              decisionTitle.focus();
+            });
+            const heading = element('header');
+            heading.append(
+              decisionTitle,
+              button('Fechar', () => decision.close()),
+            );
+            decision.append(heading);
+            decision.addEventListener('close', () => trigger.focus());
+            item.append(trigger, decision);
+            const decisionFeedback = element('p', '', {
+              role: 'status',
+              className: 'clinic-day-dialog-status',
+            });
+            decision.append(decisionFeedback);
+            const reviewed = element('input', '', { type: 'checkbox', required: true });
+            const origin = chooseOption(
+              {
+                in_person: 'Presencial',
+                phone: 'Telefone',
+                clinic_record: 'Registro da clínica',
+              },
+              'Selecione a origem',
+            );
+            const selection = chooseOption(
+              {
+                allow: 'Autorizar lembrete',
+                revoke: 'Revogar permissão',
+                oppose: 'Registrar oposição',
+              },
+              'Selecione a decisão',
+            );
+            decision.append(
+              form(
+                [
+                  field('Destino e autoridade conferidos', reviewed),
+                  field('Origem', origin),
+                  field('Decisão', selection),
+                ],
+                'Registrar decisão de contato',
+                async () => {
+                  const input = {
+                    sessionId: row.sessionId,
+                    contextId: row.contextId,
+                    reviewed: reviewed.checked,
+                    origin: origin.value,
+                  };
+                  if (selection.value === 'oppose') await api(url + '/pilot/opposition', input);
+                  else
+                    await api(
+                      url + '/pilot/permission',
+                      { ...input, allowed: selection.value === 'allow' },
+                      'PUT',
+                    );
+                  decision.close();
+                  await loadPilot('Decisão de contato registrada.');
+                  content.querySelector('[aria-pressed="true"]')?.focus();
+                },
+                decisionFeedback,
+              ),
+            );
+          }
+          if (
+            !data.paused &&
+            !row.reminderPrepared &&
+            row.eligibility === 'allowed' &&
+            row.status === 'scheduled' &&
+            !row.confirmed &&
+            row.startMs > Date.now()
+          ) {
+            item.append(
+              button('Preparar lembrete', () =>
+                update('Lembrete preparado na fila de ensaio.', () =>
+                  api(url + '/bookings/' + row.id + '/reminder', { revision: row.revision }),
+                ),
+              ),
+            );
+          }
+          return item;
+        },
+        'lm-agenda-bookings',
+      );
+      const exceptions = group(
+        'Exceções que exigem ação',
+        data.exceptions,
+        'Nenhuma exceção pendente no seu escopo.',
+        (row) => {
+          const item = element('li');
+          item.append(
+            element(
+              'p',
+              [
+                pilotLabels[row.state],
+                pilotLabels[row.intent],
+                pilotReasons[row.code],
+                row.professional,
+                row.startMs == null ? '' : renderRange(row),
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            ),
+            element('p', 'Responsável: ' + (row.owner || row.triageOwner || 'Supervisão')),
+          );
+          const act = (action, message) =>
+            update(message, () =>
+              api(url + '/pilot/exceptions/' + row.kind + '/' + row.id, {
+                action,
+                revision: row.revision,
+              }),
+            );
+          if (row.bookingId && data.timeZone)
+            item.append(
+              button('Abrir reserva', () =>
+                write(() => openBooking(row, row.bookingId, data.timeZone)),
+              ),
+            );
+          if (row.claimable)
+            item.append(button('Assumir triagem', () => act('claim', 'Triagem atribuída.')));
+          if (row.closable) {
+            const resolved = element('input', '', { type: 'checkbox', required: true });
+            item.append(
+              form(
+                [field('Procedimento da recepção concluído', resolved)],
+                'Concluir tratamento',
+                async () => {
+                  await api(url + '/pilot/exceptions/' + row.kind + '/' + row.id, {
+                    action: 'close',
+                    revision: row.revision,
+                  });
+                  await loadPilot('Tratamento registrado.');
+                },
+              ),
+            );
+          }
+          return item;
+        },
+        'lm-agenda-bookings',
+      );
+      bookings.classList.add('clinic-day-pilot-list');
+      exceptions.classList.add('clinic-day-pilot-list');
+      const actions = element('header', '', { className: 'clinic-day-panel-actions' });
+      const panes = element('div');
+      actions.append(
         button('Atualizar acompanhamento', () =>
           update('Acompanhamento atualizado.', async () => {}),
         ),
-        group(
-          'Próximos horários · 7 dias',
-          data.bookings,
-          'Nenhuma reserva visível neste período.',
-          (row) => {
-            const state =
-              row.status === 'scheduled'
-                ? row.confirmed
-                  ? 'Confirmada'
-                  : 'Pendente'
-                : bookingStates[row.status];
-            const item = element('li');
-            item.append(
-              element('p', [renderRange(row), row.professional, row.service, state].join(' · ')),
-              element(
-                'p',
-                'Responsável: ' +
-                  (row.owner || 'Supervisão') +
-                  ' · ' +
-                  pilotLabels[row.eligibility],
-              ),
-              button('Abrir reserva', () => openBooking(row, row.id)),
-            );
-            if (row.contextId && row.status === 'scheduled' && row.eligibility !== 'opposed') {
-              const decision = details('Permissão e oposição do contato', 'permission', item);
-              const reviewed = element('input', '', { type: 'checkbox', required: true });
-              const origin = chooseOption(
-                {
-                  in_person: 'Presencial',
-                  phone: 'Telefone',
-                  clinic_record: 'Registro da clínica',
-                },
-                'Selecione a origem',
-              );
-              const selection = chooseOption(
-                {
-                  allow: 'Autorizar lembrete',
-                  revoke: 'Revogar permissão',
-                  oppose: 'Registrar oposição',
-                },
-                'Selecione a decisão',
-              );
-              decision.append(
-                form(
-                  [
-                    field('Destino e autoridade conferidos', reviewed),
-                    field('Origem', origin),
-                    field('Decisão', selection),
-                  ],
-                  'Registrar decisão de contato',
-                  async () => {
-                    const input = {
-                      sessionId: row.sessionId,
-                      contextId: row.contextId,
-                      reviewed: reviewed.checked,
-                      origin: origin.value,
-                    };
-                    if (selection.value === 'oppose') await api(url + '/pilot/opposition', input);
-                    else
-                      await api(
-                        url + '/pilot/permission',
-                        { ...input, allowed: selection.value === 'allow' },
-                        'PUT',
-                      );
-                    await loadPilot('Decisão de contato registrada.');
-                  },
-                ),
-              );
-            }
-            if (
-              !data.paused &&
-              !row.reminderPrepared &&
-              row.eligibility === 'allowed' &&
-              row.status === 'scheduled' &&
-              !row.confirmed &&
-              row.startMs > Date.now()
-            ) {
-              item.append(
-                button('Preparar lembrete', () =>
-                  update('Lembrete preparado na fila de ensaio.', () =>
-                    api(url + '/bookings/' + row.id + '/reminder', { revision: row.revision }),
-                  ),
-                ),
-              );
-            }
-            return item;
-          },
-          'lm-agenda-bookings',
-        ),
-        group(
-          'Exceções que exigem ação',
-          data.exceptions,
-          'Nenhuma exceção pendente no seu escopo.',
-          (row) => {
-            const item = element('li');
-            item.append(
-              element(
-                'p',
-                [
-                  pilotLabels[row.state],
-                  pilotLabels[row.intent],
-                  pilotReasons[row.code],
-                  row.professional,
-                  row.startMs == null ? '' : renderRange(row),
-                ]
-                  .filter(Boolean)
-                  .join(' · '),
-              ),
-              element('p', 'Responsável: ' + (row.owner || row.triageOwner || 'Supervisão')),
-            );
-            const act = (action, message) =>
-              update(message, () =>
-                api(url + '/pilot/exceptions/' + row.kind + '/' + row.id, {
-                  action,
-                  revision: row.revision,
-                }),
-              );
-            if (row.bookingId && data.timeZone)
-              item.append(
-                button('Abrir reserva', () =>
-                  write(() => openBooking(row, row.bookingId, data.timeZone)),
-                ),
-              );
-            if (row.claimable)
-              item.append(button('Assumir triagem', () => act('claim', 'Triagem atribuída.')));
-            if (row.closable) {
-              const resolved = element('input', '', { type: 'checkbox', required: true });
-              item.append(
-                form(
-                  [field('Procedimento da recepção concluído', resolved)],
-                  'Concluir tratamento',
-                  async () => {
-                    await api(url + '/pilot/exceptions/' + row.kind + '/' + row.id, {
-                      action: 'close',
-                      revision: row.revision,
-                    });
-                    await loadPilot('Tratamento registrado.');
-                  },
-                ),
-              );
-            }
-            return item;
-          },
-          'lm-agenda-bookings',
-        ),
-        management,
       );
+      switchPanels(
+        panes,
+        'Áreas do acompanhamento',
+        [
+          { key: 'bookings', label: 'Próximas reservas · ' + data.bookings.length, pane: bookings },
+          { key: 'exceptions', label: 'Exceções · ' + data.exceptions.length, pane: exceptions },
+          { key: 'management', label: 'Lembretes', pane: management },
+        ],
+        selectedPilotLane || (data.exceptions.length ? 'exceptions' : 'bookings'),
+        (key) => {
+          selectedPilotLane = key;
+        },
+      );
+      content.replaceChildren(actions, panes);
     } catch (error) {
+      if (turn !== pilotLoad) return;
       content.replaceChildren(button('Tentar novamente', () => write(loadPilot)));
       feedback.textContent = error.message;
     }
@@ -1419,66 +1691,48 @@
   }
 
   function showTask(next, focus = false) {
+    const previous = task;
     task = next;
-    byId('back-to-day').hidden = task === 'calendar';
-    const dailyTask = ['calendar', 'managed-day', 'standalone', 'configuration'].includes(task);
+    const dailyTask = ['calendar', 'managed-day', 'configuration'].includes(task);
+    const hasProfessionals = !!catalog?.professionals.length;
     day.hidden = task === 'configuration';
-    calendar.hidden = !dailyTask || !catalog?.professionals.length;
-    for (const id of ['availability', 'occupied', 'exceptions', 'managed-day']) {
+    calendar.hidden = !dailyTask || !hasProfessionals;
+    for (const id of ['availability', 'capacity', 'day-details', 'managed-day']) {
       const panel = byId(id);
-      if (panel)
-        panel.hidden =
-          id === 'managed-day'
-            ? task !== id
-            : id === 'availability'
-              ? !['calendar', 'standalone'].includes(task)
-              : task !== 'calendar';
+      if (panel) panel.hidden = id === 'managed-day' ? task !== id : task !== 'calendar';
     }
     for (const [id, panel] of [
       ['recovery', byId('recovery')],
       ['pilot', pilot],
-    ]) {
+    ])
       panel.hidden = task !== id;
-      if (task === id) panel.open = true;
-    }
+    if (task === 'pilot' && previous !== task) loadPilot();
+    if (task === 'recovery' && previous !== task)
+      byId('recovery').dispatchEvent(new Event('retorna:agenda-recovery-open'));
+    byId('settings').hidden =
+      !catalog?.canConfigure || (task !== 'configuration' && hasProfessionals);
     configuration.hidden = task !== 'configuration' || !configuration.childElementCount;
-    setup.hidden =
-      !catalog?.canConfigure || (task !== 'configuration' && !!catalog.professionals.length);
-    byId('booking-receipt').hidden =
-      !receiptBooking || !['calendar', 'managed-day', 'standalone'].includes(task);
+    setup.hidden = !catalog?.canConfigure || (task !== 'configuration' && hasProfessionals);
+    byId('booking-receipt').hidden = !receiptBooking || !['calendar', 'managed-day'].includes(task);
     for (const control of taskLinks.querySelectorAll('[data-agenda-jump]')) {
       const key = control.dataset.agendaJump;
       control.setAttribute('aria-pressed', String(key === task));
       if (key === 'configuration') control.hidden = !catalog?.canConfigure;
-      if (key === 'managed-day') control.hidden = !catalog?.professionals.length;
-      if (key === 'standalone') control.hidden = linked || !catalog?.professionals.length;
+      if (key === 'managed-day') control.hidden = !hasProfessionals;
     }
     if (focus) {
-      const target = byId(task === 'standalone' ? 'availability' : task);
-      const heading = target?.querySelector('summary, h3, h2');
+      const target = byId(task === 'configuration' ? 'settings' : task);
+      const heading = [...(target?.querySelectorAll('h2,h3') || [])].find(
+        (candidate) => !candidate.closest('[hidden]'),
+      );
       if (heading) {
-        if (heading.tagName !== 'SUMMARY') heading.tabIndex = -1;
-        heading.focus();
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
       }
     }
   }
-  byId('back-to-day').addEventListener('click', () => {
-    if (task === 'standalone' && daily) {
-      task = 'calendar';
-      byId('availability')?.replaceWith(availabilityFor(daily, formatRange(daily.timeZone)));
-    }
-    showTask('calendar', true);
-  });
   for (const control of taskLinks.querySelectorAll('[data-agenda-jump]'))
-    control.addEventListener('click', () => {
-      const next = control.dataset.agendaJump;
-      const currentAvailability = byId('availability');
-      if (daily && currentAvailability && (next === 'standalone' || task === 'standalone')) {
-        task = next;
-        currentAvailability.replaceWith(availabilityFor(daily, formatRange(daily.timeZone)));
-      }
-      showTask(next, true);
-    });
+    control.addEventListener('click', () => showTask(control.dataset.agendaJump, true));
   for (const [name, offset] of [
     ['previous', -1],
     ['today', 0],
@@ -1504,9 +1758,6 @@
       (supervision ? '/supervisor/atendein.html' : '/atendente/chat.html') + '#' + target;
     returnLink.textContent = scope.requestId ? '← Voltar à solicitação' : '← Voltar à conversa';
   }
-  pilot.addEventListener('toggle', () => {
-    if (pilot.open) loadPilot();
-  });
   filters.addEventListener('submit', (event) => {
     event.preventDefault();
     refresh();
@@ -1530,7 +1781,10 @@
           showTask('managed-day');
           const current = await api(url + '/bookings/' + encodeURIComponent(bookingId));
           await openBooking(current, current.id, catalog.timeZone);
-        } else if (fragment.get('tarefa') === 'recovery') {
+        } else if (
+          fragment.get('tarefa') === 'recovery' ||
+          ['recoveryContext', 'releasedSlot', 'reviewRecovery'].some((key) => fragment.has(key))
+        ) {
           showTask('recovery');
         } else if (
           new URLSearchParams(location.search).get('tarefa') === 'configuracao' &&

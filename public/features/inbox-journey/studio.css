@@ -150,10 +150,18 @@
   background: var(--product-surface);
   border-radius: 0 10px 10px;
 }
-.lm-journey-main .flow-publish-workbench > section {
+.lm-journey-main .flow-publish-workbench > section,
+#previous-versions {
   margin: 0;
+  padding: 1rem;
 }
+
+.flow-publish-workbench h3 {
+  margin-block: 0 0.65rem;
+}
+
 #previous-versions summary {
+  padding: 0;
   font-weight: 650;
   cursor: pointer;
 }
@@ -165,7 +173,7 @@
   .flow-edit-workbench,
   .flow-sim-workbench,
   .flow-publish-workbench {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   #flow-outline {
     display: grid;
@@ -175,4 +183,79 @@
     padding: 0.45rem;
     font-size: 0.83rem;
   }
+}
+
+#journey-other-work {
+  gap: 0.35rem 0.85rem;
+  margin-block: 0.65rem;
+}
+
+#journey-other-work a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.6rem;
+  border-block-end: 2px solid transparent;
+}
+
+#journey-other-work [aria-current='page'] {
+  border-block-end-color: var(--product-key);
+  color: var(--product-key);
+  background: var(--product-mint);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.flow-phase-heading {
+  padding-block-end: 0.65rem;
+}
+
+.flow-edit-workbench > *,
+.flow-sim-workbench > *,
+.flow-publish-workbench > * {
+  min-inline-size: 0;
+}
+
+#flow-outline li {
+  min-inline-size: 0;
+}
+
+.flow-sim-workbench {
+  padding: 1rem;
+  border: 1px dashed var(--journey-link);
+  border-radius: 0.55rem;
+  background: var(--product-surface);
+}
+
+.flow-sim-workbench #simulate .fields {
+  align-items: start;
+}
+
+#simulate button {
+  margin-block-start: 0.75rem;
+}
+
+#simulation-options button {
+  text-align: start;
+}
+
+.flow-sim-workbench :is(#simulation-options, #simulation) {
+  margin-block-start: 0;
+}
+
+.lm-journey-main .flow-publication-link {
+  margin-block-start: 0.65rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--journey-link);
+  text-decoration: underline;
+}
+
+#channel-pane .flow-phase-heading {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid var(--journey-link);
+}
+
+#channel-decision {
+  border-inline-start: 3px solid var(--journey-link);
 }

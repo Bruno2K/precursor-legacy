@@ -3,6 +3,27 @@
   const socket = window.LMTransport.getSocket();
   const get = (id) => document.getElementById(id);
   const $ = window.jQuery;
+  const queueEvent = 'sentinel_clients_queue';
+  const messagesEvent = 'bi-balanceamento';
+  socket.lmInlineErrors = new Set([queueEvent, messagesEvent]);
+  const status = get('sup-updated');
+  const distribution = get('sup-distribution');
+  const teamTable = get('sup-team-table');
+  const teamBody = get('tbody');
+  let lastQueueUpdate = '';
+  let receivedMetrics = false;
+  let receivedTeam = false;
+  let messagesLoaded = false;
+
+  function notice(id, text) {
+    const element = get(id);
+    if (element.textContent !== text) element.textContent = text;
+    element.hidden = !text;
+  }
+  function queueStatus(state, text) {
+    status.dataset.state = state;
+    if (status.textContent !== text) status.textContent = text;
+  }
   const reviewHost = get('operation-review');
   if (reviewHost) window.LMStaffRequests.openReview(null, null, reviewHost);
   let selectedSocket = null;
@@ -14,7 +35,7 @@
     get('confirmadeslogar').disabled =
       !socket.connected || !selectedSocket || !sessions.has(selectedSocket);
   }
-  const number = (value) => Number(value || 0).toLocaleString('pt-BR');
+  const number = (value) => (value == null ? '—' : Number(value).toLocaleString('pt-BR'));
   function duration(value) {
     if (value == null) return '—';
     const seconds = Math.max(0, Math.round(Number(value) || 0));
@@ -24,13 +45,23 @@
   }
   function refresh() {
     if (socket.connected) {
-      socket.emit('sentinel_clients_queue');
-      socket.emit('bi-balanceamento');
+      receivedMetrics = false;
+      receivedTeam = false;
+      socket.emit(queueEvent);
+      socket.emit(messagesEvent);
     }
   }
   socket.on('connect', () => {
     get('lboperador').textContent = sessionStorage.getItem('fkname') || 'Supervisor';
-    document.querySelector('.sup-live').dataset.connected = 'true';
+    queueStatus(
+      'loading',
+      lastQueueUpdate
+        ? 'Reconectado · atualizando os dados da fila…'
+        : 'Atualizando os dados da fila…',
+    );
+    if (!lastQueueUpdate) notice('sup-distribution-status', 'Aguardando dados da fila…');
+    if (!messagesLoaded) notice('sup-messages-status', 'Aguardando dados de mensagens…');
+    if (teamTable.hidden) notice('sup-team-status', 'Aguardando dados da equipe…');
     socket.emit('add user', {
       fkid: sessionStorage.getItem('fkid'),
       fkname: sessionStorage.getItem('fkname'),
@@ -46,9 +77,13 @@
     get('TempoMedio').textContent = duration(metrics.tma_seconds);
     get('btntempo').hidden = !Number(metrics.waiting);
     get('taf').textContent = duration(metrics.oldest_wait_seconds);
-    get('sup-updated').textContent =
-      'Atualizado às ' + new Date(metrics.updated_at).toLocaleTimeString('pt-BR');
-    const distribution = get('sup-distribution');
+    get('sup-no-average').hidden = metrics.tma_seconds != null;
+    get('sup-average-context').hidden = metrics.tma_seconds == null;
+    receivedMetrics = true;
+    lastQueueUpdate = new Date(metrics.updated_at).toLocaleTimeString('pt-BR');
+    queueStatus('ready', 'Fila atualizada às ' + lastQueueUpdate);
+    notice('sup-distribution-status', '');
+    get('sup-distribution-help').hidden = false;
     const focusedTone = distribution.contains(document.activeElement)
       ? document.activeElement.dataset.tone
       : null;
@@ -59,31 +94,44 @@
       ['unassigned', 'Sem responsável', 'unassigned'],
     ]) {
       const row = document.createElement('a');
+      const count = number(metrics[key]);
       row.href = 'atendein.html?presence=' + tone;
-      row.setAttribute(
-        'aria-label',
-        label + ': ' + number(metrics[key]) + '. Abrir carteira filtrada',
-      );
+      row.setAttribute('aria-label', label + ': ' + count + '. Abrir recorte em Trabalho em curso');
       row.className = 'sup-distribution-row';
       row.dataset.tone = tone;
       const title = document.createElement('span');
       title.textContent = label;
-      const bar = document.createElement('div');
+      const total = document.createElement('strong');
+      total.textContent = count;
+      const arrow = document.createElement('span');
+      arrow.className = 'sup-distribution-arrow';
+      arrow.textContent = '→';
+      arrow.setAttribute('aria-hidden', 'true');
+      const bar = document.createElement('span');
       bar.className = 'sup-bar';
+      bar.setAttribute('aria-hidden', 'true');
       const progress = document.createElement('span');
       progress.style.width =
         (Number(metrics.active) ? (Number(metrics[key]) / Number(metrics.active)) * 100 : 0) + '%';
       bar.append(progress);
-      const total = document.createElement('strong');
-      total.textContent = number(metrics[key]);
-      row.append(title, bar, total);
+      row.append(title, total, arrow, bar);
       distribution.append(row);
     }
-    if (focusedTone) distribution.querySelector('[data-tone="' + focusedTone + '"]')?.focus();
-    get('lm-metric-context').textContent =
-      `O tempo médio inclui as pausas entre o início e o encerramento da conversa. Horário de referência do dia: UTC${metrics.timezone}.`;
+    if (focusedTone) {
+      distribution
+        .querySelector('[data-tone="' + focusedTone + '"]')
+        ?.focus({ preventScroll: true });
+    }
+    const reference = get('lm-metric-context');
+    reference.textContent = metrics.timezone
+      ? 'Horário de referência do dia: UTC' + metrics.timezone + '.'
+      : '';
+    reference.hidden = !reference.textContent;
   });
-  socket.on('bi-balanceamento', (rows) => {
+  socket.on(messagesEvent, (rows) => {
+    messagesLoaded = true;
+    notice('sup-messages-status', rows.length ? '' : 'Nenhum dado de mensagens retornado.');
+    get('sup-messages-note').hidden = !rows.length;
     const parent = get('atendeinCel');
     parent.replaceChildren();
     for (const item of rows) {
@@ -109,11 +157,17 @@
     }
   });
   socket.on('sentinel_clients_alive', (payload) => {
-    const tbody = get('tbody');
-    const focusedSession = tbody.contains(document.activeElement)
+    receivedTeam = true;
+    const focusedSession = teamBody.contains(document.activeElement)
       ? document.activeElement.dataset.socket
       : null;
-    tbody.replaceChildren();
+    const previousCounts = new Map(
+      [...teamBody.querySelectorAll('[data-agent-count]')].map((cell) => [
+        cell.dataset.agentCount,
+        cell.textContent,
+      ]),
+    );
+    teamBody.replaceChildren();
     const rows = typeof payload === 'string' ? JSON.parse(payload) : payload;
     let index = 0;
     sessions = new Set();
@@ -135,8 +189,8 @@
         const td = document.createElement('td');
         const count = document.createElement('span');
         count.className = 'label';
-        count.id = prefix + item.fkid;
-        count.textContent = '0';
+        count.dataset.agentCount = prefix + item.fkid;
+        count.textContent = previousCounts.get(count.dataset.agentCount) ?? '—';
         td.append(count);
         tr.append(td);
       }
@@ -150,7 +204,7 @@
       const td = document.createElement('td');
       td.append(action);
       tr.append(td);
-      tbody.append(tr);
+      teamBody.append(tr);
       [...tr.cells].forEach((cell, i) => {
         cell.dataset.label = [
           '#',
@@ -162,30 +216,60 @@
         ][i];
       });
     }
-    if (!index) {
-      const tr = document.createElement('tr');
-      const td = document.createElement('td');
-      td.colSpan = 6;
-      td.textContent = 'Nenhum atendente conectado neste momento.';
-      tr.append(td);
-      tbody.append(tr);
-    }
+    teamTable.hidden = !index;
+    notice('sup-team-status', index ? '' : 'Nenhum atendente conectado neste momento.');
     connectionControls();
     if (focusedSession) {
-      const replacement = [...tbody.querySelectorAll('[data-socket]')].find(
+      const replacement = [...teamBody.querySelectorAll('[data-socket]')].find(
         (button) => button.dataset.socket === focusedSession,
       );
-      (replacement || get('sup-team-title')).focus();
+      (replacement || get('sup-team-title')).focus({ preventScroll: true });
     }
   });
   socket.on('view_agents', (payload) => {
     const rows = typeof payload === 'string' ? JSON.parse(payload) : payload;
-    for (const item of rows) {
-      const target = get(item.atendimentos + item.fkto);
-      if (target) target.textContent = number(item.total);
+    const totals = new Map(rows.map((item) => [item.atendimentos + item.fkto, item.total]));
+    for (const count of teamBody.querySelectorAll('[data-agent-count]')) {
+      count.textContent = number(totals.get(count.dataset.agentCount) ?? 0);
     }
   });
-  get('tbody').addEventListener('click', (event) => {
+  socket.on('operation_error', ({ event }) => {
+    if (event === queueEvent) {
+      if (!receivedMetrics) {
+        queueStatus(
+          'error',
+          lastQueueUpdate
+            ? 'Falha ao atualizar a fila · últimos dados às ' + lastQueueUpdate
+            : 'Não foi possível carregar os dados da fila',
+        );
+        notice(
+          'sup-distribution-status',
+          lastQueueUpdate
+            ? 'Exibindo a última distribuição recebida.'
+            : 'Distribuição indisponível no momento.',
+        );
+      }
+      if (!receivedTeam || !teamTable.hidden) {
+        notice(
+          'sup-team-status',
+          teamTable.hidden
+            ? 'Não foi possível atualizar a equipe.'
+            : receivedTeam
+              ? 'Não foi possível atualizar as contagens por atendente.'
+              : 'Não foi possível atualizar a equipe. Exibindo a última lista recebida.',
+        );
+      }
+    }
+    if (event === messagesEvent) {
+      notice(
+        'sup-messages-status',
+        messagesLoaded && get('atendeinCel').childElementCount
+          ? 'Não foi possível atualizar. Exibindo os últimos dados recebidos.'
+          : 'Não foi possível carregar os dados de mensagens.',
+      );
+    }
+  });
+  teamBody.addEventListener('click', (event) => {
     const button = event.target.closest('[data-socket]');
     if (!button || !socket.connected) return;
     selectedSocket = button.dataset.socket;
@@ -202,11 +286,35 @@
       selectedSocket = null;
     }
   });
-  socket.on('disconnect', () => {
+  function offline() {
     connectionControls();
-    document.querySelector('.sup-live').dataset.connected = 'false';
-    get('sup-updated').textContent = 'Sem conexão · os dados podem estar desatualizados';
-  });
+    queueStatus(
+      'offline',
+      lastQueueUpdate
+        ? 'Sem conexão · última atualização da fila às ' + lastQueueUpdate
+        : 'Sem conexão com os dados da operação',
+    );
+    notice(
+      'sup-distribution-status',
+      lastQueueUpdate
+        ? 'Exibindo a última distribuição recebida.'
+        : 'Distribuição indisponível enquanto a conexão não voltar.',
+    );
+    notice(
+      'sup-messages-status',
+      get('atendeinCel').childElementCount
+        ? 'Sem conexão. Exibindo os últimos dados recebidos.'
+        : 'Mensagens indisponíveis enquanto a conexão não voltar.',
+    );
+    notice(
+      'sup-team-status',
+      teamTable.hidden
+        ? 'Equipe indisponível enquanto a conexão não voltar.'
+        : 'Sem conexão. Exibindo a última lista recebida.',
+    );
+  }
+  socket.on('disconnect', offline);
+  socket.on('connect_error', offline);
   const dialog = get('modal-default1');
   let dialogOpener;
   dialog.addEventListener('show.bs.modal', () => {
@@ -216,7 +324,7 @@
     dialog.querySelector('[data-bs-dismiss]')?.focus();
   });
   dialog.addEventListener('hidden.bs.modal', () => {
-    const replacement = [...get('tbody').querySelectorAll('[data-socket]')].find(
+    const replacement = [...teamBody.querySelectorAll('[data-socket]')].find(
       (button) => button.dataset.socket === dialogOpener?.dataset.socket,
     );
     (replacement || get('sup-team-title')).focus();

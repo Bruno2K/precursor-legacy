@@ -54,13 +54,6 @@
   width: 18px;
   height: 18px;
 }
-.op-simulation-link {
-  display: block;
-  margin: 0 18px 12px;
-  font-size: 12px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .lm-operator .modal .modal-header {
   border-top: 0;
 }

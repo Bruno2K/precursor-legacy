@@ -1,5 +1,7 @@
 :root {
   color-scheme: light;
+  --entry-content-width: 68rem;
+  --entry-bar-height: 5rem;
   --entry-ink: #0f1713;
   --entry-muted: #43524b;
   --entry-canvas: #f6fbf9;
@@ -38,8 +40,12 @@ body {
   outline-offset: 3px;
 }
 
-.entry-skip:not(:focus) {
+.entry-skip {
   position: absolute;
+  z-index: 1;
+}
+
+.entry-skip:not(:focus) {
   clip-path: inset(50%);
   width: 1px;
   height: 1px;
@@ -47,7 +53,8 @@ body {
 }
 
 .entry-skip:focus {
-  display: inline-block;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
   padding: 0.75rem;
   color: var(--entry-ink);
   background: var(--entry-field);
@@ -55,11 +62,11 @@ body {
 
 .access-bar {
   display: flex;
-  min-height: 5rem;
+  min-height: var(--entry-bar-height);
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.9rem max(1rem, calc((100vw - 68rem) / 2));
+  padding: 0.5rem max(1rem, calc((100% - var(--entry-content-width)) / 2));
   background: var(--entry-field);
   border-bottom: 1px solid var(--entry-line);
 }
@@ -71,13 +78,9 @@ body {
 }
 
 .entry-theme {
-  border: 1px solid #87968e;
-  color: #f2f7f5;
+  border: 1px solid var(--entry-line);
+  color: var(--entry-ink);
   background: transparent;
-}
-
-.entry-theme:focus-visible {
-  outline-color: #11d18b;
 }
 
 .access-main h1 {
@@ -140,8 +143,8 @@ body {
 
 .entry-password {
   display: flex;
-  align-items: center;
-  gap: 0.4rem;
+  align-items: stretch;
+  gap: 0.5rem;
 }
 
 .entry-password button,
@@ -155,6 +158,8 @@ body {
 }
 
 .entry-password button {
+  flex: 0 0 6rem;
+  padding-inline: 0.5rem;
   border: 1px solid var(--entry-line);
   color: var(--entry-ink);
   background: var(--entry-field);
@@ -178,6 +183,7 @@ button:disabled {
 }
 
 .remember input {
+  flex: 0 0 1.2rem;
   width: 1.2rem;
   height: 1.2rem;
   accent-color: var(--entry-action);
@@ -189,6 +195,33 @@ button:disabled {
   color: var(--entry-error);
 }
 
+#login-form input[aria-invalid='true'] {
+  border-color: var(--entry-error);
+}
+
+.entry-alert {
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 3px solid currentColor;
+}
+
+.entry-alert:focus {
+  outline: 2px solid var(--entry-action);
+  outline-offset: 3px;
+}
+
+.entry-feedback {
+  display: grid;
+  margin-top: 0.75rem;
+}
+
+.entry-feedback > p {
+  grid-area: 1 / 1;
+}
+
+.entry-feedback:has(.entry-status:not(:empty)) .entry-help {
+  visibility: hidden;
+}
+
 .entry-help,
 .entry-status,
 .entry-noscript {
@@ -196,23 +229,15 @@ button:disabled {
   color: var(--entry-muted);
 }
 
-.entry-status:empty {
-  display: none;
-}
-
 [data-entry-theme='dark'] .access-bar img {
   content: url('/brand/retorna-on-dark.svg');
 }
-.entry-theme {
-  border-color: var(--entry-line);
-  color: var(--entry-ink);
-}
 
 .access-main {
-  width: min(100%, 80rem);
+  width: min(calc(100% - 2rem), var(--entry-content-width));
   margin-inline: auto;
-  min-height: calc(100dvh - 5rem);
-  padding: clamp(1.25rem, 6vw, 5rem);
+  min-height: calc(100dvh - var(--entry-bar-height));
+  padding-block: clamp(1.25rem, 6vh, 5rem);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.82fr);
   align-items: stretch;
@@ -242,5 +267,53 @@ button:disabled {
   }
   .access-main::before {
     display: none;
+  }
+}
+
+@media (max-height: 600px) {
+  :root {
+    --entry-bar-height: 3.9rem;
+  }
+
+  .access-main {
+    padding-block: 0.75rem;
+  }
+
+  .access-main h1 {
+    margin-bottom: 0.65rem;
+  }
+
+  .access-lane {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    padding-block: 0.35rem;
+  }
+
+  .access-lane p {
+    font-size: 0.875rem;
+    margin: 0;
+  }
+
+  .entry-areas {
+    gap: 0.35rem;
+  }
+
+  .entry-areas a {
+    padding-inline: 0.55rem;
+  }
+
+  #login-form {
+    gap: 0.6rem;
+    margin-top: 0.65rem;
+  }
+
+  .entry-field {
+    gap: 0.25rem;
+  }
+
+  .entry-feedback {
+    margin-top: 0.45rem;
   }
 }
