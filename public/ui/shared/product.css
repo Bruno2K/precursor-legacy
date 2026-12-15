@@ -83,53 +83,6 @@ body[data-product-shell] .lm-topbar .lm-sidebar-mobile {
   font: 600 0.82rem/1 var(--retorna-font);
 }
 
-.product-quick-nav {
-  order: -1;
-  display: flex;
-  align-items: stretch;
-  min-height: 100%;
-  align-self: stretch;
-  gap: 0.25rem;
-}
-
-.product-quick-nav a {
-  order: var(--quick-order, 0);
-  display: grid;
-  place-items: center;
-  padding: 0.25rem clamp(0.35rem, 1.25vw, 1rem);
-  border-block-end: 3px solid transparent;
-  font-size: 0.87rem;
-  font-weight: 590;
-  text-align: center;
-  line-height: 1.25;
-  color: var(--product-muted);
-  text-decoration: none;
-}
-
-.product-quick-nav a[data-priority='0'] {
-  --quick-order: 0;
-}
-.product-quick-nav a[data-priority='1'] {
-  --quick-order: 1;
-}
-.product-quick-nav a[data-priority='2'] {
-  --quick-order: 2;
-}
-.product-quick-nav a[data-priority='3'] {
-  --quick-order: 3;
-}
-
-.product-quick-nav a[aria-current],
-.product-quick-nav a:hover {
-  color: var(--product-key);
-  border-block-end-color: var(--product-key);
-  background: var(--product-mint);
-}
-
-.lm-sidebar-collapsed .product-quick-nav {
-  display: none;
-}
-
 body[data-product-shell] #sidebar {
   position: fixed;
   inset: calc(var(--lm-header-height) + 14px) max(12px, calc((100vw - 68rem) / 2)) auto;
@@ -373,9 +326,6 @@ body[data-product-shell] :is(a, button, input, select, summary):focus-visible {
 }
 
 @media (max-width: 925px) {
-  .product-quick-nav {
-    display: none;
-  }
   body[data-product-shell] .lm-sidebar-links {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -970,4 +920,194 @@ body[data-product-shell] .decisions-page nav.decision-links a[aria-current='page
   padding: 1rem;
   border-radius: 16px;
   border: 1px solid var(--product-line);
+}
+
+/* Retorna navigation: persistent rail on wide screens, modal drawer otherwise. */
+.lm-product-rail {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  body[data-product-shell] {
+    --product-rail-width: 220px;
+  }
+
+  body[data-product-shell].lm-sidebar-collapsed {
+    --product-rail-width: 70px;
+  }
+
+  body[data-product-shell].lm-operator .op-shell {
+    grid-template-columns: var(--product-rail-width) minmax(0, 1fr);
+  }
+
+  body[data-product-shell].lm-operator :is(.op-workspace, .op-history) {
+    grid-column: 2;
+  }
+
+  body[data-product-shell].lm-supervisor .px-content {
+    width: calc(100% - var(--product-rail-width));
+    max-width: none;
+    margin-inline-start: var(--product-rail-width) !important;
+  }
+
+  body[data-product-shell].lm-journey {
+    padding-inline-start: var(--product-rail-width);
+  }
+
+  body[data-product-shell] .lm-product-rail {
+    position: fixed;
+    inset: var(--lm-header-height) auto 0 0;
+    box-sizing: border-box;
+    width: var(--product-rail-width);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--product-surface);
+    color: var(--product-ink);
+    border-inline-end: 1px solid var(--product-line);
+    z-index: 1020;
+  }
+
+  .lm-rail-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    padding: 0.65rem 0.65rem 0.45rem 1rem;
+    color: var(--product-muted);
+    font-weight: 680;
+    font-size: 0.8rem;
+  }
+
+  .lm-rail-links {
+    position: relative;
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 0.15rem 0.55rem 0.9rem;
+  }
+
+  .lm-rail-group + .lm-rail-group {
+    margin-top: 0.7rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--product-line);
+  }
+
+  .lm-rail-group h2 {
+    margin: 0;
+    padding: 0.35rem 0.58rem 0.3rem;
+    color: var(--product-muted);
+    font: 670 0.73rem/1.25 var(--retorna-font);
+  }
+
+  .lm-rail-link,
+  .lm-rail-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.62rem;
+    min-height: 44px;
+    color: var(--product-ink) !important;
+    text-decoration: none !important;
+    font: 570 0.82rem/1.3 var(--retorna-font);
+    border-radius: 8px;
+    border: 1px solid transparent;
+  }
+
+  .lm-rail-link {
+    position: relative;
+    padding: 0.3rem 0.56rem;
+  }
+
+  .lm-rail-link:hover,
+  .lm-rail-toggle:hover {
+    background: var(--product-paper);
+    border-color: var(--product-line);
+  }
+
+  .lm-rail-link[aria-current='page'] {
+    background: var(--product-mint);
+    border-color: var(--product-line);
+    color: var(--product-key) !important;
+    font-weight: 720;
+  }
+
+  .lm-rail-link[aria-current='page']::before {
+    position: absolute;
+    inset: 0.5rem auto 0.5rem 0;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--product-key);
+    content: '';
+  }
+
+  .lm-rail-link svg,
+  .lm-rail-toggle svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .lm-rail-toggle {
+    justify-content: center;
+    width: 44px;
+    flex: 0 0 44px;
+    padding: 0;
+    background: var(--product-surface);
+    border-color: var(--product-line);
+    cursor: pointer;
+  }
+
+  body[data-product-shell] .lm-rail-toggle .lm-sidebar-label,
+  body[data-product-shell].lm-sidebar-collapsed .lm-product-rail .lm-sidebar-label,
+  .lm-sidebar-collapsed .lm-rail-group h2,
+  .lm-sidebar-collapsed .lm-rail-top > span {
+    display: none;
+  }
+
+  .lm-sidebar-collapsed .lm-rail-toggle svg {
+    transform: rotate(180deg);
+  }
+
+  .lm-sidebar-collapsed .lm-rail-top,
+  .lm-sidebar-collapsed .lm-rail-link {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .lm-product-rail :is(a, button):focus-visible {
+    outline-offset: -3px !important;
+  }
+}
+
+@media (max-width: 1199px) {
+  body[data-product-shell] #sidebar {
+    inset: 0 auto 0 0;
+    width: min(25rem, 100%);
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0 14px 14px 0;
+  }
+
+  body[data-product-shell] .lm-sidebar-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body[data-product-shell] .lm-sidebar-extras .lm-sidebar-collapse {
+    display: none;
+  }
+
+  body[data-product-shell] .lm-sidebar-heading {
+    padding-top: max(var(--destinations-inset), env(safe-area-inset-top));
+  }
+
+  body[data-product-shell] .lm-sidebar-footer {
+    padding-bottom: max(0.4rem, env(safe-area-inset-bottom));
+  }
 }

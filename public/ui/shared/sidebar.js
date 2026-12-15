@@ -3,6 +3,12 @@
   const paths = {
     calendar:
       '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18M8 15h3"/>',
+    configuration:
+      '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h8m-8 3h8"/><circle cx="10" cy="14" r="1"/><circle cx="14" cy="17" r="1"/>',
+    contacts:
+      '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4m-4 5h4m4 0c0-3 6-3 6 0"/><circle cx="14" cy="10" r="2"/>',
+    channel:
+      '<path d="M20 11.5a8 8 0 0 1-12 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M9 8c-2 2 3 7 5 5l1-1-2-1-1 1-2-2 1-1-1-2Z"/>',
     dashboard: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
     chat: '<path d="M20 11a8 8 0 0 1-8 8H5l-3 2v-6a8 8 0 1 1 18-4Z"/><path d="M7 10h8M7 14h5"/>',
     history: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2M4 4v5h5"/>',
@@ -13,6 +19,7 @@
     settings:
       '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>',
     moon: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     close: '<path d="m6 6 12 12M18 6 6 18"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
     collapse: '<path d="m14 6-6 6 6 6"/>',
@@ -39,7 +46,7 @@
     [
       'Pessoas',
       [
-        ['/supervisor/clientes.html', 'Localizar cadastro', 'team', 'manager'],
+        ['/supervisor/clientes.html', 'Localizar cadastro', 'contacts', 'manager'],
         ['/supervisor/mailing.html', 'Importar contatos', 'list', 'legacy'],
         ['/supervisor/agentes.html', 'Equipe e acessos', 'team', 'manager'],
       ],
@@ -50,7 +57,7 @@
         ['/supervisor/regras.html', 'Regras da clínica', 'settings', 'manager'],
         ['/supervisor/template.html', 'Modelos de mensagem', 'chat', 'legacy'],
         ['/supervisor/cadsta.html', 'Motivos de encerramento', 'check', 'manager'],
-        ['/supervisor/canal.html', 'Conexão WhatsApp', 'settings', 'manager'],
+        ['/supervisor/canal.html', 'Conexão WhatsApp', 'channel', 'manager'],
       ],
     ],
   ];
@@ -60,6 +67,23 @@
   };
   function currentPath() {
     return aliases[location.pathname] || location.pathname;
+  }
+  const agendaSettings = '/atendente/agenda.html?tarefa=configuracao';
+  function destinationPath() {
+    return currentPath() === '/atendente/agenda.html' &&
+      new URLSearchParams(location.search).get('tarefa') === 'configuracao'
+      ? agendaSettings
+      : currentPath();
+  }
+  function bindJourneyOrigin(link) {
+    const withOrigin = () => {
+      const params = new URLSearchParams({
+        voltar: location.pathname + location.search + location.hash,
+      });
+      link.href = '/jornada?' + params;
+    };
+    link.addEventListener('pointerdown', withOrigin);
+    link.addEventListener('click', withOrigin);
   }
   function journeyReturn(manager) {
     const target = new URLSearchParams(location.search).get('voltar');
@@ -180,9 +204,35 @@
     mobile.setAttribute('aria-label', 'Abrir navegação');
     mobile.setAttribute('aria-controls', 'sidebar');
     mobile.setAttribute('aria-expanded', 'false');
-    mobile.innerHTML =
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Todos os destinos</span>';
+    mobile.innerHTML = '<span></span>';
     if (!mobile.isConnected) document.querySelector('.px-navbar,.op-topbar')?.prepend(mobile);
+    const wide = window.matchMedia?.('(min-width: 1200px)');
+    function syncMenuTrigger() {
+      const desktop = !wide || wide.matches;
+      mobile.querySelector('span').textContent = desktop ? 'Todos os destinos' : 'Menu';
+      mobile.setAttribute('aria-label', desktop ? 'Todos os destinos' : 'Abrir navegação');
+      mobile.querySelector('svg')?.remove();
+      mobile.prepend(icon(desktop ? 'search' : 'menu'));
+    }
+    syncMenuTrigger();
+    wide?.addEventListener('change', syncMenuTrigger);
+
+    const rail = document.createElement('aside');
+    rail.className = 'lm-product-rail';
+    rail.setAttribute('aria-label', 'Barra lateral');
+    const railLinks = document.createElement('nav');
+    railLinks.id = 'lm-rail-links';
+    railLinks.className = 'lm-rail-links';
+    railLinks.setAttribute('aria-label', 'Navegação principal');
+    const railTop = document.createElement('div');
+    railTop.className = 'lm-rail-top';
+    railTop.innerHTML = '<span>Áreas de trabalho</span>';
+    const railToggle = action('Recolher barra lateral', 'collapse');
+    railToggle.className = 'lm-rail-toggle';
+    railToggle.setAttribute('aria-controls', 'lm-rail-links');
+    railTop.append(railToggle);
+    rail.append(railTop, railLinks);
+    document.body.append(rail);
     const heading = document.createElement('div');
     heading.className = 'lm-sidebar-heading';
     heading.innerHTML =
@@ -198,11 +248,6 @@
     const nav = document.createElement('nav');
     nav.className = 'lm-sidebar-links';
     nav.setAttribute('aria-label', 'Áreas de trabalho');
-    const quick = document.createElement('nav');
-    quick.className = 'product-quick-nav';
-    quick.setAttribute('aria-label', 'Principais destinos');
-    const header = mobile.closest('header') || document.querySelector('.op-topbar');
-    header?.querySelector('.op-header-brand')?.after(quick);
     const find = document.createElement('input');
     find.type = 'search';
     find.id = 'product-destination-search';
@@ -239,76 +284,80 @@
     find.addEventListener('input', filterMenu);
 
     function renderMenu(manager) {
-      const focused = nav.contains(document.activeElement)
-        ? document.activeElement.getAttribute('href')
-        : null;
+      const focused = document.activeElement;
+      const focusedList = nav.contains(focused)
+        ? nav
+        : railLinks.contains(focused)
+          ? railLinks
+          : null;
+      const focusedRoute = focusedList ? focused.dataset.route : null;
       nav.replaceChildren();
-      const path = currentPath();
-      quick.replaceChildren();
-      const profile = Number(sessionStorage.getItem('perfil'));
-      const primary = manager
-        ? profile === 1
-          ? [
-              '/supervisor/report1.html',
-              '/supervisor/dashboard.html',
-              '/atendente/agenda.html',
-              '/supervisor/clientes.html',
-            ]
-          : ['/supervisor/dashboard.html', '/supervisor/atendein.html', '/atendente/agenda.html']
-        : ['/atendente/chat.html', '/atendente/agenda.html', '/atendente/consulta.html'];
+      railLinks.replaceChildren();
+      const path = destinationPath();
       for (const [label, items] of groups) {
         const section = document.createElement('div');
         section.className = 'lm-sidebar-group';
         const title = document.createElement('span');
         title.className = 'lm-sidebar-section';
         title.textContent = label;
-        for (const [href, text, name, access] of items) {
+        const railSection = document.createElement('div');
+        railSection.className = 'lm-rail-group';
+        const railTitle = document.createElement('h2');
+        railTitle.textContent = label;
+        railSection.append(railTitle);
+        const available =
+          label === 'Funcionamento'
+            ? [[agendaSettings, 'Configuração da agenda', 'configuration', 'manager'], ...items]
+            : items;
+        for (const [href, text, name, access] of available) {
           if (access && !manager) continue;
           if (access === 'legacy' && window.LMRuntime?.messagingProvider === 'baileys') continue;
           const link = document.createElement('a');
           link.className = 'lm-sidebar-item';
           link.href = href;
+          link.dataset.route = href;
           link.title = text;
+          link.setAttribute('aria-label', text);
           if (path === href) link.setAttribute('aria-current', 'page');
-          if (role === 'operator' && href === '/atendente/consulta.html') link.id = 'buttonConsult';
-          if (href === '/jornada' && path !== href) {
-            const withOrigin = () => {
-              const params = new URLSearchParams({
-                voltar: location.pathname + location.search + location.hash,
-              });
-              link.href = '/jornada?' + params;
-            };
-            link.addEventListener('pointerdown', withOrigin);
-            link.addEventListener('click', withOrigin);
-          }
-          link.append(icon(name));
           const span = document.createElement('span');
           span.className = 'lm-sidebar-label';
           span.textContent = text;
-          link.append(span);
-          section.append(link);
-          if (primary.includes(href)) {
-            const shortcut = document.createElement('a');
-            shortcut.href = href;
-            shortcut.textContent = href === '/supervisor/clientes.html' ? 'Cadastros' : text;
-            shortcut.prepend(icon(name));
-            if (path === href) shortcut.setAttribute('aria-current', 'location');
-            shortcut.dataset.priority = primary.indexOf(href);
-            quick.append(shortcut);
+          link.append(icon(name), span);
+          const railLink = link.cloneNode(true);
+          railLink.className = 'lm-rail-link';
+          if (role === 'operator' && href === '/atendente/consulta.html') link.id = 'buttonConsult';
+          if (href === '/jornada' && path !== href) {
+            bindJourneyOrigin(link);
+            bindJourneyOrigin(railLink);
           }
+          section.append(link);
+          railSection.append(railLink);
         }
         if (section.childElementCount) {
           section.prepend(title);
           nav.append(section);
+          railLinks.append(railSection);
         }
       }
       filterMenu();
-      if (focused) {
-        const links = [...nav.querySelectorAll('a')];
+      const activeLink = railLinks.querySelector('[aria-current="page"]');
+      if (activeLink) {
+        const top =
+          activeLink.getBoundingClientRect().top -
+          railLinks.getBoundingClientRect().top +
+          railLinks.scrollTop;
+        if (top + activeLink.offsetHeight > railLinks.clientHeight || top < railLinks.scrollTop)
+          railLinks.scrollTop = Math.max(0, top - railLinks.clientHeight / 2);
+      }
+      if (focusedRoute) {
+        const next = [...focusedList.querySelectorAll('a')].find(
+          (link) => link.dataset.route === focusedRoute && !link.hidden,
+        );
         (
-          links.find((link) => link.getAttribute('href') === focused) ||
-          nav.querySelector('[aria-current]')
-        )?.focus();
+          next ||
+          focusedList.querySelector('[aria-current]') ||
+          (focusedList === nav ? find : railToggle)
+        ).focus();
       }
     }
     renderMenu(
@@ -349,7 +398,7 @@
     indicator.setAttribute('aria-hidden', 'true');
     theme.append(indicator);
     extras.append(theme);
-    const collapse = action('Ocultar atalhos no topo', 'collapse');
+    const collapse = action('Recolher barra lateral', 'collapse');
     collapse.classList.add('lm-sidebar-collapse');
     extras.append(collapse);
     host.append(footer);
@@ -362,10 +411,13 @@
     function sync() {
       document.body.classList.toggle('lm-sidebar-collapsed', !!collapsed);
       collapse.setAttribute('aria-expanded', String(!collapsed));
-      const text = collapsed ? 'Mostrar atalhos no topo' : 'Ocultar atalhos no topo';
-      collapse.title = text;
-      collapse.setAttribute('aria-label', text);
-      collapse.querySelector('.lm-sidebar-label').textContent = text;
+      const text = collapsed ? 'Expandir barra lateral' : 'Recolher barra lateral';
+      railToggle.setAttribute('aria-expanded', String(!collapsed));
+      for (const control of [collapse, railToggle]) {
+        control.title = text;
+        control.setAttribute('aria-label', text);
+        control.querySelector('.lm-sidebar-label').textContent = text;
+      }
     }
     let background = [];
     function close({ focus = false } = {}) {
@@ -385,7 +437,7 @@
       if (document.body.classList.contains('lm-sidebar-open')) return;
       background = [
         ...document.querySelectorAll(
-          '.px-content,.op-workspace,.op-history,.lm-journey-main,.lm-topbar,.lm-skip',
+          '.px-content,.op-workspace,.op-history,.lm-journey-main,.lm-topbar,.lm-skip,.lm-product-rail',
         ),
       ].map((node) => [node, node.inert]);
       background.forEach(([node]) => {
@@ -405,7 +457,7 @@
     }
     sync();
     window.LMTheme?.sync();
-    collapse.addEventListener('click', () => {
+    function toggleRail() {
       collapsed = !collapsed;
       sync();
       try {
@@ -413,7 +465,9 @@
       } catch (_) {
         /* Optional persistence. */
       }
-    });
+    }
+    collapse.addEventListener('click', toggleRail);
+    railToggle.addEventListener('click', toggleRail);
     mobile.addEventListener('click', () =>
       document.body.classList.contains('lm-sidebar-open') ? close({ focus: true }) : open(),
     );
