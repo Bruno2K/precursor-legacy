@@ -110,7 +110,7 @@ async function authorize(event, input, user, db) {
   if (event === 'unblock_agent')
     Object.assign(p, { fkid_supervisor: user.id, fkname_supervisor: user.nome });
   if (['add_agent', 'upd_agent'].includes(event) && p.pwd !== true && p.pwd !== 'true') {
-    if (![1, 2, 3].includes(Number(p.perfil))) throw fail('VALIDATION', 'Perfil inválido');
+    if (![1, 2, 3, 4].includes(Number(p.perfil))) throw fail('VALIDATION', 'Perfil inválido');
     p.nome = text(p.nome, 100);
     p.usuario = text(p.usuario, 30);
     if (!p.usuario.trim() || !p.nome.trim()) throw fail('VALIDATION');

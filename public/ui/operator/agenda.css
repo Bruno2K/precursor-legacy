@@ -944,10 +944,6 @@ body[data-product-shell] .clinic-day .clinic-day-switch button[aria-pressed='tru
 }
 
 .clinic-day-booking-dialog .lm-agenda-fields > label,
-.clinic-day #agenda-settings .lm-agenda-fields > label {
-  flex: 1 1 12rem;
-}
-
 .clinic-day .clinic-day-page-nav p {
   flex: 1;
   color: var(--product-muted);
@@ -961,14 +957,6 @@ body[data-product-shell] .clinic-day .clinic-day-switch button[aria-pressed='tru
 .clinic-day-recovery-lane h4,
 .clinic-day-recovery-lane h5 {
   margin-block: 0.65rem 0.45rem;
-}
-
-.clinic-day #agenda-settings > section + section {
-  margin-block-start: var(--clinic-card-gap);
-}
-
-.clinic-day #agenda-settings > section > section[data-section] {
-  padding-block: 0.75rem;
 }
 
 @container (min-width: 54rem) {

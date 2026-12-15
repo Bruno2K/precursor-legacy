@@ -1,4 +1,5 @@
 'use strict';
+const { professionalName } = require('./repository');
 const { query, transaction } = require('../../platform/database');
 const { fail, isSupervisor } = require('../../platform/security');
 const { authorize, id, settings, audit } = require('./repository');
@@ -42,7 +43,7 @@ async function overview(db, actor) {
   const bookings = await query(
     db,
     `SELECT b.id,b.revision,b.status,b.professional_id AS professionalId,b.start_ms AS startMs,b.end_ms AS endMs,
-       p.display_name AS professional,s.display_name AS service,u.nome AS owner,
+       ${professionalName('p')} AS professional,s.display_name AS service,u.nome AS owner,
        c.booking_id IS NOT NULL AS confirmed,j.outbox_id IS NOT NULL AS reminderPrepared,
        CASE WHEN l.id IS NULL OR a.sessionid IS NULL OR contact.mobile<>CAST(a.mobile AS CHAR CHARACTER SET ascii) COLLATE ascii_bin THEN 'link_required'
          WHEN opposition.contact_id IS NOT NULL THEN 'opposed'
@@ -74,7 +75,7 @@ async function overview(db, actor) {
     db,
     `SELECT q.kind,q.id,q.intent,q.code,q.state,b.revision,b.id AS bookingId,
        b.professional_id AS professionalId,b.start_ms AS startMs,b.end_ms AS endMs,
-       p.display_name AS professional,u.nome AS owner,triage.nome AS triageOwner,
+       ${professionalName('p')} AS professional,u.nome AS owner,triage.nome AS triageOwner,
        q.booking_id IS NULL AND handling.triaged_by IS NULL AS claimable,
        q.booking_id IS NOT NULL OR handling.triaged_by=? AS closable
      FROM (

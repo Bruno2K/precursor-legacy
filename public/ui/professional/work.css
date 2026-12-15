@@ -1,0 +1,97 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--product-paper);
+  color: var(--ui-text);
+  font:
+    1rem/1.5 Inter,
+    system-ui,
+    sans-serif;
+}
+main {
+  padding: clamp(1rem, 3vw, 3rem);
+  max-width: 78rem;
+  margin-inline-start: var(--product-rail-width, 0px);
+}
+main button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+  background: var(--product-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 0.45rem;
+  padding: 0.45rem 0.65rem;
+}
+button {
+  cursor: pointer;
+}
+#records article {
+  padding: 1rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.6rem;
+  background: var(--product-surface);
+  margin: 0.6rem 0;
+  overflow-wrap: anywhere;
+}
+article p {
+  margin: 0.3rem 0;
+}
+a {
+  color: var(--ui-accent);
+  text-decoration: underline;
+}
+#filters,
+#paging {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.booking-start {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--product-key);
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.professional-profile :is(#profile-directory, #agenda-configuration) {
+  padding: clamp(0.8rem, 2vw, 1.4rem);
+  border: 1px solid var(--ui-border);
+  border-radius: 0.65rem;
+  background: var(--product-surface);
+}
+.professional-profile :is(.profile-editor, .lm-agenda-fields, .profile-switch) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+.professional-profile :is(.profile-editor, .profile-switch, details) {
+  margin-block: 1rem;
+}
+.professional-profile label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.professional-profile :is(input, select, textarea) {
+  max-width: 100%;
+}
+.professional-profile button[aria-pressed='true'] {
+  color: var(--product-key);
+  background: var(--product-mint);
+  border-color: currentColor;
+}
+.professional-profile textarea {
+  border: 1px solid var(--ui-border);
+  border-radius: 0.45rem;
+  background: var(--product-surface);
+  color: inherit;
+  font: inherit;
+}

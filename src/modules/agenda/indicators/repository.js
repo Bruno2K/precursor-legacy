@@ -1,4 +1,5 @@
 'use strict';
+const { professionalName } = require('../repository');
 const { query } = require('../../../platform/database');
 const { isSupervisor } = require('../../../platform/security');
 const { visibleSession } = require('../recovery/scope');
@@ -113,7 +114,7 @@ function bookingRows(conn, actor, period, selection) {
              COALESCE(later.previous_status,b.status) AS status,
              COALESCE(later.previous_start_ms,b.start_ms) AS at,
              COALESCE(later.previous_end_ms,b.end_ms) AS endMs,
-             s.display_name AS serviceName,p.display_name AS professionalName,u.nome AS ownerName
+             s.display_name AS serviceName,${professionalName('p')} AS professionalName,u.nome AS ownerName
       FROM candidates q JOIN app_agenda_bookings b ON b.id=q.id
       ${names} ${owners('b.session_id')}
       LEFT JOIN app_conversation_patient_contexts ctx ON ctx.id=b.context_id AND ctx.session_id=b.session_id
@@ -165,7 +166,7 @@ function recoveryRows(conn, period, selection) {
     `
     SELECT b.id,b.professional_id AS professionalId,b.service_id AS serviceId,
            e.start_ms AS startMs,${millis('e.created_at')} AS at,
-           s.display_name AS serviceName,p.display_name AS professionalName,u.nome AS ownerName,
+           s.display_name AS serviceName,${professionalName('p')} AS professionalName,u.nome AS ownerName,
            EXISTS (SELECT 1 FROM app_agenda_recovery_offers o
                    WHERE o.source_id=b.id AND o.created_at<?) AS offered,
            EXISTS (SELECT 1 FROM app_agenda_recovery_offers o
@@ -218,13 +219,13 @@ async function options(conn, actor) {
     ),
     professionals: await query(
       conn,
-      'SELECT id,display_name AS name FROM app_agenda_professionals ORDER BY display_name,id',
+      `SELECT p.id,${professionalName('p')} AS name FROM app_agenda_professionals p ORDER BY name,p.id`,
     ),
     services: await query(
       conn,
       `SELECT s.id,s.professional_id AS professionalId,
-      CONCAT(s.display_name,' · ',p.display_name) AS name FROM app_agenda_services s
-      JOIN app_agenda_professionals p ON p.id=s.professional_id ORDER BY s.display_name,p.display_name,s.id`,
+      CONCAT(s.display_name,' · ',${professionalName('p')}) AS name FROM app_agenda_services s
+      JOIN app_agenda_professionals p ON p.id=s.professional_id ORDER BY s.display_name,name,s.id`,
     ),
   };
 }

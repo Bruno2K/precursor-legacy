@@ -1,6 +1,19 @@
 'use strict';
 const { query, transaction } = require('../../platform/database');
 const { fail, isSupervisor } = require('../../platform/security');
+function allowsApplication(user, application) {
+  const role = Number(user.perfil);
+  switch (Number(application)) {
+    case 2:
+      return isSupervisor(user);
+    case 3:
+      return [1, 2, 3].includes(role);
+    case 4:
+      return role === 4;
+    default:
+      return false;
+  }
+}
 async function createSession(
   database,
   { verifiedUser, application, tokenHash, expiresAt, upgradedPassword },
@@ -14,10 +27,17 @@ async function createSession(
       current.senha !== verifiedUser.senha ||
       Number(current.status) !== 1 ||
       String(current.bloqueado).toLowerCase() === 'sim' ||
-      ![1, 2, 3].includes(Number(current.perfil)) ||
-      (Number(application) === 2 && !isSupervisor(current))
+      !allowsApplication(current, application)
     )
       throw fail('UNAUTHENTICATED');
+    if (Number(current.perfil) === 4) {
+      const links = await query(
+        connection,
+        'SELECT professional_id FROM app_professional_access WHERE user_id=? FOR UPDATE',
+        [current.id],
+      );
+      if (!links.length) throw fail('UNAUTHENTICATED');
+    }
     if (upgradedPassword) {
       await query(connection, 'UPDATE tab_usuarios SET senha=? WHERE id=?', [
         upgradedPassword,
@@ -34,4 +54,4 @@ async function createSession(
     return current;
   });
 }
-module.exports = { createSession };
+module.exports = { createSession, allowsApplication };

@@ -171,7 +171,9 @@
           ? Number(result.perfil) === 1
             ? 'report1.html'
             : 'dashboard.html'
-          : 'chat.html';
+          : Number(result.perfil) === 4
+            ? '/profissional/meu-dia'
+            : 'chat.html';
       location.assign(destination);
     } catch (err) {
       failure(

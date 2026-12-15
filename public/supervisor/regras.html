@@ -28,22 +28,19 @@
     <header class="op-topbar lm-topbar" data-lm-header="supervisor"></header>
     <main class="px-content decisions-page">
       <header class="decisions-heading"><h1>Regras da clínica</h1></header>
+      <section class="decision-record" aria-labelledby="clinic-zone">
+        <h2 id="clinic-zone">Fuso da clínica</h2>
+        <p>Define os horários usados para agendar na clínica.</p>
+        <form id="clinic-zone-form" hidden>
+          <label for="clinic-zone-value">Fuso horário (IANA)</label>
+          <input id="clinic-zone-value" placeholder="America/Sao_Paulo" maxlength="64" required />
+          <button class="btn" type="submit">Salvar fuso</button>
+        </form>
+        <p role="status" id="clinic-zone-status">Carregando fuso…</p>
+      </section>
       <nav aria-labelledby="rules-question">
         <h2 id="rules-question">O que você quer consultar ou alterar?</h2>
         <ul class="rules-choices" role="list">
-          <li>
-            <a
-              href="/atendente/agenda.html?tarefa=configuracao"
-              aria-labelledby="rule-agenda"
-              aria-describedby="rule-agenda-scope"
-            >
-              <span class="rules-choice-title" id="rule-agenda">Disponibilidade da agenda</span>
-              <span aria-hidden="true">→</span>
-              <span class="rules-choice-scope" id="rule-agenda-scope"
-                >Fuso, expediente, profissionais, serviços e bloqueios em Dia da clínica.</span
-              >
-            </a>
-          </li>
           <li>
             <a
               href="/supervisor/canal.html"

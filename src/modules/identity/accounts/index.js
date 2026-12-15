@@ -21,9 +21,27 @@ function profile(input) {
   const role = Number(input.perfil),
     name = text(input.nome, 100).trim(),
     username = text(input.usuario, 30).trim();
-  if (![1, 2, 3].includes(role) || !name || !username)
+  if (![1, 2, 3, 4].includes(role) || !name || !username)
     throw fail('VALIDATION', 'Perfil, nome ou usuário inválido.');
   return [role, name, username];
+}
+function professionalFields(role, input, creating = false) {
+  if (role !== 4) return null;
+  const { professionalId, createProfessional, category, specialty = '' } = input;
+  const validTarget =
+    createProfessional === true
+      ? creating && professionalId === undefined
+      : createProfessional === undefined &&
+        typeof professionalId === 'string' &&
+        /^[0-9a-f-]{36}$/.test(professionalId);
+  if (!validTarget || !['medical', 'nursing', 'other'].includes(category))
+    throw fail('VALIDATION', 'Selecione o cadastro e a categoria profissional.');
+  return {
+    professionalId,
+    createProfessional,
+    category,
+    specialty: text(specialty, 100).trim() || null,
+  };
 }
 async function accountWrite(action) {
   try {
@@ -51,8 +69,10 @@ function createAccounts({
     async create(actor, input) {
       manager(actor);
       const values = profile(input);
+      if (values[0] === 2) throw fail('VALIDATION', 'Supervisor é um perfil legado.');
+      const link = professionalFields(values[0], input, true);
       const password = await hashPassword(input.senha);
-      await accountWrite(() => repository.create([...values, password]));
+      await accountWrite(() => repository.create([...values, password], link, actor));
     },
     async update(actor, input) {
       manager(actor);
@@ -64,10 +84,16 @@ function createAccounts({
         changed = await accountWrite(() => repository.updatePassword(id, password));
       } else {
         const values = profile(input);
-        if (![0, 1, '0', '1'].includes(input.userLock))
+        if (values[0] === 3 && ![0, 1, '0', '1'].includes(input.userLock))
           throw fail('VALIDATION', 'Estado da fila inválido.');
         changed = await accountWrite(() =>
-          repository.updateDetails(id, [...values, input.userLock]),
+          repository.updateDetails(
+            id,
+            [...values, values[0] === 3 ? input.userLock : null],
+            professionalFields(values[0], input),
+            input.expectedRole,
+            input.expectedProfessionalId,
+          ),
         );
       }
       if (!changed) throw fail('CONFLICT', 'Usuário indisponível.');

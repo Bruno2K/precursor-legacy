@@ -250,7 +250,7 @@ test('equipe tem nomes acessíveis de perfil e IDs de título únicos', () => {
   for (const group of ['tcnew', 'tcedt']) {
     for (const field of doc.querySelectorAll(`[name="${group}"]`)) {
       assert.ok(field.labels.length);
-      assert.match(field.labels[0].textContent, /Gerente|Supervisor|Atendente/);
+      assert.match(field.labels[0].textContent, /Gestor|Supervisor|Atendente|Profissional/);
       assert.equal(
         field.closest('fieldset').querySelector('legend').textContent,
         'Perfil de acesso',

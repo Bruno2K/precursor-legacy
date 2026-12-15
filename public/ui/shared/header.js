@@ -26,18 +26,31 @@
     name.textContent =
       account?.nome || sessionStorage.getItem('fkname') || (operator ? 'Atendente' : 'Supervisor');
     const profile = Number(account?.perfil || sessionStorage.getItem('perfil'));
-    host.querySelector('.op-header-brand').href = operator
-      ? '/atendente/chat.html'
-      : profile === 1
-        ? '/supervisor/report1.html'
-        : '/supervisor/dashboard.html';
+    host.querySelector('.op-header-brand').href =
+      role === 'professional'
+        ? '/profissional/meu-dia'
+        : operator
+          ? '/atendente/chat.html'
+          : profile === 1
+            ? '/supervisor/report1.html'
+            : '/supervisor/dashboard.html';
     host.querySelector('small').textContent =
-      profile === 1 ? 'Gestor' : profile === 2 || !operator ? 'Supervisor' : 'Atendente';
+      role === 'professional'
+        ? 'Profissional'
+        : profile === 1
+          ? 'Gestor'
+          : profile === 2 || !operator
+            ? 'Supervisor'
+            : 'Atendente';
     const avatar = account?.avatar || sessionStorage.getItem('avatar');
     const image = host.querySelector('.op-account img');
     image.id = operator ? 'user-profile-pic' : 'lm-account-avatar';
     image.src =
       '/atendente/assets/images/' + (/^AVT-[1-9]$/.test(avatar) ? avatar : 'AVT-1') + '.png';
+    if (role === 'professional') {
+      host.querySelector('[data-account-connection]').closest('.lm-account-section').remove();
+      host.querySelector('[data-account-dot]').hidden = true;
+    }
     const trigger = host.querySelector('.lm-account-trigger'),
       panel = host.querySelector('#lm-account-panel');
     const theme = panel.querySelector('[data-account-theme]');

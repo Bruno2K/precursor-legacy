@@ -67,15 +67,22 @@ async function requireTimeZone(conn, lock = false) {
   return zone;
 }
 
+// Resolve the current account name at read time, including links made before this release.
+function professionalName(alias) {
+  return `COALESCE((SELECT u.nome FROM app_professional_access link
+    JOIN tab_usuarios u ON u.id=link.user_id AND u.perfil=4 AND u.status=1
+    WHERE link.professional_id=${alias}.id),${alias}.display_name)`;
+}
 function professionalView(row) {
   return { id: row.id, displayName: row.display_name, revision: row.revision };
 }
 
 // Shared capacity guard. The caller holds a pool transaction until all interval writes are committed.
-async function lockProfessional(conn, professionalId) {
+async function lockProfessional(conn, professionalId, currentName = false) {
   const [row] = await query(
     conn,
-    'SELECT id,display_name,revision FROM app_agenda_professionals WHERE id=? FOR UPDATE',
+    `SELECT p.id,${currentName ? professionalName('p') : 'p.display_name'} AS display_name,p.revision
+     FROM app_agenda_professionals p WHERE p.id=? FOR UPDATE`,
     [id(professionalId)],
   );
   if (!row) throw fail('NOT_FOUND', 'Profissional indisponível.');
@@ -141,6 +148,7 @@ module.exports = {
   trackCapacityConflict,
   settings,
   requireTimeZone,
+  professionalName,
   professionalView,
   lockProfessional,
   weeklyHours,

@@ -1,4 +1,5 @@
 'use strict';
+const { professionalName } = require('../repository');
 const { query, transaction } = require('../../../platform/database');
 const { fail, isSupervisor, text } = require('../../../platform/security');
 const { authorize, audit, requireTimeZone, id } = require('../repository');
@@ -49,14 +50,14 @@ async function worklist(db, actor, input) {
     const services = await query(
       conn,
       `
-      SELECT s.id,s.display_name AS serviceName,p.display_name AS professionalName,s.return_days AS returnDays
+      SELECT s.id,s.display_name AS serviceName,${professionalName('p')} AS professionalName,s.return_days AS returnDays
       FROM app_agenda_services s JOIN app_agenda_professionals p ON p.id=s.professional_id
-      ORDER BY s.display_name,p.display_name,s.id`,
+      ORDER BY s.display_name,professionalName,s.id`,
     );
     const released = await query(
       conn,
       `
-      SELECT b.id,b.start_ms AS startMs,s.display_name AS serviceName,p.display_name AS professionalName
+      SELECT b.id,b.start_ms AS startMs,s.display_name AS serviceName,${professionalName('p')} AS professionalName
       FROM app_agenda_bookings b
       JOIN app_agenda_services s ON s.id=b.service_id
       JOIN app_agenda_professionals p ON p.id=b.professional_id
@@ -68,7 +69,7 @@ async function worklist(db, actor, input) {
       conn,
       `
       SELECT w.id,w.service_name AS serviceName,p.display_name AS patientName,
-             pr.display_name AS professionalName,w.available_from_ms AS fromMs,w.available_until_ms AS untilMs
+             ${professionalName('pr')} AS professionalName,w.available_from_ms AS fromMs,w.available_until_ms AS untilMs
       FROM app_agenda_wait_entries w JOIN app_conversation_patient_contexts c ON c.id=w.context_id
       JOIN app_patients p ON p.id=w.patient_id
       LEFT JOIN app_agenda_professionals pr ON pr.id=w.preferred_professional_id
@@ -80,7 +81,7 @@ async function worklist(db, actor, input) {
       conn,
       `
       SELECT o.id,p.display_name AS patientName,w.service_name AS serviceName,b.start_ms AS startMs,
-             o.expires_ms AS expiresMs,o.state,pr.display_name AS professionalName
+             o.expires_ms AS expiresMs,o.state,${professionalName('pr')} AS professionalName
       FROM app_agenda_recovery_offers o JOIN app_agenda_wait_entries w ON w.id=o.wait_id
       JOIN app_conversation_patient_contexts c ON c.id=w.context_id
       JOIN app_patients p ON p.id=w.patient_id JOIN app_agenda_bookings b ON b.id=o.source_id

@@ -714,11 +714,11 @@ test(
     );
 
     if (process.env.PREC5_PLAYWRIGHT_MODULE)
-      await checkBrowser(origin, { manager, owner, range, localDate });
+      await checkBrowser(origin, { manager, owner, localDate, professional });
   },
 );
 
-async function checkBrowser(origin, { manager, owner, localDate }) {
+async function checkBrowser(origin, { manager, owner, localDate, professional }) {
   const { chromium } = require(process.env.PREC5_PLAYWRIGHT_MODULE);
   const browser = await chromium.launch({
     executablePath: process.env.PREC5_CHROMIUM || '/usr/bin/chromium',
@@ -732,7 +732,7 @@ async function checkBrowser(origin, { manager, owner, localDate }) {
     await page.goto(origin + '/atendente/indicadores.html');
     await page.getByRole('heading', { name: 'Primeira resposta humana' }).waitFor();
     assert.match(await page.getByText(/Mediana /).innerText(), /30 min úteis.*30 min úteis/);
-    await page.getByLabel('Até (inclusive)').fill(localDate(4));
+    await page.getByLabel('Data final (inclusive)').fill(localDate(4));
     await page.getByLabel('Responsável da equipe').selectOption({ label: 'Recepção Verde' });
     await page.getByRole('button', { name: 'Consultar indicadores' }).click();
     await page.getByText(/1 aguardando ao fechamento/).waitFor();
@@ -744,11 +744,14 @@ async function checkBrowser(origin, { manager, owner, localDate }) {
     await page.getByRole('button', { name: 'Ver pendências · Faltas' }).click();
     await page.getByRole('button', { name: 'Abrir reserva para lançar desfecho' }).click();
     await page.getByLabel('Presença após o horário').selectOption({ label: 'Realizada' });
-    await page.getByRole('button', { name: 'Lançar presença' }).click();
+    await page
+      .locator('form')
+      .getByRole('button', { name: 'Lançar presença', exact: true })
+      .click();
     await page.getByText('Presença registrada.', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Configuração', exact: true }).click();
+    assert.equal(await page.getByRole('button', { name: 'Configuração', exact: true }).count(), 0);
+    await page.goto(origin + '/supervisor/perfil-profissional?profissional=' + professional.id);
     const configuration = page.locator('#agenda-configuration');
-    await configuration.getByRole('button', { name: 'Serviços', exact: true }).click();
     const service = configuration.getByLabel('Escolher serviço para configurar');
     await service.selectOption({ label: 'Retorno Azul' });
     await configuration
@@ -767,7 +770,7 @@ async function checkBrowser(origin, { manager, owner, localDate }) {
       'Retorno conferido pela gestão',
     );
 
-    await page.getByRole('link', { name: 'Indicadores', exact: true }).click();
+    await page.goto(origin + '/atendente/indicadores.html');
     await page.getByRole('button', { name: 'Ver pendências · Vagas recuperadas' }).click();
     await page.getByRole('button', { name: 'Abrir vaga para ofertar' }).click();
     const recovery = page.locator('#agenda-recovery');
