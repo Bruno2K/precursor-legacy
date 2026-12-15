@@ -108,12 +108,24 @@
         timeStyle: 'short',
         timeZone: data.timeZone,
       });
+      const hour = new Intl.DateTimeFormat('pt-BR', {
+        timeStyle: 'short',
+        timeZone: data.timeZone,
+      });
+      const isDay = !history && !details;
       for (const row of data.rows) {
         const card = make('article', '');
+        const start = Number(row.start_ms);
+        if (isDay) {
+          const time = make('time', hour.format(start));
+          time.dateTime = new Date(start).toISOString();
+          time.className = 'booking-start';
+          card.append(time);
+        }
         card.append(
           make('strong', row.patient),
           make('p', row.service),
-          make('p', fmt.format(Number(row.start_ms)) + ' · ' + states[row.status]),
+          make('p', isDay ? states[row.status] : fmt.format(start) + ' · ' + states[row.status]),
         );
         if (details) card.append(make('p', 'Término previsto · ' + fmt.format(Number(row.end_ms))));
         else

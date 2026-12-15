@@ -231,9 +231,18 @@
             </fieldset>
             <p id="new-scope" role="status"></p>
             <section class="team-professional-fields" id="new-professional" hidden>
-              <label
-                >Cadastro agendável<select class="form-control" id="new-professionalId"></select
-              ></label>
+              <label class="team-professional-mode" for="new-link-mode"
+                >Cadastro agendável
+                <select class="form-control" id="new-link-mode">
+                  <option value="">Escolha como cadastrar</option>
+                  <option value="existing">Vincular cadastro existente</option>
+                  <option value="create">Criar novo cadastro</option>
+                </select>
+              </label>
+              <label id="new-existing-field" hidden
+                >Cadastro existente
+                <select class="form-control" id="new-professionalId"></select>
+              </label>
               <label
                 >Categoria<select class="form-control" id="new-category">
                   <option value="">Selecione</option>
@@ -248,9 +257,10 @@
                   id="new-specialty"
                   maxlength="100"
               /></label>
-              <a href="/atendente/agenda.html?tarefa=configuracao"
-                >Configurar cadastros agendáveis</a
-              >
+              <p class="team-professional-mode">
+                O novo cadastro usa o nome informado abaixo. Configure serviços e expediente em Dia
+                da clínica.
+              </p>
             </section>
             <div class="team-dialog-fields">
               <div class="sup-field">

@@ -28,6 +28,7 @@ test('gestão exige gestor, vínculo explícito e categoria válida antes de cri
   for (const input of [
     { perfil: 2 },
     { perfil: 4, category: 'medical' },
+    { perfil: 4, category: 'medical', createProfessional: true, professionalId: '0'.repeat(36) },
     { perfil: 4, professionalId: '0'.repeat(36), category: 'invalid' },
   ])
     await assert.rejects(
@@ -43,4 +44,32 @@ test('consultas profissionais exigem identidade vinculada e escopo próprio', as
     { code: 'VALIDATION' },
   );
   await assert.rejects(professional.revoke(null, { perfil: 2 }, 'A', 'B'), { code: 'FORBIDDEN' });
+});
+
+test('criar cadastro agendável exige escolha explícita no cadastro da conta', async () => {
+  const manager = { id: 'manager', perfil: 1 };
+  const input = {
+    perfil: 4,
+    nome: 'Pessoa QA',
+    usuario: 'pessoa.qa',
+    senha: 'Senha sintética',
+    createProfessional: true,
+    category: 'medical',
+  };
+  const accounts = createAccounts({
+    repository: {
+      create(values, link, actor) {
+        assert.deepEqual(values, [4, 'Pessoa QA', 'pessoa.qa', 'hash']);
+        assert.equal(link.createProfessional, true);
+        assert.equal(link.professionalId, undefined);
+        assert.equal(actor, manager);
+      },
+      updateDetails: () => assert.fail('edição não pode criar cadastro agendável'),
+    },
+    hashPassword: async () => 'hash',
+  });
+  await accounts.create(manager, input);
+  await assert.rejects(accounts.update(manager, { ...input, id: 'account' }), {
+    code: 'VALIDATION',
+  });
 });

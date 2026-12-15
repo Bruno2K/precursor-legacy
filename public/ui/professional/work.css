@@ -50,3 +50,12 @@ a {
   gap: 0.6rem;
   flex-wrap: wrap;
 }
+
+.booking-start {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--product-key);
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

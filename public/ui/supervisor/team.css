@@ -65,10 +65,15 @@ body.lm-supervisor[data-supervisor-page='agentes'] .lm-record-table button.sup-t
 [data-supervisor-page='agentes'] .team-dialog.modal .modal-dialog {
   width: min(38.75rem, calc(100% - 2rem)) !important;
   min-height: 0;
-  margin: clamp(0.75rem, 4vh, 2rem) auto !important;
+  --team-dialog-margin: clamp(0.5rem, 2dvh, 1.5rem);
+  margin: var(--team-dialog-margin) auto !important;
+  max-height: calc(100dvh - 2 * var(--team-dialog-margin));
 }
 [data-supervisor-page='agentes'] .team-dialog.modal .modal-content {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
+  max-height: calc(100dvh - 2 * var(--team-dialog-margin));
   padding: 0;
   border: 1px solid var(--lm-line);
   border-radius: 12px;
@@ -80,7 +85,13 @@ body.lm-supervisor[data-supervisor-page='agentes'] .lm-record-table button.sup-t
   color: var(--lm-ink) !important;
 }
 [data-supervisor-page='agentes'] .team-dialog .modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   overflow-wrap: anywhere;
+}
+[data-supervisor-page='agentes'] .team-dialog :is(.modal-header, .modal-footer) {
+  flex-shrink: 0;
 }
 [data-supervisor-page='agentes'] .team-dialog .modal-footer {
   flex-wrap: wrap;
@@ -113,13 +124,13 @@ body.lm-supervisor[data-supervisor-page='agentes'] .lm-record-table button.sup-t
   gap: 0.8rem;
   margin-block: 1rem;
 }
-.team-professional-fields label {
+.team-professional-fields label:not([hidden]) {
   display: grid;
   align-content: start;
   gap: 0.35rem;
   min-width: 0;
 }
-.team-professional-fields :is(label:last-of-type, a, button) {
+.team-professional-fields :is(.team-professional-mode, label:last-of-type, a, button) {
   grid-column: 1/-1;
 }
 .team-professional-fields .form-control {

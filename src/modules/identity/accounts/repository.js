@@ -1,5 +1,6 @@
 'use strict';
 const { query, transaction } = require('../../../platform/database');
+const { insertProfessional } = require('../../agenda');
 const { randomUUID } = require('node:crypto');
 const { fail } = require('../../../platform/security');
 async function linkProfessional(conn, userId, link) {
@@ -47,15 +48,27 @@ function createRepository(database) {
       ),
     blocked: () =>
       execute('SELECT * FROM tab_timeout WHERE data_desbloqueio IS NULL ORDER BY nome_atendente'),
-    create: (values, link) =>
+    create: (values, link, actor) =>
       transaction(database, async (conn) => {
         const id = randomUUID();
+        let newProfessionalId;
+        if (link?.createProfessional) {
+          const professional = await insertProfessional(conn, actor, values[1], {
+            fromAccount: true,
+          });
+          newProfessionalId = professional.id;
+        }
         await query(
           conn,
           'INSERT INTO tab_usuarios (id,perfil,nome,usuario,senha) VALUES(?,?,?,?,?)',
           [id, ...values],
         );
-        if (link) await linkProfessional(conn, id, link);
+        if (link)
+          await linkProfessional(
+            conn,
+            id,
+            newProfessionalId ? { ...link, professionalId: newProfessionalId } : link,
+          );
       }),
     updateDetails: (id, values, link, expectedRole, expectedProfessionalId) =>
       change(

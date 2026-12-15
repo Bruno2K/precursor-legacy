@@ -103,6 +103,11 @@
       category = byId(stem + '-category'),
       specialty = byId(stem + '-specialty');
     select.replaceChildren(new Option('Selecione o cadastro', ''));
+    select.onchange = null;
+    if (!editing) {
+      byId('new-link-mode').value = '';
+      byId('new-existing-field').hidden = true;
+    }
     category.value = '';
     specialty.value = '';
     if (editing) {
@@ -110,7 +115,18 @@
       byId('userLock_status').closest('.sup-field').hidden = role !== '3';
       if (role !== originalRole) byId('userLock_status').value = '0';
     }
-    if (!professional) return;
+    if (!professional || !editing) return;
+    await loadProfessionals(stem, ticket);
+  }
+  async function loadProfessionals(stem, ticket) {
+    const editing = stem === 'edit';
+    const select = byId(stem + '-professionalId');
+    const category = byId(stem + '-category');
+    const specialty = byId(stem + '-specialty');
+    const scope = byId(stem + '-scope');
+    select.replaceChildren(new Option('Selecione o cadastro', ''));
+    select.onchange = null;
+    scope.textContent = roleNames[4];
     try {
       const response = await fetch('/api/team/professionals', { cache: 'no-store' });
       if (!response.ok) throw Error();
@@ -158,8 +174,9 @@
       };
       select.onchange();
       if (select.options.length === 1)
-        scope.textContent =
-          'Nenhum cadastro disponível. Crie um profissional na configuração da agenda.';
+        scope.textContent = editing
+          ? 'Nenhum cadastro disponível. Crie um profissional na configuração da agenda.'
+          : 'Nenhum cadastro disponível. Você pode criar um neste formulário.';
     } catch {
       if (ticket === requestVersion)
         scope.textContent =
@@ -173,10 +190,24 @@
     document
       .querySelectorAll('[name=' + name + ']')
       .forEach((radio) => radio.addEventListener('change', () => displayRole(stem, radio.value)));
+  byId('new-link-mode').addEventListener('change', (event) => {
+    const mode = event.target.value;
+    const ticket = ++requestVersion;
+    byId('new-existing-field').hidden = mode !== 'existing';
+    byId('new-category').value = '';
+    byId('new-specialty').value = '';
+    byId('new-scope').textContent = roleNames[4];
+    if (mode === 'existing') loadProfessionals('new', ticket);
+  });
   function professionalPayload(stem, role, issues) {
     if (role !== '4') return {};
     const payload = {};
-    for (const field of ['professionalId', 'category', 'specialty']) {
+    const mode = stem === 'new' ? byId('new-link-mode').value : 'existing';
+    if (!mode) issues.push(['new-link-mode', 'Escolha como cadastrar.']);
+    if (mode === 'create') payload.createProfessional = true;
+    const fields =
+      mode === 'existing' ? ['professionalId', 'category', 'specialty'] : ['category', 'specialty'];
+    for (const field of fields) {
       const id = stem + '-' + field;
       payload[field] = byId(id).value;
       if (field !== 'specialty' && !payload[field]) issues.push([id, 'Selecione uma opção.']);
@@ -234,7 +265,9 @@
         if (error || !result?.ok) {
           window.LMForms.validate(document.getElementById('modal-default'), [
             [
-              'atduser',
+              professional.createProfessional && result?.message?.includes('cadastro agendável')
+                ? 'new-link-mode'
+                : 'atduser',
               error
                 ? 'Resultado não confirmado. Confira a lista antes de tentar novamente.'
                 : result.message || 'Não foi possível cadastrar este login.',

@@ -81,19 +81,34 @@ async function configureZone(db, actor, input) {
   });
 }
 
+async function insertProfessional(conn, actor, displayName, { fromAccount = false } = {}) {
+  if (fromAccount) {
+    // The singleton lock serializes new accounts with the existing agenda creation path.
+    await settings(conn, true);
+    const [existing] = await query(
+      conn,
+      'SELECT id FROM app_agenda_professionals WHERE TRIM(display_name)=? LIMIT 1',
+      [displayName],
+    );
+    if (existing)
+      throw fail(
+        'CONFLICT',
+        'Já existe um cadastro agendável com este nome. Selecione o cadastro existente.',
+      );
+  } else await requireTimeZone(conn, true);
+  const professionalId = randomUUID();
+  await query(conn, 'INSERT INTO app_agenda_professionals (id,display_name) VALUES (?,?)', [
+    professionalId,
+    displayName,
+  ]);
+  await audit(conn, actor, 'agenda.professional_created', professionalId);
+  return { id: professionalId, displayName, revision: 1 };
+}
+
 async function createProfessional(db, actor, input) {
   authorize(actor, true);
   const displayName = name(input?.displayName);
-  const professionalId = randomUUID();
-  return transaction(db, async (conn) => {
-    await requireTimeZone(conn, true);
-    await query(conn, 'INSERT INTO app_agenda_professionals (id,display_name) VALUES (?,?)', [
-      professionalId,
-      displayName,
-    ]);
-    await audit(conn, actor, 'agenda.professional_created', professionalId);
-    return { id: professionalId, displayName, revision: 1 };
-  });
+  return transaction(db, (conn) => insertProfessional(conn, actor, displayName));
 }
 
 async function renameProfessional(db, actor, professionalId, input) {
@@ -345,6 +360,7 @@ module.exports = {
   catalog,
   configureZone,
   createProfessional,
+  insertProfessional,
   renameProfessional,
   configuration,
   saveService,
