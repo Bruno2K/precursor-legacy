@@ -16,11 +16,17 @@
   const get = (id) => document.getElementById(id);
   const form = get('op-history-filters'),
     status = get('op-history-status'),
-    submit = get('btnBusca');
+    submit = get('btnBusca'),
+    resultsHeading = get('op-history-results'),
+    dialog = get('historicoModal'),
+    dialogStatus = get('history-dialog-status'),
+    transcript = get('chatHistory');
+  let historyRequest, historyTrigger;
   let applied = null,
     sequence = 0,
     pending = null,
-    failed = false;
+    failed = false,
+    focusResults = false;
   const titles = ['Contato', 'Protocolo', 'Encerramento', 'Motivo', 'Conversa e dados'];
   titles.forEach((title) => {
     const th = document.createElement('th');
@@ -29,6 +35,12 @@
     get('tableHead').append(th);
   });
   const escape = window.LMSecurity.escapeText;
+  const countLabel = (count) =>
+    count + (count === 1 ? ' atendimento encontrado.' : ' atendimentos encontrados.');
+  function revealResults() {
+    if (focusResults && get('op-history-dirty').hidden) resultsHeading.focus();
+    focusResults = false;
+  }
   const info = (lines) => window.LMRecords.info(lines).outerHTML;
   const table = $('#dataTable').DataTable({
     data: [],
@@ -39,6 +51,7 @@
     pageLength: 20,
     lengthChange: false,
     scrollX: false,
+    layout: { topStart: null, topEnd: 'paging' },
     ajax(data, callback) {
       if (!applied) {
         callback({ draw: data.draw, data: [], recordsTotal: 0, recordsFiltered: 0 });
@@ -74,7 +87,7 @@
         data: 'sessionid',
         render: (value, type, item) =>
           type === 'display'
-            ? '<div class="lm-record-actions"><button type="button" class="op-history-action" data-history="' +
+            ? '<div class="lm-record-actions"><button type="button" class="op-history-action" aria-haspopup="dialog" data-history="' +
               window.LMSecurity.identifier(value) +
               '" aria-label="Ver conversa: ' +
               escape((item.nome || item.mobile) + ' · Protocolo ' + item.protocolo) +
@@ -84,6 +97,23 @@
             : value,
       },
     ],
+    initComplete() {
+      this.api()
+        .table()
+        .container()
+        .addEventListener(
+          'click',
+          (event) => {
+            if (
+              event.target.closest(
+                '.dt-layout-row:last-child button.dt-paging-button:not(:disabled, .disabled, .current)',
+              )
+            )
+              focusResults = true;
+          },
+          true,
+        );
+    },
     createdRow(row) {
       Array.from(row.cells).forEach((cell, index) => (cell.dataset.label = titles[index]));
     },
@@ -94,8 +124,20 @@
         empty.textContent = failed
           ? 'Consulta não concluída. Confira a mensagem acima e tente novamente.'
           : 'Faça uma busca para consultar os seus atendimentos encerrados.';
-      const paging = api.table().container().querySelector('.dt-paging');
-      if (paging) paging.hidden = api.page.info().pages <= 1;
+      const paginate = api.page.info().pages > 1;
+      for (const [index, paging] of api
+        .table()
+        .container()
+        .querySelectorAll('.dt-paging')
+        .entries()) {
+        paging.hidden = !paginate;
+        paging
+          .querySelector('nav')
+          ?.setAttribute(
+            'aria-label',
+            index === 0 ? 'Paginação no início dos resultados' : 'Paginação no fim dos resultados',
+          );
+      }
     },
     language: {
       emptyTable: 'Nenhum atendimento encerrado para exibir.',
@@ -118,6 +160,7 @@
     if (request)
       request.callback({ draw: request.draw, data: [], recordsTotal: 0, recordsFiltered: 0 });
     status.textContent = message;
+    revealResults();
   }
   form.addEventListener('input', () => {
     if (applied) get('op-history-dirty').hidden = false;
@@ -142,6 +185,10 @@
       }
       form.requestSubmit();
     });
+  form.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.target.matches('input[aria-haspopup="dialog"]'))
+      event.preventDefault();
+  });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (submit.disabled) return;
@@ -184,7 +231,9 @@
     }
     applied = filters;
     get('op-history-dirty').hidden = true;
-    get('op-history-applied').textContent =
+    const summary = get('op-history-applied');
+    summary.hidden = false;
+    summary.textContent =
       'Consulta aplicada: ' +
       filters.start.slice(0, 10).split('-').reverse().join('/') +
       ' a ' +
@@ -197,6 +246,7 @@
         .filter(Boolean)
         .map((value) => ' · ' + value)
         .join('');
+    focusResults = window.matchMedia?.('(max-width: 850px)').matches ?? false;
     table.ajax.reload(null, true);
   });
   socket.on('bi-report2', (payload) => {
@@ -211,15 +261,16 @@
       recordsTotal: count,
       recordsFiltered: count,
     });
-    status.textContent = count + ' atendimento(s) encontrado(s).';
+    status.textContent = count ? countLabel(count) : 'Nenhum atendimento corresponde aos filtros.';
+    revealResults();
     get('op-history-timezone').textContent =
-      'Período e encerramentos: ' +
-      (payload.timezone ? 'UTC' + payload.timezone : 'fuso da operação') +
-      '. A consulta considera a data do encerramento. Mensagens são apresentadas no fuso deste navegador.';
+      'O período considera a data de encerramento, ' +
+      (payload.timezone ? 'em UTC' + payload.timezone : 'no fuso da operação') +
+      '.';
   });
   socket.on('operation_error', (error) => {
     if (error.event === 'bi-historyone') {
-      status.textContent = error.message || 'Não foi possível carregar a conversa.';
+      finishHistory(error.message || 'Não foi possível carregar a conversa.');
       return;
     }
     if (pending && error.event === 'bi-report2')
@@ -229,7 +280,9 @@
       );
   });
   socket.on('disconnect', () => {
-    if (pending) fail('Conexão interrompida. Aguarde a reconexão e tente novamente.');
+    const message = 'Conexão interrompida. Aguarde a reconexão e tente novamente.';
+    if (pending) fail(message);
+    finishHistory(message);
   });
   get('dataTable').addEventListener('click', (event) => {
     const detail = event.target.closest('[data-record-details]');
@@ -260,31 +313,79 @@
     }
     const button = event.target.closest('[data-history]');
     if (!button) return;
-    get('chatHistory').replaceChildren();
-    socket.emit('bi-historyone', { sessionid: button.dataset.history });
+    if (historyRequest) {
+      status.textContent = 'Aguarde o carregamento da conversa anterior para abrir outra.';
+      return;
+    }
+    const item = table.row(button.closest('tr')).data();
+    if (!item) return;
+    historyTrigger = button;
+    get('history-dialog-context').textContent = [
+      item.nome || item.mobile,
+      item.protocolo && 'Protocolo ' + item.protocolo,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    transcript.replaceChildren();
+    transcript.hidden = true;
+    dialogStatus.textContent = 'Carregando conversa…';
+    dialogStatus.hidden = false;
+    dialog.showModal();
+    const sessionid = button.dataset.history;
+    historyRequest = {
+      sessionid,
+      timer: setTimeout(
+        () => finishHistory('A conversa demorou mais que o esperado. Tente novamente.'),
+        15000,
+      ),
+    };
+    socket.emit('bi-historyone', { sessionid });
   });
+  dialog.addEventListener('close', () => {
+    if (historyTrigger?.isConnected) historyTrigger.focus({ preventScroll: true });
+    else resultsHeading.focus();
+    historyTrigger = null;
+  });
+  function finishHistory(message) {
+    if (!historyRequest) return;
+    clearTimeout(historyRequest.timer);
+    historyRequest = null;
+    if (dialog.open) {
+      dialogStatus.textContent = message;
+      dialogStatus.hidden = !message;
+    }
+  }
   socket.on('bi-historyone', (payload) => {
+    if (!historyRequest) return;
+    if (!dialog.open) {
+      finishHistory();
+      return;
+    }
     try {
       const logs = typeof payload.logs === 'string' ? JSON.parse(payload.logs) : payload.logs || [],
         contacts =
           typeof payload.contacts === 'string'
             ? JSON.parse(payload.contacts)
             : payload.contacts || [];
-      if (!logs.length) {
-        status.textContent = 'Este atendimento encerrado não possui mensagens disponíveis.';
+      if (
+        contacts.length &&
+        !contacts.some((contact) => String(contact.sessionid) === historyRequest.sessionid)
+      )
+        return;
+      historyView.historyMessage(contacts, logs, 'chatHistory');
+      if (!transcript.childElementCount) {
+        finishHistory('Este atendimento não possui mensagens disponíveis.');
         return;
       }
-      historyView.historyMessage(contacts, logs, 'chatHistory');
       const legend = document.createElement('p');
       legend.className = 'op-history-timezone';
-      legend.textContent =
-        'Horários das mensagens: ' +
-        Intl.DateTimeFormat().resolvedOptions().timeZone +
-        ' (fuso deste navegador).';
-      get('chatHistory').prepend(legend);
-      $('#historicoModal').fadeIn('fast');
+      legend.textContent = 'Os horários das mensagens seguem o fuso deste navegador.';
+      transcript.prepend(legend);
+      transcript.hidden = false;
+      transcript.scrollTop = 0;
+      finishHistory();
     } catch (_) {
-      status.textContent = 'Não foi possível carregar o histórico desta conversa.';
+      finishHistory('Não foi possível carregar o histórico desta conversa.');
     }
   });
   get('user-name').textContent = sessionStorage.getItem('fkname') || 'Atendente';

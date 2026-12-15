@@ -50,7 +50,7 @@
       panel.setAttribute('aria-modal', 'true');
       background = [
         ...document.querySelectorAll(
-          '.op-topbar, .op-inbox, .work-back, .chat-header, #chatPanel, .op-conversation-actions, #sidebar, .lm-skip',
+          '.op-topbar, .op-inbox, .work-context-bar, .chat-header, #chatPanel, .op-conversation-actions, #op-support, #sidebar, .op-scrim, .lm-skip',
         ),
       ].map((element) => [element, element.inert]);
       for (const [element] of background) element.inert = true;

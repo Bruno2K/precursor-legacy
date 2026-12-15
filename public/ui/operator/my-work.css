@@ -746,3 +746,42 @@ body[data-product-shell] .op-conversation-actions #op-requests {
 #chatPanel .chat-body-input {
   order: 2;
 }
+
+/* Restore the primary action over the light theme's generic icon surface. */
+#main-content .op-send {
+  min-width: 44px;
+  min-height: 44px;
+  background: var(--retorna-action) !important;
+  color: white;
+}
+
+#main-content .op-send:not(:disabled):hover {
+  background: var(--retorna-action-hover) !important;
+  color: white;
+}
+
+@media (max-height: 520px) {
+  body[data-product-shell] .work-context-bar {
+    padding-block-start: 0.35rem;
+  }
+
+  body[data-product-shell] .work-conversation .chat-header {
+    padding-block: 0.25rem;
+  }
+
+  body[data-product-shell] .work-conversation .op-conversation-actions {
+    padding-block-end: 0.35rem;
+  }
+
+  .work-conversation .chat-body-input {
+    padding-block: 0.5rem;
+  }
+
+  .work-conversation #messageInputBox {
+    max-height: 60px;
+  }
+
+  .work-conversation .chat-body-messages {
+    padding-block: 0.75rem;
+  }
+}

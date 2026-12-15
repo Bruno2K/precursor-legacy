@@ -204,6 +204,33 @@
     return ({ startMs, endMs }) => format.format(startMs) + ' – ' + format.format(endMs);
   }
 
+  function formatDayTime(zone, full) {
+    const local = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: zone,
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZoneName: 'shortOffset',
+    });
+    const parts = (ms) =>
+      Object.fromEntries(local.formatToParts(ms).map(({ type, value }) => [type, value]));
+    return (interval) => {
+      const start = parts(interval.startMs);
+      const end = parts(interval.endMs);
+      if (
+        start.day !== end.day ||
+        start.month !== end.month ||
+        start.year !== end.year ||
+        start.timeZoneName !== end.timeZoneName
+      )
+        return full(interval);
+      return start.hour + ':' + start.minute + ' – ' + end.hour + ':' + end.minute;
+    };
+  }
+
   function group(title, entries, empty, makeItem, className = '') {
     const section = element('section');
     section.append(element('h3', title));
@@ -313,7 +340,7 @@
 
     const canReserve = linked ? linkChecked : task === 'standalone';
     const choices = element('div');
-    const review = element('section', '', { hidden: true });
+    const review = element('section', '', { hidden: true, className: 'lm-agenda-review' });
     availability.append(choices, review);
     choices.append(
       heading,
@@ -430,10 +457,8 @@
       );
       review.replaceChildren(
         heading,
-        element(
-          'p',
-          [label(offer), data.professional.displayName, selectedService?.displayName].join(' · '),
-        ),
+        element('p', label(offer), { className: 'lm-agenda-review-time' }),
+        element('p', data.professional.displayName + ' · ' + selectedService.displayName),
         feedback,
       );
       if (linked) review.append(element('p', 'Paciente: ' + patientName), bookingForm);
@@ -557,7 +582,7 @@
     return control;
   }
 
-  function manageBooking(booking, data, label) {
+  function manageBooking(booking, data, shortTime, label) {
     const row = element('li');
     const time = new Intl.DateTimeFormat('pt-BR', {
       timeZone: data.timeZone,
@@ -655,7 +680,7 @@
             slot.replaceChildren(
               element('option', 'Selecione a nova oferta', { value: '' }),
               ...offers.offers.map((entry) =>
-                element('option', label(entry), { value: entry.startMs }),
+                element('option', shortTime(entry), { value: entry.startMs }),
               ),
             );
             results.append(
@@ -815,12 +840,13 @@
       data.serviceId,
       'Nenhum serviço',
     );
+    const shortTime = formatDayTime(data.timeZone, label);
     const availability = availabilityFor(data, label);
     const managed = group(
       'Gerenciar reservas',
       data.manageableBookings,
       'Nenhuma reserva disponível para sua equipe nesta data.',
-      (booking) => manageBooking(booking, data, label),
+      (booking) => manageBooking(booking, data, shortTime, label),
     );
     managed.id = 'agenda-managed-day';
     managed.firstElementChild.tabIndex = -1;
@@ -835,7 +861,6 @@
       ...data.blocks.map((interval) => ({ ...interval, kind: 'Bloqueio' })),
     ].sort((a, b) => a.startMs - b.startMs || b.endMs - a.endMs);
     chronology.append(
-      capacityView(data, intervals),
       group(
         'Sequência do dia',
         intervals,
@@ -845,18 +870,17 @@
           row.dataset.kind = interval.kind;
           row.append(
             element('strong', interval.kind),
-            element(
-              'span',
-              [
-                label(interval),
-                interval.patientName,
-                bookingStates[interval.status],
-                interval.outsideHours && 'Fora do expediente',
-              ]
-                .filter(Boolean)
-                .join(' · '),
-            ),
+            element('span', shortTime(interval), { className: 'lm-agenda-interval-time' }),
           );
+          const description = [
+            interval.patientName,
+            bookingStates[interval.status],
+            interval.outsideHours && 'Fora do expediente',
+          ]
+            .filter(Boolean)
+            .join(' · ');
+          if (description)
+            row.append(element('span', description, { className: 'lm-agenda-interval-note' }));
           return row;
         },
       ),
@@ -865,6 +889,9 @@
       chronology.append(element('p', 'Nenhuma reserva para este profissional nesta data.'));
     const today = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full', timeZone: 'UTC' });
     byId('calendar-title').textContent = today.format(new Date(data.date + 'T12:00:00Z'));
+    const name = byId('professional-name');
+    name.textContent = data.professional.displayName;
+    name.hidden = false;
     const zone = byId('timezone');
     zone.textContent = 'Fuso da clínica: ' + data.timeZone;
     zone.hidden = false;
@@ -897,8 +924,11 @@
     exceptions.open = !!exceptionsWereOpen;
     exceptions.append(...schedule);
     exceptions.id = 'agenda-exceptions';
+    const capacity = capacityView(data, intervals);
+    capacity.id = 'agenda-capacity';
     day.replaceChildren(
-      ...(linked ? [availability, chronology] : [chronology, availability]),
+      ...(linked ? [availability, capacity] : [capacity, availability]),
+      chronology,
       managed,
       exceptions,
     );
@@ -1140,6 +1170,7 @@
       if (turn !== loading) return;
       day.replaceChildren();
       byId('calendar-title').textContent = 'Agenda do dia';
+      byId('professional-name').hidden = true;
       byId('timezone').hidden = true;
       status.textContent = '';
       throw error;
@@ -1424,7 +1455,7 @@
     const dailyTask = ['calendar', 'managed-day', 'standalone', 'configuration'].includes(task);
     day.hidden = task === 'configuration';
     calendar.hidden = !dailyTask || !catalog?.professionals.length;
-    for (const id of ['availability', 'occupied', 'exceptions', 'managed-day']) {
+    for (const id of ['availability', 'capacity', 'occupied', 'exceptions', 'managed-day']) {
       const panel = byId(id);
       if (panel)
         panel.hidden =

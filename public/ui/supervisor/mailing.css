@@ -1,0 +1,150 @@
+body[data-supervisor-page='mailing'][data-product-shell] .import-workbench {
+  align-items: start;
+  gap: 1rem clamp(1rem, 2.5vw, 2rem);
+  padding-block: 1rem 1.5rem;
+  border-block: 1px solid var(--product-line);
+}
+
+body[data-supervisor-page='mailing']
+  :is(#sup-import-heading, #sup-imported, #sup-import-review-heading, .mailing-results-heading h2) {
+  margin: 0;
+  scroll-margin-top: calc(var(--lm-header-height, 68px) + 1rem);
+}
+
+body[data-supervisor-page='mailing'] .import-workbench .sup-import-steps {
+  min-width: 0;
+  gap: 1.25rem;
+  padding: 0;
+}
+
+body[data-supervisor-page='mailing'] :is(#sup-import-model, #sup-import-file) {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+body[data-supervisor-page='mailing'] #template_dropdown {
+  min-height: 44px;
+  text-overflow: ellipsis;
+}
+
+@supports (appearance: base-select) {
+  #template_dropdown selectedcontent {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  #template_dropdown::picker(select) {
+    inline-size: anchor-size(width);
+    max-inline-size: calc(100vw - 2rem);
+    min-inline-size: 0;
+  }
+
+  #template_dropdown option {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+body[data-supervisor-page='mailing'] .sup-import-steps :is(label, strong, p) {
+  margin: 0;
+  color: var(--product-ink);
+}
+
+body[data-supervisor-page='mailing'] :is(#sup-import-selected-model, #sup-import-file-help) {
+  margin: 0;
+  color: var(--product-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+body[data-supervisor-page='mailing'] .mailing-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+body[data-supervisor-page='mailing'] .mailing-file-actions a,
+body[data-supervisor-page='mailing'] a.mailing-link,
+body[data-supervisor-page='mailing'] .decisions-heading a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--product-key);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+body[data-supervisor-page='mailing'] #regCSV {
+  flex: 0 1 auto;
+  min-height: 44px;
+  white-space: normal;
+}
+
+body[data-supervisor-page='mailing'] .import-proof {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+body[data-supervisor-page='mailing'] .import-proof :is(h3, p) {
+  margin: 0 0 0.65rem;
+}
+
+body[data-supervisor-page='mailing'] #sup-import-filename {
+  color: var(--product-ink);
+  font-weight: 600;
+}
+
+body[data-supervisor-page='mailing'] #sup-import-status:not([data-error='true']) {
+  color: var(--product-muted);
+}
+
+body[data-supervisor-page='mailing'] .import-proof p:last-of-type {
+  margin-bottom: 0;
+}
+
+body[data-supervisor-page='mailing'] #sup-import-confirm {
+  min-height: 44px;
+  margin-top: 0.75rem;
+  max-width: 100%;
+  white-space: normal;
+}
+
+body[data-supervisor-page='mailing'] .mailing-results-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  padding: 0;
+}
+
+body[data-supervisor-page='mailing'] :is(#sup-imported, .import-workbench) [hidden] {
+  display: none !important;
+}
+
+#sup-imported .dt-paging:has(.previous.disabled):has(.next.disabled) {
+  display: none;
+}
+
+body[data-supervisor-page='mailing'] main :is(a, button, select, [tabindex='-1']):focus-visible {
+  outline: 2px solid var(--product-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 460px) {
+  body[data-supervisor-page='mailing'] .decisions-heading {
+    row-gap: 0;
+  }
+  body[data-supervisor-page='mailing'] .mailing-results-heading {
+    justify-content: flex-start;
+  }
+}

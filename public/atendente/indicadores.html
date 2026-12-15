@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Indicadores da clínica · Retorna</title>
+    <title>Resultados da agenda · Retorna</title>
     <link rel="icon" href="/brand/retorna-favicon.svg" />
     <link rel="stylesheet" href="/ui/shared/palette.css" />
     <link rel="stylesheet" href="/design-system.css" />
@@ -25,18 +25,20 @@
     <script src="/features/agenda/indicators.js" defer></script>
     <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
     <link rel="stylesheet" href="/ui/shared/product.css" />
+    <link rel="stylesheet" href="/features/agenda/indicators.css" />
   </head>
   <body class="lm-operator lm-consulta">
     <div class="op-shell">
       <aside id="sidebar" data-lm-sidebar></aside>
       <header class="op-topbar lm-topbar"></header>
-      <main class="mainContent op-history lm-agenda decisions-page" id="main-content">
+      <main
+        class="mainContent op-history lm-agenda decisions-page lm-agenda-indicators"
+        id="main-content"
+      >
         <header class="decisions-heading">
           <h1>Resultados da agenda</h1>
           <a href="/atendente/agenda.html">Voltar ao Dia da clínica</a>
         </header>
-        <h2>Como a agenda funcionou no período?</h2>
-        <div id="indicator-period" hidden></div>
         <form id="indicator-filters" class="op-filter-panel lm-agenda-fields" hidden>
           <div
             class="lm-agenda-nav lm-indicator-presets"
@@ -51,8 +53,8 @@
               Últimos 30 dias
             </button>
           </div>
-          <label>De <input type="date" name="from" required /></label>
-          <label>Até (inclusive) <input type="date" name="through" required /></label>
+          <label>Data inicial <input type="date" name="from" required /></label>
+          <label>Data final (inclusive) <input type="date" name="through" required /></label>
           <label
             >Responsável da equipe
             <select name="ownerId"></select
@@ -65,16 +67,23 @@
             >Serviço
             <select name="serviceId"></select
           ></label>
-          <button type="submit" class="op-button">Consultar indicadores</button>
+          <div class="lm-indicator-submit">
+            <button type="submit" class="op-button op-primary">Consultar indicadores</button>
+          </div>
         </form>
-        <p id="indicator-status" role="status" aria-live="polite"></p>
-        <div id="indicator-results" class="lm-indicator-grid decision-metrics"></div>
-        <section
-          id="indicator-pending"
-          class="op-results-panel"
-          aria-labelledby="indicator-pending-title"
-          hidden
-        ></section>
+        <p id="indicator-status" role="status">Carregando indicadores…</p>
+        <section id="indicator-report" aria-labelledby="indicator-report-title" hidden>
+          <h2 id="indicator-report-title">Como a agenda funcionou no período?</h2>
+          <div id="indicator-period"></div>
+          <div id="indicator-results" class="lm-indicator-grid">
+            <section
+              id="indicator-pending"
+              class="op-results-panel"
+              aria-labelledby="indicator-pending-title"
+              hidden
+            ></section>
+          </div>
+        </section>
       </main>
     </div>
   </body>

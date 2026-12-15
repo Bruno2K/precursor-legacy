@@ -86,18 +86,57 @@
   gap: 0.25rem;
 }
 
-.rules-choices > div {
-  padding-block: 0.85rem;
-  border-bottom: 1px solid var(--lm-line);
+.rules-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  max-inline-size: 72rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.rules-choices dt {
+.rules-choices a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: baseline;
+  gap: 0.3rem 0.75rem;
+  block-size: 100%;
+  min-block-size: 44px;
+  padding: clamp(0.85rem, 1.55vw, 1.5rem);
+  border: 1px solid var(--product-line, var(--lm-line));
+  border-radius: 16px;
+  background: var(--product-surface, var(--lm-surface));
+  box-shadow: var(--clinic-shadow);
+  color: var(--product-key, var(--retorna-link));
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.rules-choice-title {
   font-size: 1.1rem;
+  font-weight: 650;
 }
 
-.rules-choices dd {
-  margin: 0.3rem 0 0;
+.rules-choice-scope {
+  grid-column: 1 / -1;
   color: var(--lm-muted);
+}
+
+.rules-choices a:is(:hover, :focus-visible) {
+  border-color: currentColor;
+}
+
+.rules-choices a:is(:hover, :focus-visible) .rules-choice-title {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+@media (max-width: 620px) {
+  .rules-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 body:not([data-lm-profile='1']) [data-rules-manager] {

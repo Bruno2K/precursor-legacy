@@ -433,3 +433,208 @@ body[data-product-shell] .lm-agenda-day-heading {
     white-space: normal;
   }
 }
+
+/* Dia da clínica. Indicadores também carrega esta folha. */
+.clinic-day {
+  overflow-wrap: anywhere;
+}
+
+.clinic-day :is(#agenda-filters, .lm-agenda-fields) {
+  gap: 0.65rem;
+}
+
+.clinic-day #agenda-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 0.36fr) minmax(0, 1fr) auto;
+}
+
+.clinic-day #agenda-filters :is(select, input) {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+
+.clinic-day .lm-agenda-day-heading {
+  display: grid;
+  gap: 0.2rem;
+  margin-block: 1rem 0.75rem;
+}
+
+.clinic-day .lm-agenda-day-heading > * {
+  margin: 0;
+}
+
+.clinic-day #agenda-calendar-title {
+  line-height: 1.2;
+}
+
+.clinic-day #agenda-professional-name {
+  font-weight: 650;
+}
+
+.clinic-day #agenda-timezone {
+  color: var(--product-muted);
+  font-size: 0.85rem;
+}
+
+.clinic-day #agenda-day > .day-capacity {
+  padding: clamp(0.75rem, 2vw, 1.2rem);
+  border-top-color: var(--product-line);
+}
+
+.clinic-day .day-capacity dl {
+  margin-block: 0.6rem 0.75rem;
+}
+
+.clinic-day .day-capacity dl div {
+  padding: 0.55rem 0.65rem;
+}
+
+.clinic-day .day-capacity-lane {
+  min-height: 26px;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 0.4rem;
+}
+
+.clinic-day .day-capacity-scale {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 2fr)) minmax(0, 1fr);
+  margin-inline-start: 5.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.clinic-day .day-capacity-scale span {
+  justify-self: center;
+  white-space: nowrap;
+}
+
+.clinic-day .day-capacity-scale span:first-child {
+  justify-self: start;
+}
+
+.clinic-day .day-capacity-scale span:last-child {
+  justify-self: end;
+}
+
+.clinic-day .agenda-offers {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+  max-width: 56rem;
+  margin-block: 0.65rem 0.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.clinic-day .agenda-offers li {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  text-align: center;
+  border: 1px solid var(--product-line);
+  border-radius: 9px;
+  background: var(--product-surface);
+  font-weight: 650;
+}
+
+.clinic-day .agenda-offers li:has(button) {
+  border: 0;
+}
+
+.clinic-day .agenda-offers button,
+.clinic-day .lm-agenda-fields .op-button {
+  min-height: 44px;
+}
+
+.clinic-day .clinic-day-chronology li[data-kind] {
+  grid-template-columns: minmax(5.5rem, auto) minmax(8rem, 0.3fr) minmax(0, 1fr);
+  align-items: baseline;
+  padding-block: 0.65rem;
+}
+
+.clinic-day .lm-agenda-interval-time,
+.clinic-day .lm-agenda-review-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.clinic-day .lm-agenda-review {
+  max-width: 56rem;
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+  border: 1px solid var(--product-line);
+  border-radius: 12px;
+  background: var(--product-surface);
+}
+
+.clinic-day .lm-agenda-review p:empty {
+  display: none;
+}
+
+.clinic-day .lm-agenda-fields label:has(input[type='checkbox']) {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: start;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.45rem;
+}
+
+.clinic-day .lm-agenda-fields input[type='checkbox'] {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--retorna-action);
+}
+
+.clinic-day .lm-agenda-review button[type='submit'] {
+  color: white !important;
+  background: var(--retorna-action) !important;
+  border-color: var(--retorna-action);
+}
+
+@media (max-width: 55rem) {
+  .clinic-day #agenda-filters {
+    grid-template-columns: minmax(0, 1fr) minmax(9.5rem, 0.75fr);
+  }
+}
+
+@media (max-width: 38rem) {
+  .clinic-day .clinic-day-chronology li[data-kind] {
+    grid-template-columns: 6rem minmax(0, 1fr);
+    row-gap: 0.3rem;
+  }
+
+  .clinic-day .lm-agenda-interval-note {
+    grid-column: 1 / -1;
+  }
+
+  .clinic-day .lm-agenda-fields label:has(input[type='checkbox']) {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 23rem) {
+  .clinic-day #agenda-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.clinic-day :is([tabindex='-1'], summary, #agenda-availability, #agenda-occupied) {
+  scroll-margin-block-start: calc(var(--lm-header-height, 68px) + 0.5rem);
+}
+
+@media (min-width: 60rem) {
+  .clinic-day #agenda-day:has(> #agenda-capacity:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.75rem 1rem;
+  }
+
+  .clinic-day #agenda-day > :not(#agenda-capacity, #agenda-availability) {
+    grid-column: 1 / -1;
+  }
+
+  .clinic-day #agenda-capacity:not([hidden]) + #agenda-availability .agenda-offers,
+  .clinic-day #agenda-availability:has(+ #agenda-capacity:not([hidden])) .agenda-offers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

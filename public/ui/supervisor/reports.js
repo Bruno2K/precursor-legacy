@@ -12,11 +12,13 @@
   const form = get('sup-report-form');
   const status = get('sup-report-status');
   let pageSize = 20;
-  const fitSize = () =>
-    window.LMTables?.capacity(get('tableresult').closest('table'), {
-      rowHeight: 76,
-      ignoreHeight: form.hidden ? 0 : form.getBoundingClientRect().height + 12,
-    }) || 20;
+  function fitSize() {
+    const table = get('datatables');
+    const rowHeight = window.getComputedStyle(table).display === 'block' ? 240 : 76;
+    const ignoreHeight =
+      form.hidden || !table.getClientRects().length ? 0 : form.getBoundingClientRect().height + 12;
+    return window.LMTables?.capacity(table, { rowHeight, ignoreHeight }) || 20;
+  }
   let applied = null,
     offset = 0,
     count = 0,
@@ -26,6 +28,7 @@
   let currentRequest = '',
     sequence = 0,
     renderedOffset = 0;
+  let historyTrigger;
   const fields = {
     iCEL: 'mobile',
     icodigoDoador: 'codigoDoador',
@@ -59,6 +62,13 @@
     clearTimeout(timeout);
     busy = false;
     controls();
+  }
+  function failRequest(text) {
+    if (currentRequest && results.dataset.empty === 'true')
+      get('sup-applied').textContent = 'Consulta não concluída.';
+    offset = renderedOffset;
+    complete();
+    message(text, true);
   }
   function clearDateErrors(prefix) {
     for (const suffix of ['start', 'end']) get(prefix + suffix).removeAttribute('aria-invalid');
@@ -115,10 +125,8 @@
     busy = true;
     controls();
     timeout = setTimeout(() => {
+      failRequest('A resposta demorou mais que o esperado. Tente novamente.');
       currentRequest = '';
-      offset = renderedOffset;
-      complete();
-      message('A resposta demorou mais que o esperado. Tente novamente.', true);
     }, 30000);
     socket.emit(event, payload);
   }
@@ -133,7 +141,7 @@
       applied = selected;
       pageSize = fitSize();
       get('sup-dirty').hidden = true;
-      offset = 0;
+      offset = renderedOffset = 0;
       count = 0;
       results.dataset.empty = 'true';
       if (breakdown) breakdown.hidden = true;
@@ -315,10 +323,11 @@
     });
   get('tableresult').addEventListener('click', (e) => {
     const action = e.target.closest('[data-session]');
-    if (action)
-      request(action.dataset.situation === 'Atendimento' ? 'bi-livehistory' : 'bi-historyone', {
-        sessionid: action.dataset.session,
-      });
+    if (!action || busy) return;
+    historyTrigger = action;
+    request(action.dataset.situation === 'Atendimento' ? 'bi-livehistory' : 'bi-historyone', {
+      sessionid: action.dataset.session,
+    });
   });
   get('btnexcel').addEventListener('click', () => {
     if (applied) {
@@ -327,22 +336,31 @@
     }
   });
   socket.on('bi-report1', render);
-  for (const event of ['bi-report1toxlsx'])
-    socket.on(event, (payload) => {
-      complete();
-      message('');
-      if (!payload.url) {
-        message('Não há dados para exportar neste período.');
-        return;
-      }
-      const url = new URL(payload.url, location.origin);
-      if (url.origin !== location.origin) {
-        message('O arquivo retornado não é válido.', true);
-        return;
-      }
-      get('modaltitle4').href = url.href;
-      $('#modalubc2').modal();
-    });
+  function openDialog(id, initialFocus, trigger) {
+    const dialog = get(id);
+    dialog.addEventListener('shown.bs.modal', () => get(initialFocus).focus(), { once: true });
+    dialog.addEventListener(
+      'hidden.bs.modal',
+      () => (trigger?.isConnected ? trigger : get('sup-results-title')).focus(),
+      { once: true },
+    );
+    $(dialog).modal();
+  }
+  socket.on('bi-report1toxlsx', (payload) => {
+    complete();
+    message('');
+    if (!payload.url) {
+      message('Não há dados para exportar neste período.');
+      return;
+    }
+    const url = new URL(payload.url, location.origin);
+    if (url.origin !== location.origin) {
+      message('O arquivo retornado não é válido.', true);
+      return;
+    }
+    get('modaltitle4').href = url.href;
+    openDialog('modalubc2', 'modaltitle4', get('btnexcel'));
+  });
   function renderHistory(payload) {
     complete();
     message('');
@@ -356,7 +374,7 @@
       }
       get('chathistory').replaceChildren();
       window.LMHistory.render(contacts, logs, 'chathistory');
-      $('#modalHistorico').modal();
+      openDialog('modalHistorico', 'fecharhis', historyTrigger);
     } catch (_) {
       message('Não foi possível exibir o histórico.', true);
     }
@@ -368,16 +386,12 @@
       !['bi-report1', 'bi-report1toxlsx', 'bi-historyone', 'bi-livehistory'].includes(error.event)
     )
       return;
-    offset = renderedOffset;
-    complete();
-    message(error.message || 'Não foi possível concluir a consulta.', true);
+    failRequest(error.message || 'Não foi possível concluir a consulta.');
   });
   socket.on('disconnect', () => {
     disconnected = true;
+    failRequest('Conexão interrompida. Aguarde a reconexão para consultar novamente.');
     currentRequest = '';
-    offset = renderedOffset;
-    complete();
-    message('Conexão interrompida. Aguarde a reconexão para consultar novamente.', true);
   });
   socket.on('connect', () => {
     if (disconnected) {
@@ -409,10 +423,17 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       const size = fitSize();
-      if (applied && count && !busy && socket.connected && size !== pageSize) {
+      if (
+        applied &&
+        count &&
+        !busy &&
+        socket.connected &&
+        !document.querySelector('.modal.show') &&
+        size !== pageSize
+      ) {
         pageSize = size;
         offset = Math.floor(renderedOffset / size) * size;
-        request('bi-report1', { filters: applied, limit: 0 });
+        request('bi-report1', { filters: applied, limit: offset });
       }
     }, 250);
   });

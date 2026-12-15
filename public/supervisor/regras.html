@@ -28,41 +28,89 @@
     <header class="op-topbar lm-topbar" data-lm-header="supervisor"></header>
     <main class="px-content decisions-page">
       <header class="decisions-heading"><h1>Regras da clínica</h1></header>
-      <section aria-labelledby="rules-question">
-        <h2 id="rules-question">O que precisa mudar?</h2>
-        <dl class="rules-choices">
-          <div>
-            <dt>
-              <a href="/atendente/agenda.html?tarefa=configuracao">Disponibilidade da agenda</a>
-            </dt>
-            <dd>Fuso, expediente, profissionais, serviços e bloqueios.</dd>
-          </div>
-          <div>
-            <dt><a href="/supervisor/canal.html">Canal de atendimento</a></dt>
-            <dd>Estado da conexão e vínculo do dispositivo.</dd>
-          </div>
-          <div data-rules-manager>
-            <dt>
-              <a href="/jornada?modo=edicao&amp;voltar=%2Fsupervisor%2Fregras.html"
-                >Fluxo de entrada</a
+      <nav aria-labelledby="rules-question">
+        <h2 id="rules-question">O que você quer consultar ou alterar?</h2>
+        <ul class="rules-choices" role="list">
+          <li>
+            <a
+              href="/atendente/agenda.html?tarefa=configuracao"
+              aria-labelledby="rule-agenda"
+              aria-describedby="rule-agenda-scope"
+            >
+              <span class="rules-choice-title" id="rule-agenda">Disponibilidade da agenda</span>
+              <span aria-hidden="true">→</span>
+              <span class="rules-choice-scope" id="rule-agenda-scope"
+                >Fuso, expediente, profissionais, serviços e bloqueios em Dia da clínica.</span
               >
-            </dt>
-            <dd>Setores, destinos, simulação e publicação da jornada.</dd>
-          </div>
-          <div data-rules-legacy>
-            <dt><a href="/supervisor/template.html">Modelos de mensagem</a></dt>
-            <dd>Texto, prévia e vínculo de código dos modelos.</dd>
-          </div>
-          <div>
-            <dt><a href="/supervisor/cadsta.html">Motivos de encerramento</a></dt>
-            <dd>Opções de desfecho usadas no atendimento.</dd>
-          </div>
-          <div>
-            <dt><a href="/supervisor/agentes.html">Equipe e acessos</a></dt>
-            <dd>Permissões, sessões, horários e ausências da equipe.</dd>
-          </div>
-        </dl>
-      </section>
+            </a>
+          </li>
+          <li>
+            <a
+              href="/supervisor/canal.html"
+              aria-labelledby="rule-channel"
+              aria-describedby="rule-channel-scope"
+            >
+              <span class="rules-choice-title" id="rule-channel">Conexão WhatsApp</span>
+              <span aria-hidden="true">→</span>
+              <span class="rules-choice-scope" id="rule-channel-scope"
+                >Estado da conexão e vínculo do dispositivo.</span
+              >
+            </a>
+          </li>
+          <li data-rules-manager>
+            <a
+              href="/jornada?modo=edicao&amp;voltar=%2Fsupervisor%2Fregras.html"
+              aria-labelledby="rule-journey"
+              aria-describedby="rule-journey-scope"
+            >
+              <span class="rules-choice-title" id="rule-journey">Fluxo de entrada</span>
+              <span aria-hidden="true">→</span>
+              <span class="rules-choice-scope" id="rule-journey-scope"
+                >Setores, encaminhamentos, simulação e publicação do rascunho.</span
+              >
+            </a>
+          </li>
+          <li data-rules-legacy>
+            <a
+              href="/supervisor/template.html"
+              aria-labelledby="rule-templates"
+              aria-describedby="rule-templates-scope"
+            >
+              <span class="rules-choice-title" id="rule-templates">Modelos de mensagem</span>
+              <span aria-hidden="true">→</span>
+              <span class="rules-choice-scope" id="rule-templates-scope"
+                >Texto, prévia e código associado aos modelos.</span
+              >
+            </a>
+          </li>
+          <li>
+            <a
+              href="/supervisor/cadsta.html"
+              aria-labelledby="rule-outcomes"
+              aria-describedby="rule-outcomes-scope"
+            >
+              <span class="rules-choice-title" id="rule-outcomes">Motivos de encerramento</span>
+              <span aria-hidden="true">→</span>
+              <span class="rules-choice-scope" id="rule-outcomes-scope"
+                >Opções de desfecho usadas no atendimento.</span
+              >
+            </a>
+          </li>
+          <li>
+            <a
+              href="/supervisor/agentes.html"
+              aria-labelledby="rule-team"
+              aria-describedby="rule-team-scope"
+            >
+              <span class="rules-choice-title" id="rule-team">Equipe e acessos</span>
+              <span aria-hidden="true">→</span>
+              <span class="rules-choice-scope" id="rule-team-scope"
+                >Permissões, sessões, horários e ausências da equipe.</span
+              >
+            </a>
+          </li>
+        </ul>
+      </nav>
     </main>
   </body>
 </html>

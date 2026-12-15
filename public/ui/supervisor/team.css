@@ -1,0 +1,169 @@
+[data-supervisor-page='agentes'] .decisions-heading {
+  margin-bottom: clamp(1rem, 3vw, 2rem);
+}
+[data-supervisor-page='agentes'] .team-workbench {
+  grid-template-columns: minmax(10.5rem, 14rem) minmax(0, 1fr);
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+}
+[data-supervisor-page='agentes'] .team-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.65rem 1rem;
+  margin: 0 0 0.9rem;
+}
+[data-supervisor-page='agentes'] .team-toolbar .page-header-form {
+  flex: 1 1 16rem;
+  max-width: 30rem;
+  margin: 0 auto 0 0;
+}
+[data-supervisor-page='agentes'] .team-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+[data-supervisor-page='agentes'] .team-toolbar .btn {
+  white-space: normal;
+}
+[data-supervisor-page='agentes'] :is(.sup-team-count, .team-action-status) {
+  margin: 0 0 0.8rem;
+  color: var(--lm-ink);
+  overflow-wrap: anywhere;
+}
+[data-supervisor-page='agentes'] .team-action-status:empty {
+  margin: 0;
+}
+[data-supervisor-page='agentes'] .lm-record-table th:first-child {
+  width: 33%;
+}
+[data-supervisor-page='agentes'] #sup-team-0 th:last-child {
+  width: 38%;
+}
+[data-supervisor-page='agentes'] #sup-team-1 th:last-child {
+  width: 25%;
+}
+[data-supervisor-page='agentes'] .lm-record-info {
+  gap: 0.2rem;
+}
+[data-supervisor-page='agentes'] .lm-record-info strong {
+  line-height: 1.4;
+}
+body.lm-supervisor[data-supervisor-page='agentes'] .lm-record-table button.sup-team-action {
+  min-height: 40px !important;
+  white-space: normal;
+  max-width: 100%;
+}
+[data-supervisor-page='agentes'] .table-responsive:not(:has(tbody tr)) {
+  display: none;
+}
+[data-supervisor-page='agentes']
+  .table-responsive:not(:has(tbody tr:not(.team-status-row)))
+  + .lm-table-pager {
+  display: none;
+}
+
+[data-supervisor-page='agentes'] .team-dialog.modal .modal-dialog {
+  width: min(38.75rem, calc(100% - 2rem)) !important;
+  min-height: 0;
+  margin: clamp(0.75rem, 4vh, 2rem) auto !important;
+}
+[data-supervisor-page='agentes'] .team-dialog.modal .modal-content {
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--lm-line);
+  border-radius: 12px;
+  color: var(--lm-ink);
+  background: var(--lm-surface);
+}
+[data-supervisor-page='agentes'] .team-dialog .modal-title {
+  padding: 0;
+  color: var(--lm-ink) !important;
+}
+[data-supervisor-page='agentes'] .team-dialog .modal-body {
+  overflow-wrap: anywhere;
+}
+[data-supervisor-page='agentes'] .team-dialog .modal-footer {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+[data-supervisor-page='agentes'] .team-dialog .modal-footer .btn {
+  margin: 0 !important;
+  min-height: 44px;
+  white-space: normal;
+}
+[data-supervisor-page='agentes'] .team-dialog-fields {
+  display: grid;
+  gap: 0.8rem;
+}
+[data-supervisor-page='agentes'] .team-dialog-fields .sup-field {
+  margin: 0;
+  min-width: 0;
+}
+[data-supervisor-page='agentes'] .team-dialog-fields .form-control {
+  width: 100% !important;
+  max-width: none;
+}
+[data-supervisor-page='agentes'] .team-dialog-fields label {
+  display: block;
+  margin: 0 0 0.35rem;
+}
+[data-supervisor-page='agentes'] .team-dialog textarea {
+  resize: vertical;
+}
+[data-supervisor-page='agentes'] .team-dialog .lm-role-options {
+  margin-bottom: 1rem;
+}
+[data-supervisor-page='agentes'] .team-dialog-identity {
+  margin: 0 0 1rem;
+}
+[data-supervisor-page='agentes'] .team-dialog[aria-busy='true'] .sup-form-status {
+  margin-bottom: 0;
+}
+
+@media (max-width: 850px) {
+  [data-supervisor-page='agentes'] .team-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body[data-product-shell][data-supervisor-page='agentes'] .team-destinations {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  [data-supervisor-page='agentes'] .team-destinations button {
+    min-height: 44px;
+    text-align: center;
+  }
+  [data-supervisor-page='agentes'] .lm-record-table tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem 0.6rem;
+    padding: 0.65rem;
+  }
+  [data-supervisor-page='agentes'] .lm-record-table td:first-child {
+    grid-column: 1 / -1;
+  }
+  [data-supervisor-page='agentes'] .lm-record-table td {
+    padding: 0.25rem !important;
+  }
+  [data-supervisor-page='agentes'] .sup-empty-cell::before {
+    display: none !important;
+  }
+  body.lm-supervisor[data-supervisor-page='agentes'] .lm-record-table button.sup-team-action {
+    min-height: 44px !important;
+  }
+}
+@media (max-width: 480px) {
+  [data-supervisor-page='agentes'] .team-toolbar :is(.page-header-form, .team-toolbar-actions) {
+    width: 100%;
+  }
+  [data-supervisor-page='agentes'] .team-toolbar-actions > div:not([hidden]) {
+    flex: 1 1 9rem;
+  }
+  [data-supervisor-page='agentes'] .team-toolbar-actions .btn {
+    width: 100%;
+  }
+}
+
+html[data-theme='dark']
+  [data-supervisor-page='agentes']
+  .team-dialog
+  .sup-form-status[data-error='true'] {
+  color: #ffbac3;
+}

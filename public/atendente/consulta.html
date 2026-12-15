@@ -33,6 +33,7 @@
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
     <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
     <link rel="stylesheet" href="/ui/shared/product.css" />
+    <link rel="stylesheet" href="/features/history/history.css" />
   </head>
 
   <body class="lm-operator lm-consulta">
@@ -61,9 +62,9 @@
         </header>
         <div class="history-workbench">
           <section class="decision-record history-scope" aria-labelledby="history-question">
-            <h2 id="history-question">Qual conversa você precisa localizar?</h2>
+            <h2 id="history-question">Filtros da consulta</h2>
             <p id="op-history-timezone">
-              As datas da consulta seguem o fuso da operação. O período considera o encerramento.
+              O período considera a data de encerramento, no fuso da operação.
             </p>
             <div class="op-history-windows" role="group" aria-label="Períodos recentes">
               <button type="button" class="op-button" data-history-days="7">Últimos 7 dias</button>
@@ -109,14 +110,14 @@
               </button>
             </form>
           </section>
-          <section class="op-results-panel history-evidence">
+          <section class="op-results-panel history-evidence" aria-labelledby="op-history-results">
             <div class="op-section-heading">
-              <h2>Conversas encontradas</h2>
+              <h2 id="op-history-results" tabindex="-1">Conversas encontradas</h2>
               <span id="op-history-status" role="status"
-                >Escolha os filtros e clique em buscar.</span
+                >Escolha os filtros e selecione Buscar.</span
               >
             </div>
-            <p id="op-history-applied" class="op-history-timezone"></p>
+            <p id="op-history-applied" class="op-history-timezone" hidden></p>
             <p id="op-history-dirty" class="op-history-timezone" hidden="">
               Filtros alterados. Busque novamente para atualizar os resultados.
             </p>
@@ -145,18 +146,44 @@
 
     <!-- Modal editor de respostas End -->
 
-    <!-- Modal Histórico -->
-    <div id="historicoModal" class="modal modal-history">
+    <dialog
+      id="historicoModal"
+      class="history-dialog"
+      aria-labelledby="history-dialog-title"
+      aria-describedby="history-dialog-context"
+    >
       <div class="modal-content history-modal-content">
-        <div class="modal-header padding-header" style="background-color: var(--color-primary)">
-          <i class="fas fa-history"></i>
-          <span class="modal-header-label">Histórico da conversa</span>
-          <span class="close-icon">×</span>
-        </div>
-        <div id="chatHistory" class="modal-body modal-history-background"></div>
+        <header class="modal-header">
+          <i class="fas fa-history" aria-hidden="true"></i>
+          <div class="history-dialog-heading">
+            <h2 id="history-dialog-title" class="modal-header-label">Histórico da conversa</h2>
+            <p id="history-dialog-context"></p>
+          </div>
+          <form method="dialog">
+            <button
+              id="history-close"
+              class="lm-close-button"
+              type="submit"
+              aria-label="Fechar histórico"
+              autofocus
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="m6 6 12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </form>
+        </header>
+        <p id="history-dialog-status" class="history-dialog-status" role="status"></p>
+        <div
+          id="chatHistory"
+          class="modal-body modal-history-background"
+          role="region"
+          aria-label="Mensagens da conversa"
+          tabindex="0"
+          hidden
+        ></div>
       </div>
-    </div>
-    <!-- Modal Histórico End-->
+    </dialog>
 
     <!-- Modal Aviso Generico -->
     <div id="warningModal" class="modal">

@@ -12,7 +12,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
 
-    <title>Atendimentos em andamento · Retorna</title>
+    <title>Trabalho em curso · Retorna</title>
     <link rel="icon" type="image/svg+xml" href="/brand/retorna-favicon.svg" />
 
     <link href="assets/css/ionicons.min.css" rel="stylesheet" type="text/css" />
@@ -64,6 +64,7 @@
     <link rel="stylesheet" href="/attendance-requests.css" />
     <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
     <link rel="stylesheet" href="/ui/shared/product.css" />
+    <link rel="stylesheet" href="/ui/supervisor/live-conversations.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="atendein">
@@ -86,7 +87,16 @@
         >
       </nav>
       <div id="sup-review-panel" hidden></div>
-      <section id="sup-carteira-panel" aria-label="Atendimentos em curso">
+      <section id="sup-carteira-panel" aria-labelledby="sup-carteira-title">
+        <header class="portfolio-heading">
+          <div>
+            <h2 id="sup-carteira-title" tabindex="-1">Carteira completa</h2>
+            <p id="sup-carteira-context" class="sup-footnote"></p>
+          </div>
+          <a id="sup-carteira-reset" href="/supervisor/atendein.html" hidden>
+            Ver carteira completa
+          </a>
+        </header>
         <div class="sup-list-toolbar">
           <div class="sup-field">
             <label for="sup-live-search">Buscar na carteira</label
@@ -94,18 +104,19 @@
               id="sup-live-search"
               type="search"
               placeholder="Nome, telefone, código ou protocolo"
+              aria-controls="tbodyNew"
             />
           </div>
           <div class="sup-field">
             <label for="sup-owner-filter">Responsável</label
-            ><select id="sup-owner-filter">
+            ><select id="sup-owner-filter" aria-controls="tbodyNew" disabled>
               <option value="">Todos os responsáveis</option>
             </select>
           </div>
-          <span id="sup-live-count" class="sup-toolbar-count" role="status"></span>
         </div>
-        <div class="sup-table-scroll">
-          <p id="sup-carteira-context" class="sup-footnote" role="status"></p>
+        <p id="sup-live-count" class="sup-toolbar-count" role="status" hidden></p>
+        <p id="sup-live-status" class="portfolio-status" role="status">Carregando atendimentos…</p>
+        <div id="sup-live-results" class="sup-table-scroll" hidden>
           <table
             id="tbodyNew"
             aria-label="Carteira de atendimentos em andamento"
@@ -116,7 +127,7 @@
                 <th scope="col">Contato</th>
                 <th scope="col">Responsável</th>
                 <th scope="col">Protocolo</th>
-                <th scope="col">Abrir</th>
+                <th scope="col">Ação</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -133,8 +144,24 @@
           Voltar ao recorte
         </button>
         <h2 id="portfolio-contact" tabindex="-1"></h2>
-        <p id="portfolio-owner"></p>
-        <p id="portfolio-context"></p>
+        <dl class="portfolio-details">
+          <div>
+            <dt>Responsável</dt>
+            <dd id="portfolio-owner"></dd>
+          </div>
+          <div>
+            <dt>Protocolo</dt>
+            <dd id="portfolio-protocol"></dd>
+          </div>
+          <div>
+            <dt>Telefone</dt>
+            <dd id="portfolio-phone"></dd>
+          </div>
+          <div>
+            <dt>Código do cliente</dt>
+            <dd id="portfolio-code"></dd>
+          </div>
+        </dl>
         <p id="portfolio-record-status" role="status"></p>
         <div class="decision-links">
           <button type="button" class="btn btn-primary" data-conversation-action="history">
@@ -153,34 +180,39 @@
       </section>
     </main>
 
-    <div class="modal fade" id="modalHistorico" tabindex="-1" style="height: 600px">
+    <div
+      class="modal fade"
+      id="modalHistorico"
+      tabindex="-1"
+      aria-labelledby="portfolio-history-title"
+      aria-hidden="true"
+    >
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
-            <button
-              id="fecharhis"
-              aria-label="Fechar histórico"
-              type="button"
-              class="close"
-              data-bs-dismiss="modal"
-            >
-              ×
-            </button>
-            <h4 class="modal-title">
-              Histórico de Interação
-              <button id="printToPdf" aria-label="Imprimir histórico" type="button" style="">
-                <i class="ion-android-print"></i>
+            <h2 class="modal-title" id="portfolio-history-title">Histórico de interação</h2>
+            <div class="portfolio-history-actions">
+              <button id="printToPdf" aria-label="Imprimir histórico" type="button">
+                <i class="ion-android-print" aria-hidden="true"></i>
               </button>
-            </h4>
+              <button
+                id="fecharhis"
+                aria-label="Fechar histórico"
+                type="button"
+                class="close"
+                data-bs-dismiss="modal"
+              >
+                ×
+              </button>
+            </div>
           </div>
-          <div
-            class="modal-body"
-            style="padding-left: 10px; padding-right: 10px; padding-top: 10px; padding-bottom: 10px"
-          >
+          <div class="modal-body">
             <div
               id="chathistory"
               class="panel scrollstyle"
-              style="overflow-y: auto; height: 500px"
+              role="region"
+              aria-label="Mensagens da conversa"
+              tabindex="0"
             ></div>
           </div>
         </div>

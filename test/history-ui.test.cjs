@@ -67,10 +67,7 @@ test('histórico busca páginas no servidor com o filtro aplicado e ignora respo
   events['bi-report2']({ requestId: first.requestId, count: 1, reportadata: [] });
   assert.match(doc.getElementById('op-history-status').textContent, /Buscando/);
   events['bi-report2']({ requestId: second.requestId, count: 45, reportadata: [] });
-  assert.equal(
-    doc.getElementById('op-history-status').textContent,
-    '45 atendimento(s) encontrado(s).',
-  );
+  assert.equal(doc.getElementById('op-history-status').textContent, '45 atendimentos encontrados.');
   dom.window.close();
 });
 test('consulta usa filtros tipados, escapa dados e limpa resultados anteriores quando resposta está vazia', () => {
@@ -138,7 +135,12 @@ test('consulta usa filtros tipados, escapa dados e limpa resultados anteriores q
     });
     assert.equal(win.document.querySelector('#dataTable tbody img'), null);
     assert.ok(win.document.querySelector('#dataTable tbody').textContent.includes(hostile));
+    const dialog = win.document.getElementById('historicoModal');
+    // JSDOM does not implement the modal dialog methods.
+    dialog.showModal ??= () => dialog.setAttribute('open', '');
     win.document.querySelector('[data-history]').click();
+    assert.equal(dialog.open, true);
+    assert.match(win.document.getElementById('history-dialog-context').textContent, /Protocolo P/);
     assert.equal(sent.at(-1)[0], 'bi-historyone');
     assert.equal(sent.at(-1)[1].sessionid, 'session-1');
     win.document
@@ -148,7 +150,7 @@ test('consulta usa filtros tipados, escapa dados e limpa resultados anteriores q
     assert.ok(!win.document.querySelector('#dataTable tbody').textContent.includes(hostile));
     assert.equal(
       win.document.getElementById('op-history-status').textContent,
-      '0 atendimento(s) encontrado(s).',
+      'Nenhum atendimento corresponde aos filtros.',
     );
   } finally {
     win.close();

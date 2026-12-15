@@ -39,6 +39,10 @@
   const controls = new Map();
   let currentMobile = '';
   const pageSize = 10;
+  const previous = get('crm-previous');
+  const next = get('crm-next');
+  const list = get('crm-results');
+  get('crm-limit').textContent = 'Até ' + pageSize + ' por página';
   let page = 0;
   let offset = 0;
   let search = '';
@@ -195,7 +199,6 @@
     }
   }
   function renderPage() {
-    const list = get('crm-results');
     list.replaceChildren();
     const visible = batch.customers.slice(offset, offset + pageSize);
     for (const customer of visible) {
@@ -214,14 +217,15 @@
       list.append(item);
     }
     list.scrollTop = 0;
-    const start = batchStarts[page] + offset;
-    get('crm-page').textContent = visible.length
-      ? start +
-        1 +
-        '–' +
-        (start + visible.length) +
-        (batch.hasMore ? ' cadastros' : ' de ' + (batchStarts[page] + batch.customers.length))
-      : '0 resultados';
+    const first = batchStarts[page] + offset + 1;
+    const total = batchStarts[page] + batch.customers.length;
+    const end = first + visible.length - 1;
+    status(
+      'crm-range',
+      visible.length
+        ? first + '–' + end + (batch.hasMore ? ' cadastros' : ' de ' + total)
+        : '0 resultados',
+    );
     status(
       'crm-list-status',
       visible.length ? '' : 'Nenhum cadastro encontrado. Tente outro nome ou telefone.',
@@ -230,23 +234,42 @@
   }
 
   function updateButtons() {
-    const loading = get('crm-results').getAttribute('aria-busy') === 'true';
-    get('crm-previous').disabled = loading || (page === 0 && offset === 0);
-    get('crm-next').disabled =
-      loading || (!batch.hasMore && offset + pageSize >= batch.customers.length);
+    const loading = list.getAttribute('aria-busy') === 'true';
+    const atStart = page === 0 && offset === 0;
+    const atEnd = !batch.hasMore && offset + pageSize >= batch.customers.length;
+    if (
+      (atStart && document.activeElement === previous) ||
+      (atEnd && document.activeElement === next)
+    ) {
+      get('crm-page').focus();
+    }
+    previous.disabled = atStart;
+    next.disabled = atEnd;
+    for (const button of [previous, next]) {
+      // Keep the activated control focused while fetching another batch.
+      if (loading && !button.disabled) button.setAttribute('aria-disabled', 'true');
+      else button.removeAttribute('aria-disabled');
+    }
   }
 
   // The service owns batch boundaries. Only subdivide the current response.
   async function refresh(target = page, query = search, position = offset) {
     const ticket = ++listRequest;
-    const list = get('crm-results');
     list.setAttribute('aria-busy', 'true');
     updateButtons();
     status('crm-list-status', 'Buscando cadastros…');
     try {
-      const params = new URLSearchParams({ search: query, page: String(target) });
-      const data = await request('/api/customers?' + params);
-      if (ticket !== listRequest) return;
+      const params = new URLSearchParams({ search: query });
+      let data;
+      while (true) {
+        params.set('page', String(target));
+        data = await request('/api/customers?' + params);
+        if (ticket !== listRequest) return;
+        if (data.customers.length || target === 0) break;
+        // An edit can remove the last matching record from the current batch.
+        target--;
+        position = Infinity;
+      }
       if (target > page) batchStarts[target] = batchStarts[page] + batch.customers.length;
       if (query !== search) batchStarts.length = 1;
       page = target;
@@ -256,8 +279,13 @@
       offset = Math.min(position, last);
       renderPage();
     } catch (error) {
-      if (ticket === listRequest)
-        status('crm-list-status', error.message + ' A lista anterior foi mantida.');
+      if (ticket === listRequest) {
+        if (!batch.customers.length) status('crm-range', '');
+        const hint = batch.customers.length
+          ? ' A lista anterior foi mantida.'
+          : ' Tente buscar novamente.';
+        status('crm-list-status', error.message + hint);
+      }
     } finally {
       if (ticket === listRequest) {
         list.removeAttribute('aria-busy');
@@ -269,12 +297,14 @@
     event.preventDefault();
     refresh(0, get('crm-search').value.trim(), 0);
   });
-  get('crm-previous').addEventListener('click', () => {
+  previous.addEventListener('click', () => {
+    if (previous.getAttribute('aria-disabled') === 'true') return;
     if (offset === 0) return refresh(page - 1, search, Infinity);
     offset -= pageSize;
     renderPage();
   });
-  get('crm-next').addEventListener('click', () => {
+  next.addEventListener('click', () => {
+    if (next.getAttribute('aria-disabled') === 'true') return;
     if (offset + pageSize >= batch.customers.length) return refresh(page + 1, search, 0);
     offset += pageSize;
     renderPage();

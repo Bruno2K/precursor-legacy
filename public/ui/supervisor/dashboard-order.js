@@ -54,16 +54,18 @@
       /* use the default when stored preferences are invalid */
     }
     function render() {
-      let rowNumber = 1;
+      let rowNumber = 1,
+        position = 0;
       for (const row of rows) {
         let used = 0,
           visible = false;
         for (const key of row) {
           const widget = widgets.find((item) => item.dataset.dashboardWidget === key);
-          layout.append(widget);
+          const current = layout.children[position++];
+          if (current !== widget) layout.insertBefore(widget, current || null);
           if (widget.hidden) continue;
           const width =
-            window.innerWidth <= 480
+            window.innerWidth < 352
               ? 12
               : window.innerWidth <= 850
                 ? Math.min(12, span(key) * 2)

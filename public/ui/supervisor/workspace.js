@@ -30,53 +30,6 @@
       accountMenu.setAttribute('aria-label', 'Menu da conta: ' + account.textContent.trim());
       accountMenu.title = 'Opções da conta';
     }
-    if (page === 'atendein') {
-      const presence = new URLSearchParams(location.search).get('presence') || 'all';
-      const names = {
-        online: 'Com atendentes online',
-        offline: 'Com atendentes offline',
-        unassigned: 'Sem responsável',
-      };
-      if (names[presence]) {
-        const scope = document.createElement('p');
-        scope.className = 'sup-scope-note';
-        scope.textContent = 'Carteira filtrada: ' + names[presence] + '. ';
-        const reset = document.createElement('a');
-        reset.href = 'atendein.html';
-        reset.textContent = 'Ver carteira completa';
-        scope.append(reset);
-        document.querySelector('#sup-carteira-panel')?.prepend(scope);
-      }
-      const $ = window.jQuery;
-      const search = document.getElementById('sup-live-search'),
-        owners = document.getElementById('sup-owner-filter');
-      const update = () => {
-        if (!$.fn.dataTable.isDataTable('#tbodyNew')) return;
-        const table = $('#tbodyNew').DataTable();
-        const selected = owners.value;
-        const values = Array.from(new Set(table.column(1).data().toArray().filter(Boolean))).sort();
-        owners.replaceChildren(new Option('Todos os responsáveis', ''));
-        for (const value of values) owners.add(new Option(value, value));
-        owners.value = values.includes(selected) ? selected : '';
-        if (selected && !owners.value) {
-          table.column(1).search('').draw();
-          return;
-        }
-        const info = table.page.info();
-        document.getElementById('sup-live-count').textContent =
-          info.recordsDisplay + ' de ' + info.recordsTotal + ' atendimentos';
-      };
-      $('#tbodyNew').on('init.dt draw.dt', update);
-      search.addEventListener('input', () => {
-        if ($.fn.dataTable.isDataTable('#tbodyNew'))
-          $('#tbodyNew').DataTable().search(search.value).draw();
-      });
-      owners.addEventListener('change', () => {
-        if ($.fn.dataTable.isDataTable('#tbodyNew'))
-          $('#tbodyNew').DataTable().column(1).search(owners.value, { exact: true }).draw();
-      });
-      update();
-    }
     window.LMTabs?.mount(document, '[data-sup-tab]');
     document.addEventListener('lm:tabchange', (event) => {
       if (event.detail.panel.startsWith('sup-team-'))

@@ -3,6 +3,7 @@
   const endpoint = '/api/agenda/indicators';
   const form = document.getElementById('indicator-filters');
   const status = document.getElementById('indicator-status');
+  const report = document.getElementById('indicator-report');
   const results = document.getElementById('indicator-results');
   const pending = document.getElementById('indicator-pending');
   const periodDisplay = document.getElementById('indicator-period');
@@ -101,9 +102,11 @@
       ? percent.format(metric.numerator / metric.denominator)
       : 'Sem base no período';
     const [numerator, denominator] = bases[kind];
-    const title = el('h3', titles[kind]);
+    const title = el('h3', titles[kind], { id: 'indicator-title-' + kind });
     const card = el('section', '', { className: 'op-results-panel lm-indicator-card' });
     card.dataset.indicator = kind;
+    card.setAttribute('aria-labelledby', title.id);
+    card.classList.toggle('lm-indicator-no-base', !metric.denominator);
     card.append(title, el('p', ratio, { className: 'lm-indicator-value' }));
     card.append(
       el(
@@ -125,20 +128,26 @@
     for (const line of context.slice(keyLines)) details.append(el('p', line));
     if (metric.withoutCoverage)
       details.append(
-        el('p', metric.withoutCoverage + ' registros anteriores à cobertura da fonte.'),
+        el(
+          'p',
+          number.format(metric.withoutCoverage) + ' registros anteriores à cobertura da fonte.',
+        ),
       );
     if (kind === 'attendance' || kind === 'recovery')
       details.append(el('p', 'A taxa usa somente a base identificada acima.'));
-    const opener = button('Ver pendências · ' + titles[kind], () => showPending(kind));
+    const opener = button('Ver pendências', () => showPending(kind));
+    opener.setAttribute('aria-label', 'Ver pendências · ' + titles[kind]);
     opener.setAttribute('aria-controls', pending.id);
     opener.setAttribute('aria-expanded', 'false');
-    card.append(opener, details);
+    const footer = el('div', '', { className: 'lm-indicator-card-footer' });
+    footer.append(details, opener);
+    card.append(footer);
     results.append(card);
   }
 
   function render() {
     closePending();
-    periodDisplay.hidden = true;
+    report.hidden = true;
     results.replaceChildren(pending);
     if (!data.period) {
       form.hidden = true;
@@ -187,29 +196,29 @@
       .filter(Boolean);
     if (activeFilters.length)
       periodDisplay.append(el('p', 'Filtros aplicados: ' + activeFilters.join(' · ')));
-    periodDisplay.hidden = false;
+    report.hidden = false;
     const timing = (value) =>
       value === null ? 'sem observação' : number.format(value) + ' min úteis';
     summary('response', response, [
       'Mediana ' + timing(response.median) + ' · P90 ' + timing(response.p90),
-      response.awaiting +
+      number.format(response.awaiting) +
         ' aguardando ao fechamento · ' +
-        response.automatic +
+        number.format(response.automatic) +
         ' respostas automáticas aceitas · ' +
-        response.timed +
+        number.format(response.timed) +
         ' cronometradas · ' +
-        response.withoutCalendar +
+        number.format(response.withoutCalendar) +
         ' respostas sem expediente observável',
       response.denominator
         ? 'Entradas observadas na fila desde a instrumentação. Usa o expediente e as ausências cadastradas.'
         : 'Nenhuma entrada observada pela instrumentação neste recorte. Histórico anterior sem cobertura.',
     ]);
     summary('conversion', conversion, [
-      conversion.maturing +
+      number.format(conversion.maturing) +
         ' aguardando 7 dias completos · ' +
-        conversion.reschedule +
+        number.format(conversion.reschedule) +
         ' pedidos de remarcação · ' +
-        conversion.duplicates +
+        number.format(conversion.duplicates) +
         ' duplicadas excluídas',
       'Primeira consulta e retorno avulso com reserva oficial em até sete dias.',
     ]);
@@ -221,20 +230,27 @@
         ),
       );
     summary('confirmation', confirmation, [
-      confirmation.manual +
+      number.format(confirmation.manual) +
         ' manuais · ' +
-        confirmation.cancelled +
+        number.format(confirmation.cancelled) +
         ' canceladas antes do início · ' +
-        confirmation.notStarted +
+        number.format(confirmation.notStarted) +
         ' horários ainda fora do denominador',
-      confirmation.withoutIdentity + ' sem identidade ou vínculo verificável antes do início',
+      number.format(confirmation.withoutIdentity) +
+        ' sem identidade ou vínculo verificável antes do início',
     ]);
     summary('attendance', attendance, [
-      attendance.pending + ' sem desfecho após o fim · ' + attendance.cancelled + ' canceladas',
+      number.format(attendance.pending) +
+        ' sem desfecho após o fim · ' +
+        number.format(attendance.cancelled) +
+        ' canceladas',
     ]);
     if (recovery)
       summary('recovery', recovery, [
-        recovery.released + ' vagas liberadas · ' + recovery.denominator + ' com oferta à lista',
+        number.format(recovery.released) +
+          ' vagas liberadas · ' +
+          number.format(recovery.denominator) +
+          ' com oferta à lista',
       ]);
     const limits = el(
       'p',
@@ -249,7 +265,12 @@
     for (const [key, value] of new FormData(form)) if (value) params.set(key, value);
     status.textContent = 'Consultando indicadores…';
     closePending();
-    data = await get(endpoint, params);
+    try {
+      data = await get(endpoint, params);
+    } catch (error) {
+      if (!data?.period) throw error;
+      throw Error(error.message + ' Os resultados exibidos são da última consulta concluída.');
+    }
     selection = params;
     status.textContent = '';
     render();
@@ -375,6 +396,7 @@
     refreshServices(form.elements.serviceId.value),
   );
   run(async () => {
+    status.textContent = 'Carregando indicadores…';
     const user = await get('/auth/me');
     manager = [1, 2].includes(Number(user.perfil));
     window.LMHeader.mount(document.querySelector('.op-topbar'), {

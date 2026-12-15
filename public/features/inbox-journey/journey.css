@@ -40,6 +40,7 @@ body {
   width: min(74rem, 100% - 2rem);
   margin-inline: auto;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .journey-page-heading {
   padding: clamp(1rem, 2.5vw, 2rem);
@@ -96,7 +97,8 @@ fieldset {
 }
 .lm-journey-main :is(input, select, textarea, button) {
   max-width: 100%;
-  min-height: 2.5rem;
+  min-inline-size: 0;
+  min-height: 44px;
   padding: 0.4rem 0.65rem;
   border: 1px solid var(--journey-control);
   border-radius: 0.35rem;
@@ -222,7 +224,7 @@ summary {
 
 .journey-assignments {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
   gap: 0.75rem;
   list-style: none;
   padding: 0;
@@ -231,8 +233,138 @@ summary {
   border: 1px solid var(--journey-line);
   border-radius: 0.5rem;
   padding: 0.8rem;
-  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
 }
 .journey-assignments h3 {
   margin: 0;
+}
+
+.lm-journey-main :is(:focus, [tabindex='-1']) {
+  scroll-margin-block-start: calc(var(--lm-header-height) + 0.75rem);
+  scroll-margin-block-end: 0.75rem;
+}
+
+.lm-journey-main :is(label, fieldset, legend) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+#notice[data-error='true'],
+.journey-empty {
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--journey-line);
+  border-radius: 0.5rem;
+  background: var(--journey-surface);
+}
+
+#notice[data-error='true'] {
+  border-inline-start: 3px solid currentColor;
+}
+
+.journey-assignments > li > p {
+  margin-block: 0.1rem auto;
+}
+
+.lm-journey-main .journey-resume {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--retorna-action);
+  border-radius: 0.35rem;
+  background: var(--retorna-action);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lm-journey-main .journey-resume:hover {
+  background: var(--retorna-action-hover);
+}
+
+.journey-assignments details {
+  margin: 0;
+}
+
+.journey-assignments summary {
+  min-height: 44px;
+  padding-block: 0.65rem;
+}
+
+#queue table {
+  table-layout: fixed;
+}
+
+#queue :is(th, td) {
+  vertical-align: middle;
+}
+
+#queue th:last-child {
+  width: 42%;
+}
+
+.queue-cell-label {
+  display: none;
+}
+
+.queue-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#metrics table {
+  min-width: 36rem;
+}
+
+@media (max-width: 56rem) {
+  .queue-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 42.5rem) {
+  #queue thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+
+  #queue :is(table, tbody, tr) {
+    display: block;
+  }
+
+  #queue tr {
+    padding: 0.75rem;
+    margin-block-end: 0.75rem;
+    border: 1px solid var(--journey-line);
+    border-radius: 0.5rem;
+    background: var(--journey-surface);
+  }
+
+  #queue td {
+    display: grid;
+    grid-template-columns: minmax(4.75rem, 23%) minmax(0, 1fr);
+    gap: 0.5rem;
+    align-items: baseline;
+    padding: 0.3rem 0;
+    border: 0;
+  }
+
+  .queue-cell-label {
+    display: block;
+    font-weight: 600;
+  }
+}
+
+.queue-routing > span {
+  display: block;
+  margin-block-end: 0.35rem;
+  color: var(--product-muted);
 }

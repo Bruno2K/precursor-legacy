@@ -1,12 +1,34 @@
 (function () {
   'use strict';
+  const get = (id) => document.getElementById(id);
+  function restoreFocus(opener) {
+    const key = opener?.dataset.teamAction;
+    const replacement =
+      key &&
+      [...document.querySelectorAll('[data-team-action]')].find(
+        (button) => button.dataset.teamAction === key && !button.closest('[hidden]'),
+      );
+    const target = replacement || opener;
+    if (target?.isConnected && !target.disabled) {
+      target.focus();
+      if (document.activeElement === target) return;
+    }
+    if (get('sup-team-tab-1').getAttribute('aria-selected') === 'true') {
+      get('sup-team-tab-1').focus();
+    } else {
+      get('buscarlista').focus();
+    }
+  }
   function attach(socket, actions = {}) {
-    const get = (id) => document.getElementById(id);
     const bodies = [get('tbodyz'), get('tbodyb')];
     const search = get('buscarlista');
-    let agents = [],
-      blocks = [],
-      online = socket.connected !== false;
+    const lists = {
+      agents: { rows: [], phase: 'loading' },
+      blocks: { rows: [], phase: 'loading' },
+    };
+    const status = get('sup-team-count');
+    let counts = [0, 0];
+    let online = socket.connected !== false;
     const fold = (value) =>
       String(value || '')
         .normalize('NFD')
@@ -25,15 +47,16 @@
       row.append(td);
       return td;
     }
-    function action(label, name, index, handler) {
+    function action(label, record, index, handler) {
       const button = text('button', label);
       button.type = 'button';
       button.disabled = !online;
       button.className = 'sup-team-action';
       if (['edit', 'password', 'deactivate'].includes(handler)) button.dataset.managerOnly = '';
       if (label === 'Excluir') button.dataset.destructive = '';
-      button.setAttribute('aria-label', label + ': ' + name);
-      button.addEventListener('click', () => actions[handler]?.(index));
+      button.dataset.teamAction = JSON.stringify([handler, record.id]);
+      button.setAttribute('aria-label', label + ': ' + (record.nome || record.nome_atendente));
+      button.addEventListener('click', () => actions[handler]?.(index, button));
       return button;
     }
     function hidden(id, value) {
@@ -41,12 +64,41 @@
       node.hidden = true;
       return node;
     }
+    function listMessage(key) {
+      const list = lists[key];
+      if (list.phase === 'loading')
+        return key === 'agents' ? 'Carregando equipe…' : 'Carregando bloqueios…';
+      if (list.phase === 'error')
+        return key === 'agents'
+          ? 'Não foi possível carregar a equipe. Recarregue a página para tentar novamente.'
+          : 'Não foi possível carregar os bloqueios. Recarregue a página para tentar novamente.';
+      return '';
+    }
+    function updateStatus() {
+      const isBlocks = get('sup-team-tab-1').getAttribute('aria-selected') === 'true';
+      const key = isBlocks ? 'blocks' : 'agents';
+      const [people, blocks] = counts;
+      const isFiltered = search.value.trim() !== '';
+      const blockCount = `${blocks} de ${lists.blocks.rows.length} bloqueios`;
+      const count = isBlocks
+        ? blockCount + (isFiltered ? ' · busca da equipe aplicada' : '')
+        : `${people} de ${lists.agents.rows.length} pessoas`;
+      let message = listMessage(key) || count;
+      if (!online) {
+        message =
+          lists[key].phase === 'loading'
+            ? 'Sem conexão. Aguardando para carregar os dados.'
+            : message + ' · Sem conexão. Informações podem estar desatualizadas.';
+      }
+      if (status.textContent !== message) status.textContent = message;
+    }
     function draw() {
-      const focused = document.activeElement?.getAttribute('aria-label');
+      const focused = document.activeElement?.closest('[data-team-action]');
+      const { agents, blocks } = lists;
       const query = fold(search.value.trim());
       bodies.forEach((body) => body.replaceChildren());
       let shown = 0;
-      agents.forEach((agent, index) => {
+      agents.rows.forEach((agent, index) => {
         const profile =
           { 1: 'Gerente', 2: 'Supervisor', 3: 'Atendente' }[agent.perfil] || 'Não informado';
         const available = Number(agent.userLock) !== 0;
@@ -60,9 +112,11 @@
         const row = document.createElement('tr');
         const identity = text('div', '');
         identity.className = 'lm-record-info';
+        const login = text('small', 'Login: ');
+        login.append(text('span', agent.usuario, 'us' + index));
         identity.append(
           text('strong', agent.nome, 'nm' + index),
-          text('small', agent.usuario, 'us' + index),
+          login,
           hidden('id' + index, agent.id),
         );
         cell(row, 'Pessoa e login', identity);
@@ -74,15 +128,15 @@
         const actions = text('div', '');
         actions.className = 'lm-record-actions';
         actions.append(
-          action('Editar', agent.nome, index, 'edit'),
-          action('Alterar senha', agent.nome, index, 'password'),
-          action('Excluir', agent.nome, index, 'deactivate'),
+          action('Editar', agent, index, 'edit'),
+          action('Alterar senha', agent, index, 'password'),
+          action('Excluir', agent, index, 'deactivate'),
         );
         cell(row, 'Ações', actions);
         bodies[0].append(row);
       });
       let shownBlocks = 0;
-      blocks.forEach((block, index) => {
+      blocks.rows.forEach((block, index) => {
         if (!fold(block.nome_atendente).includes(query)) return;
         shownBlocks++;
         const row = document.createElement('tr');
@@ -100,59 +154,53 @@
             )
           : 'Data não informada';
         cell(row, 'Bloqueio', text('span', stamp));
-        cell(row, 'Ação', action('Desbloquear', block.nome_atendente, index, 'unlock'));
+        cell(row, 'Ação', action('Desbloquear', block, index, 'unlock'));
         bodies[1].append(row);
       });
       bodies.forEach((body, index) => {
-        if (body.rows.length) return;
+        const key = index ? 'blocks' : 'agents';
+        if (body.rows.length || listMessage(key)) return;
+        const message = index
+          ? query
+            ? 'Nenhum bloqueio corresponde à busca da equipe.'
+            : 'Nenhum bloqueio de acesso registrado.'
+          : query
+            ? 'Nenhuma pessoa corresponde à busca.'
+            : 'Nenhuma pessoa cadastrada.';
         const row = document.createElement('tr');
-        const empty = cell(
-          row,
-          '',
-          text(
-            'span',
-            query
-              ? 'Nenhuma pessoa corresponde à busca.'
-              : index
-                ? 'Nenhum bloqueio de acesso registrado.'
-                : 'Nenhuma pessoa cadastrada.',
-          ),
-        );
+        row.className = 'team-status-row';
+        const empty = cell(row, '', text('span', message));
         empty.colSpan = index ? 3 : 4;
         empty.className = 'sup-empty-cell';
         body.append(row);
       });
-      get('sup-team-count').textContent =
-        `${shown} de ${agents.length} pessoas · ${shownBlocks} ${shownBlocks === 1 ? 'bloqueio' : 'bloqueios'} no recorte` +
-        (!online ? ' · Sem conexão. Informações podem estar desatualizadas.' : '');
-      if (focused && document.activeElement === document.body) {
-        [...document.querySelectorAll('.sup-team-action')]
-          .find((button) => button.getAttribute('aria-label') === focused)
-          ?.focus();
-      }
+      counts = [shown, shownBlocks];
+      updateStatus();
+      if (focused && document.activeElement === document.body) restoreFocus(focused);
     }
     function receive(payload, target) {
       try {
         const rows = typeof payload === 'string' ? JSON.parse(payload) : payload;
-        if (!Array.isArray(rows)) throw new Error();
-        if (target === 'agents') agents = rows;
-        else blocks = rows;
-        draw();
+        if (!Array.isArray(rows) || rows.some((row) => !row || typeof row !== 'object'))
+          throw new Error();
+        lists[target].rows = rows;
+        lists[target].phase = 'ready';
       } catch (_) {
-        get('sup-team-count').textContent =
-          'Não foi possível carregar a equipe. Recarregue a página para tentar novamente.';
+        lists[target].phase = 'error';
       }
+      draw();
     }
     socket.on('bi-listagents', (payload) => receive(payload, 'agents'));
     socket.on('bi-listblock', (payload) => receive(payload, 'blocks'));
     search.addEventListener('input', draw);
+    document.addEventListener('lm:tabchange', updateStatus);
     socket.on('connect', () => {
       online = true;
+      updateStatus();
     });
     socket.on('disconnect', () => {
       online = false;
-      get('sup-team-count').textContent =
-        'Conexão interrompida. As informações da equipe podem estar desatualizadas.';
+      updateStatus();
       bodies.forEach((body) =>
         body.querySelectorAll('button').forEach((button) => {
           button.disabled = true;
@@ -160,5 +208,5 @@
       );
     });
   }
-  window.LMTeam = { attach };
+  window.LMTeam = { attach, restoreFocus };
 })();

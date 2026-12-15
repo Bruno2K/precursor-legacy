@@ -85,9 +85,6 @@
         if (chat && contacts[contactIndex].sessionid)
           chat.dataset.sessionId = contacts[contactIndex].sessionid;
       }
-
-      const usersInService = contacts.length;
-      $('#usersInService').text(usersInService);
     }
 
     function answerNewQueue(payload) {

@@ -35,39 +35,6 @@
     <script src="/security-client.js"></script>
     <script src="assets/pace/pace.min.js"></script>
 
-    <style>
-      .custom-file-upload {
-        position: relative;
-        display: flex;
-        align-items: center;
-        width: 100%;
-        border: 1px solid #ced4da;
-        border-radius: 4px;
-        padding: 8px 12px;
-        background-color: #f8f9fa;
-      }
-
-      .custom-file-upload input[type='file'] {
-        display: none;
-      }
-
-      .custom-file-upload-label {
-        display: flex;
-        align-items: center;
-        width: 100%;
-        cursor: pointer;
-      }
-
-      .custom-file-upload #file-chosen {
-        color: #6c757d;
-        flex: 1;
-      }
-
-      .custom-file-upload label i {
-        font-size: 1.2em;
-      }
-    </style>
-
     <link rel="stylesheet" href="/ui-compat.css" />
     <link rel="stylesheet" href="/vendor/datatables.min.css" />
     <link rel="stylesheet" href="/design-system.css" />
@@ -86,6 +53,7 @@
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
     <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
     <link rel="stylesheet" href="/ui/shared/product.css" />
+    <link rel="stylesheet" href="/ui/supervisor/models.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="template">
@@ -105,12 +73,17 @@
         </div>
       </header>
       <section class="decision-record" id="placeatend" aria-labelledby="model-task">
-        <h2 id="model-task">Escolher uma mensagem para revisar</h2>
+        <h2 id="model-task">Biblioteca de modelos</h2>
         <div class="library-filter">
           <label for="model-search">Buscar por nome, código ou texto</label>
           <input type="search" id="model-search" />
         </div>
-        <p id="model-results-status" role="status">Carregando mensagens…</p>
+        <div class="model-list-feedback">
+          <p id="model-results-status" role="status">Carregando mensagens…</p>
+          <button id="model-retry" class="btn btn-default" type="button" hidden>
+            Tentar novamente
+          </button>
+        </div>
         <ul class="message-library" id="model-library"></ul>
         <nav id="model-pages" class="library-pages" aria-label="Páginas de modelos" hidden>
           <button type="button" id="model-prev" class="btn sup-secondary">Anterior</button>
@@ -120,7 +93,12 @@
       </section>
     </main>
 
-    <div class="modal fade sup-template-editor decision-editor" id="modal-default" tabindex="-1">
+    <div
+      class="modal fade sup-template-editor decision-editor model-dialog"
+      id="modal-default"
+      tabindex="-1"
+      aria-labelledby="dialog-title-1"
+    >
       <div class="modal-dialog">
         <form
           class="modal-content"
@@ -129,69 +107,70 @@
           aria-labelledby="dialog-title-1"
         >
           <div class="modal-header">
-            <button type="button" class="close" data-bs-dismiss="modal">×</button>
-            <h4 class="modal-title" id="dialog-title-1">Criar modelo de mensagem</h4>
+            <h2 class="modal-title" id="dialog-title-1">Criar modelo de mensagem</h2>
+            <button type="button" class="close" data-bs-dismiss="modal" aria-label="Fechar">
+              ×
+            </button>
           </div>
           <div class="modal-body">
             <div class="sup-template-fields">
-              <br />
               <div>
                 <label for="nome_template">Nome do modelo</label>
                 <input
                   id="nome_template"
                   type="text"
                   class="page-signup-form-control form-control"
-                  placeholder="Nome do Template"
                   maxlength="250"
                 />
               </div>
-              <br />
               <div>
                 <label for="texto_template">Mensagem</label>
                 <textarea
                   id="texto_template"
                   class="page-signup-form-control form-control"
-                  style="resize: none"
-                  placeholder="Mensagem"
                   maxlength="16000"
+                  aria-describedby="message-format"
                 ></textarea>
+                <p id="message-format" class="sup-form-help">
+                  As quebras de linha e as variáveis são exibidas como você digita.
+                </p>
               </div>
-              <br />
               <div>
                 <label for="imagem_template">Imagem (opcional)</label>
                 <div class="custom-file-upload">
                   <input
                     id="imagem_template"
                     type="file"
+                    aria-describedby="model-image-help"
                     accept="image/jpeg,image/png,image/webp,image/gif"
                   />
-                  <label for="imagem_template" class="custom-file-upload-label"
+                  <label for="imagem_template" class="custom-file-upload-label" aria-hidden="true"
                     ><span id="file-chosen">Selecionar imagem</span
                     ><i class="fa fa-upload" aria-hidden="true"></i
                   ></label>
                 </div>
-                <p class="sup-form-help">
+                <p class="sup-form-help" id="model-image-help">
                   JPG, PNG, WebP ou GIF de até 5 MB. A imagem será enviada ao serviço de mídia ao
                   salvar.
                 </p>
               </div>
             </div>
             <aside class="sup-template-preview">
-              <span>Prévia da mensagem</span>
-              <div id="sup-template-preview-text">
+              <span id="model-live-preview-title">Prévia da mensagem</span>
+              <div
+                id="sup-template-preview-text"
+                role="region"
+                aria-labelledby="model-live-preview-title"
+                tabindex="0"
+              >
                 A mensagem aparecerá aqui enquanto você escreve.
               </div>
               <small>A apresentação final depende do canal de envio.</small>
             </aside>
           </div>
-          <div class="modal-footer" style="margin-top: 5vh">
-            <button
-              id="cancelreg"
-              type="button"
-              class="btn"
-              data-bs-dismiss="modal"
-              style="width: 90px"
-            >
+          <div class="modal-footer">
+            <p class="sup-form-status" data-admin-status role="status" tabindex="0"></p>
+            <button id="cancelreg" type="button" class="btn" data-bs-dismiss="modal">
               Cancelar
             </button>
             <button id="registeratend" type="submit" class="btn btn-primary">Criar modelo</button>
@@ -200,7 +179,12 @@
       </div>
     </div>
 
-    <div class="modal fade decision-editor" id="modal-default-unique" tabindex="-1">
+    <div
+      class="modal fade decision-editor model-dialog"
+      id="modal-default-unique"
+      tabindex="-1"
+      aria-labelledby="dialog-title-2"
+    >
       <div class="modal-dialog">
         <form
           class="modal-content"
@@ -209,55 +193,45 @@
           aria-labelledby="dialog-title-2"
         >
           <div class="modal-header">
-            <button type="button" class="close" data-bs-dismiss="modal">×</button>
-            <h4 class="modal-title" id="dialog-title-2">Vincular código do modelo</h4>
+            <h2 class="modal-title" id="dialog-title-2">Vincular código do modelo</h2>
+            <button type="button" class="close" data-bs-dismiss="modal" aria-label="Fechar">
+              ×
+            </button>
           </div>
           <div class="modal-body">
             <p class="sup-form-help">
               Associe o código fornecido pelo provedor a este modelo. O nome e a mensagem são
               exibidos para conferência e não serão alterados.
             </p>
-            <br />
             <div>
               <label for="nome_template_uni">Nome do modelo</label>
               <input
                 id="nome_template_uni"
                 type="text"
                 class="page-signup-form-control form-control"
-                placeholder="Nome do Template"
                 readonly=""
               />
             </div>
-            <br />
             <div>
               <label for="texto_template_uni">Mensagem</label>
               <textarea
                 id="texto_template_uni"
                 class="page-signup-form-control form-control"
-                style="resize: none"
-                placeholder="Mensagem"
                 readonly=""
               ></textarea>
             </div>
-            <br />
             <div>
               <label for="codigo_template_uni">Código do provedor</label>
               <input
                 id="codigo_template_uni"
                 class="page-signup-form-control form-control"
-                placeholder="Codigo"
                 maxlength="250"
               />
             </div>
           </div>
-          <div class="modal-footer" style="margin-top: 5vh">
-            <button
-              id="cancelreg-uni"
-              type="button"
-              class="btn"
-              data-bs-dismiss="modal"
-              style="width: 90px"
-            >
+          <div class="modal-footer">
+            <p class="sup-form-status" data-admin-status role="status" tabindex="0"></p>
+            <button id="cancelreg-uni" type="button" class="btn" data-bs-dismiss="modal">
               Cancelar
             </button>
             <button id="registeratend-uni" type="submit" class="btn btn-primary">
@@ -268,15 +242,50 @@
       </div>
     </div>
 
-    <div id="modal-default3" class="modal fade modal-alert modal-danger">
+    <div
+      id="model-preview"
+      class="modal fade model-dialog"
+      tabindex="-1"
+      aria-labelledby="model-preview-title"
+    >
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 class="modal-title" id="model-preview-title">Prévia do modelo</h2>
+            <button type="button" class="close" data-bs-dismiss="modal" aria-label="Fechar prévia">
+              ×
+            </button>
+          </div>
+          <div class="modal-body" tabindex="0" role="region" aria-labelledby="model-preview-name">
+            <h3 id="model-preview-name"></h3>
+            <div class="sup-saved-preview">
+              <img alt="Imagem do modelo" hidden />
+              <p class="sup-saved-preview-text"></p>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default" data-bs-dismiss="modal">Fechar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="modal-default3"
+      class="modal fade modal-alert modal-danger model-dialog"
+      tabindex="-1"
+      aria-labelledby="model-delete-title"
+      aria-describedby="model-delete-context"
+    >
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
             <i class="fa ion-alert-circled"></i>
           </div>
-          <div class="modal-title">Excluir modelo</div>
-          <div class="modal-body" id="model-delete-context">Confirma Deletar o Template ?</div>
+          <h2 class="modal-title" id="model-delete-title">Excluir modelo</h2>
+          <div class="modal-body"><p id="model-delete-context"></p></div>
           <div class="modal-footer">
+            <p class="sup-form-status" data-admin-status role="status" tabindex="0"></p>
             <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cancelar</button>
             <button id="confirmaenc" type="button" class="btn btn-danger">Excluir modelo</button>
           </div>

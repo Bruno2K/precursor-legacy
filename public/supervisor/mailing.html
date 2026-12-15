@@ -82,6 +82,7 @@
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
     <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
     <link rel="stylesheet" href="/ui/shared/product.css" />
+    <link rel="stylesheet" href="/ui/supervisor/mailing.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="mailing">
@@ -99,52 +100,64 @@
         <a href="#sup-imported">Consultar contatos importados</a>
       </header>
       <section class="decision-record import-workbench" aria-labelledby="sup-import-heading">
-        <h2 id="sup-import-heading">Preparar e validar uma lista</h2>
+        <h2 id="sup-import-heading" tabindex="-1">Preparar e validar uma lista</h2>
         <div class="sup-import-steps">
-          <div>
-            <div id="sup-import-model">
-              <label for="template_dropdown">Modelo de mensagem</label
-              ><select id="template_dropdown" class="btn btn-block">
-                <option value="" disabled="" selected="">Selecione um modelo de mensagem</option>
-              </select>
-            </div>
+          <div id="sup-import-model">
+            <label for="template_dropdown">Modelo de mensagem</label>
+            <select id="template_dropdown" aria-describedby="sup-import-selected-model">
+              <button type="button"><selectedcontent></selectedcontent></button>
+              <option value="" disabled selected>Carregando modelos…</option>
+            </select>
+            <p id="sup-import-selected-model" role="status" hidden></p>
           </div>
-          <div>
-            <div id="sup-import-file">
-              <strong>Lista de contatos</strong>
-              <p>
-                CSV com até 1000 contatos e 2 MB. Colunas: telefone, nome, codigocliente, banco.
-                Informe DDD e número, com ou sem 55.
-              </p>
-              <a href="/examples/contatos.csv" download="exemplo-contatos.csv"
-                >Baixar arquivo de exemplo</a
+          <div id="sup-import-file">
+            <strong>Arquivo CSV</strong>
+            <p id="sup-import-file-help">
+              Até 1.000 contatos e 2 MB. Use as colunas telefone, nome, codigocliente e banco, nessa
+              ordem. Informe DDD e número, com ou sem 55.
+            </p>
+            <div class="mailing-file-actions">
+              <a href="/examples/contatos.csv" download="exemplo-contatos.csv">
+                Baixar arquivo de exemplo
+              </a>
+              <button
+                id="regCSV"
+                class="btn btn-warning"
+                type="button"
+                aria-describedby="sup-import-file-help"
               >
-              <div id="regCSV" class="box-cell pull-right" style="border-style: none">
-                <a class="btn btn-block btn-warning">
-                  <span class="btn btn-warning btn-label-icon left fa fa-plus"></span>Carregar CSV
-                </a>
-              </div>
+                Carregar CSV
+              </button>
             </div>
+            <input type="file" id="csvFile" accept=".csv,text/csv" hidden />
           </div>
         </div>
-        <section class="sup-import-review import-proof" aria-label="Validação da importação">
-          <h3>Revisar e confirmar</h3>
-          <p id="sup-import-status" role="status" aria-live="polite">
-            Selecione o modelo e escolha um arquivo para validar. Nenhum contato será importado
-            antes da confirmação.
+        <section class="sup-import-review import-proof" aria-labelledby="sup-import-review-heading">
+          <h3 id="sup-import-review-heading" tabindex="-1">Revisar e confirmar</h3>
+          <p id="sup-import-filename" hidden></p>
+          <p id="sup-import-status" role="status">
+            Selecione o modelo e escolha um CSV para validar. A importação começa após a
+            confirmação.
           </p>
-          <button id="sup-import-confirm" class="btn btn-primary" type="button" hidden="">
+          <button id="sup-import-confirm" class="btn btn-primary" type="button" hidden>
             Confirmar importação
           </button>
+          <a id="sup-import-result-link" class="mailing-link" href="#sup-imported" hidden>
+            Ver contatos importados
+          </a>
         </section>
       </section>
-      <section class="decision-record" id="sup-imported">
-        <div class="sup-section-heading">
-          <div>
-            <h2>Contatos importados</h2>
-          </div>
+      <section
+        class="decision-record"
+        id="sup-imported"
+        aria-labelledby="sup-imported-heading"
+        tabindex="-1"
+      >
+        <div class="sup-section-heading mailing-results-heading">
+          <h2 id="sup-imported-heading">Contatos importados</h2>
+          <a class="mailing-link" href="#sup-import-heading">Voltar à preparação</a>
         </div>
-        <table id="mailtable" class="table lm-record-table" aria-label="Listas de contatos">
+        <table id="mailtable" class="table lm-record-table" aria-label="Contatos importados" hidden>
           <thead>
             <tr>
               <th scope="col">Contato</th>
@@ -164,8 +177,6 @@
 
     <!-- Footer -->
     <footer class="px-footer px-footer-bottom">© 2018 Ubicua Cloud</footer>
-
-    <input type="file" name="" id="csvFile" accept=".csv,text/csv" style="display: none" />
 
     <div id="modal-default3" class="modal fade modal-alert modal-danger">
       <div class="modal-dialog">

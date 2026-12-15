@@ -46,6 +46,7 @@
     <link rel="stylesheet" href="/attendance-requests.css" />
     <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
     <link rel="stylesheet" href="/ui/shared/product.css" />
+    <link rel="stylesheet" href="/ui/supervisor/dashboard.css" />
   </head>
 
   <body class="lm-supervisor" data-supervisor-page="dashboard">
@@ -60,21 +61,85 @@
     <main class="px-content decisions-page">
       <header class="decisions-heading">
         <h1>Operação</h1>
-        <p id="sup-updated" class="sup-live" role="status">Conectando à operação…</p>
+        <p id="sup-updated" class="sup-live" data-state="loading" role="status">
+          Conectando à operação…
+        </p>
       </header>
-      <section class="sup-kpis" aria-label="Indicadores da operação">
-        <article class="sup-kpi" data-tone="queue" data-dashboard-widget="queue">
-          <span>Na fila</span><strong id="aguardando">—</strong>
-        </article>
-        <article class="sup-kpi" data-tone="active" data-dashboard-widget="active">
-          <span>Em atendimento</span><strong id="EmAtendimento">—</strong>
-        </article>
-        <article class="sup-kpi" data-tone="closed" data-dashboard-widget="closed">
-          <span>Encerrados hoje</span><strong id="AtendimentoEncerrados">—</strong>
-        </article>
-        <article class="sup-kpi" data-tone="time" data-dashboard-widget="time">
-          <span>Tempo médio</span><strong id="TempoMedio">—</strong>
-        </article>
+      <section id="operation-overview" aria-label="Situação da equipe e da fila" tabindex="-1">
+        <section class="sup-kpis" aria-label="Indicadores da operação">
+          <article class="sup-kpi" data-tone="queue" data-dashboard-widget="queue">
+            <span>Na fila</span><strong id="aguardando">—</strong>
+            <small id="btntempo" hidden>Maior espera <b id="taf">—</b></small>
+          </article>
+          <article class="sup-kpi" data-tone="active" data-dashboard-widget="active">
+            <span>Em atendimento</span><strong id="EmAtendimento">—</strong>
+          </article>
+          <article class="sup-kpi" data-tone="closed" data-dashboard-widget="closed">
+            <span>Encerrados hoje</span><strong id="AtendimentoEncerrados">—</strong>
+          </article>
+          <article class="sup-kpi" data-tone="time" data-dashboard-widget="time">
+            <span>Tempo médio</span><strong id="TempoMedio">—</strong>
+            <small id="sup-average-context" hidden>Dos atendimentos encerrados hoje</small>
+            <small id="sup-no-average" hidden>Sem média calculada hoje</small>
+          </article>
+        </section>
+        <div class="sup-dashboard-grid">
+          <section class="sup-card" data-dashboard-widget="distribution">
+            <div class="sup-section-heading">
+              <h2>Distribuição dos atendimentos</h2>
+              <a href="atendein.html" class="sup-text-link"
+                >Abrir Trabalho em curso <span aria-hidden="true">→</span></a
+              >
+            </div>
+            <p id="sup-distribution-help" class="sup-widget-note" hidden>
+              Escolha um recorte para ver as conversas.
+            </p>
+            <p id="sup-distribution-status" class="sup-widget-note" role="status">
+              Aguardando dados da fila…
+            </p>
+            <div id="sup-distribution"></div>
+          </section>
+          <section class="sup-card" data-dashboard-widget="messages">
+            <div class="sup-section-heading">
+              <h2>Mensagens de hoje</h2>
+            </div>
+            <p id="sup-messages-status" class="sup-widget-note" role="status">
+              Aguardando dados de mensagens…
+            </p>
+            <div id="atendeinCel"></div>
+            <p id="sup-messages-note" class="sup-widget-note" hidden>
+              Saídas registradas incluem mensagens pendentes de envio.
+            </p>
+          </section>
+        </div>
+        <section class="sup-card" data-dashboard-widget="team">
+          <div class="sup-section-heading">
+            <h2 id="sup-team-title" tabindex="-1">Equipe online</h2>
+            <a class="sup-text-link" href="agentes.html"
+              >Gerenciar equipe <span aria-hidden="true">→</span></a
+            >
+          </div>
+          <p id="sup-team-status" class="sup-widget-note" role="status">
+            Aguardando dados da equipe…
+          </p>
+          <div id="sup-team-table" hidden>
+            <div class="sup-table-scroll">
+              <table aria-label="Atendentes conectados" class="lm-record-table table">
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Atendente</th>
+                    <th scope="col">Tempo conectado</th>
+                    <th scope="col">Em atendimento</th>
+                    <th scope="col">Encerrados</th>
+                    <th scope="col">Sessão</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </section>
       <div class="turn-workbench">
         <section class="turn-queue" aria-labelledby="operation-occurrences">
@@ -94,9 +159,9 @@
           <a href="/supervisor/canal.html">
             <strong>Conexão do canal</strong><span>Confira o estado do WhatsApp.</span>
           </a>
-          <a href="#operation-situation"
+          <a href="#operation-overview"
             ><strong>Equipe e distribuição</strong
-            ><span>Ver a carga de trabalho e as mensagens de hoje.</span></a
+            ><span>Ver a distribuição, a equipe online e as mensagens de hoje.</span></a
           >
           <a href="/supervisor/report1.html"
             ><strong>Análise de atendimentos</strong
@@ -104,58 +169,13 @@
           >
         </aside>
       </div>
-      <details class="decisions-situation" id="operation-situation" open>
-        <summary>Situação da equipe e da fila</summary>
-
-        <div id="btntempo" class="sup-queue-note" hidden="">
-          Maior tempo de espera na fila: <strong id="taf">—</strong>
-        </div>
-        <div class="sup-dashboard-grid">
-          <section class="sup-card" data-dashboard-widget="distribution">
-            <div class="sup-section-heading">
-              <div>
-                <h2>Distribuição dos atendimentos</h2>
-              </div>
-              <a href="atendein.html" class="sup-text-link">Abrir atendimentos →</a>
-            </div>
-            <div id="sup-distribution">
-              <p class="sup-placeholder">Aguardando dados da operação…</p>
-            </div>
-            <p id="lm-metric-context" class="sup-footnote"></p>
-          </section>
-          <section class="sup-card" data-dashboard-widget="messages">
-            <div class="sup-section-heading">
-              <div>
-                <h2>Mensagens de hoje</h2>
-              </div>
-            </div>
-            <div id="atendeinCel"></div>
-            <p class="sup-footnote">Saídas registradas incluem mensagens pendentes de envio.</p>
-          </section>
-        </div>
-        <section class="sup-card" data-dashboard-widget="team">
-          <div class="sup-section-heading">
-            <div>
-              <h2 id="sup-team-title" tabindex="-1">Equipe online</h2>
-            </div>
-            <a class="sup-text-link" href="agentes.html">Gerenciar equipe →</a>
-          </div>
-          <div class="sup-table-scroll">
-            <table aria-label="Atendentes conectados" class="lm-record-table table">
-              <thead>
-                <tr>
-                  <th scope="col">#</th>
-                  <th scope="col">Atendente</th>
-                  <th scope="col">Tempo conectado</th>
-                  <th scope="col">Em atendimento</th>
-                  <th scope="col">Encerrados</th>
-                  <th scope="col">Sessão</th>
-                </tr>
-              </thead>
-              <tbody id="tbody"></tbody>
-            </table>
-          </div>
-        </section>
+      <details class="decisions-situation" id="operation-situation">
+        <summary>Como ler os indicadores</summary>
+        <p>
+          O tempo médio considera os atendimentos encerrados hoje e inclui as pausas entre o início
+          e o encerramento da conversa.
+        </p>
+        <p id="lm-metric-context" hidden></p>
       </details>
       <div class="decision-links" aria-label="Outras tarefas do turno">
         <a href="/atendente/agenda.html">Dia da clínica</a>

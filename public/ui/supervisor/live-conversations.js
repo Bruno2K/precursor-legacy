@@ -5,18 +5,45 @@
     security = window.LMSecurity,
     socket = window.LMTransport.getSocket();
   const scope = new URLSearchParams(location.search).get('presence') || 'all';
-  const element = document.getElementById('tbodyNew');
+  const scopeLabels = new Map([
+    ['online', 'Com atendentes online'],
+    ['offline', 'Com atendentes offline'],
+    ['unassigned', 'Sem responsável'],
+  ]);
+  const get = (id) => document.getElementById(id);
+  const element = get('tbodyNew'),
+    scopeTitle = get('sup-carteira-title'),
+    results = get('sup-live-results'),
+    count = get('sup-live-count'),
+    status = get('sup-live-status'),
+    summary = get('sup-carteira-context'),
+    search = get('sup-live-search'),
+    owners = get('sup-owner-filter'),
+    modal = $('#modalHistorico');
+  const number = new Intl.NumberFormat('pt-BR');
+  const quantity = (total) =>
+    number.format(total) + (total === 1 ? ' atendimento' : ' atendimentos');
   let table,
     currentRecord,
     currentSession,
     pending = false,
     transferRecord,
     closeRecord,
-    historySession;
+    historySession,
+    historyTrigger,
+    scopedRecords;
   const route = new URLSearchParams(location.hash.slice(1));
   let requestedSession = route.get('focusSession');
   const parse = (value) => (typeof value === 'string' ? JSON.parse(value) : value);
-  const refresh = () => socket.emit('bi-getatendein', { presence: scope });
+  function listStatus(message) {
+    status.textContent = message;
+    status.hidden = !message;
+  }
+  function refresh() {
+    scopedRecords = null;
+    listStatus(table ? 'Atualizando atendimentos…' : 'Carregando atendimentos…');
+    socket.emit('bi-getatendein', { presence: scope });
+  }
   const context = (record) =>
     (record.name || 'Contato sem nome') +
     ' · ' +
@@ -48,12 +75,14 @@
     return Swal.fire({
       title,
       text,
+      customClass: { popup: 'portfolio-confirmation' },
       input: 'select',
       inputOptions: options,
       inputLabel: label,
       inputPlaceholder: 'Selecione uma opção',
       showCancelButton: true,
       focusCancel: true,
+      didOpen: () => Swal.getCancelButton()?.focus(),
       reverseButtons: true,
       confirmButtonText: confirm,
       cancelButtonText: 'Cancelar',
@@ -66,25 +95,53 @@
       if (result.isConfirmed) refresh();
     });
   }
-  socket.lmInlineErrors = new Set(['bi-supTransferAgent', 'bi-close_chat_super']);
+  socket.lmInlineErrors = new Set(['bi-supTransferAgent', 'bi-close_chat_super', 'bi-getatendein']);
   socket.on('connect', () => {
     socket.emit('add user', {});
     refresh();
   });
   socket.on('carteira_context', (value) => {
-    const node = document.getElementById('sup-carteira-context');
-    if (node)
-      node.textContent =
-        'Carteira recebida: ' +
-        value.count +
-        ' de ' +
-        value.total +
-        ' · atualizada às ' +
-        new Date(value.updatedAt).toLocaleTimeString('pt-BR');
+    if (value.presence !== scope || pending) return;
+    if (scope !== 'all' && !scopedRecords) return;
+    const updatedAt = new Date(value.updatedAt).toLocaleTimeString('pt-BR');
+    summary.textContent =
+      scope === 'all'
+        ? 'Atualizada às ' + updatedAt
+        : 'Carteira completa: ' + quantity(value.total) + ' · atualizada às ' + updatedAt;
+    if (scopedRecords) {
+      const records = scopedRecords;
+      scopedRecords = null;
+      render(records);
+    }
   });
   socket.on('bi-getatendein', (value) => {
-    if (!pending) render(parse(value));
+    if (pending) return;
+    const records = parse(value);
+    if (scope === 'all') render(records);
+    else {
+      // Transferências também publicam a lista inteira, sem carteira_context.
+      scopedRecords = records;
+    }
   });
+  socket.on('operation_error', (error) => {
+    if (error.event !== 'bi-getatendein') return;
+    scopedRecords = null;
+    const message = error.message?.trim();
+    listStatus(
+      'Não foi possível carregar a carteira.' +
+        (message ? ' ' + message : '') +
+        (table ? ' Exibindo a última lista recebida.' : ''),
+    );
+  });
+  function connectionLost() {
+    scopedRecords = null;
+    listStatus(
+      table
+        ? 'Sem conexão. Exibindo a última lista recebida.'
+        : 'Sem conexão. Aguardando reconexão para carregar os atendimentos.',
+    );
+  }
+  socket.on('connect_error', connectionLost);
   socket.on('bi-searchTransfer', (value) => {
     if (!transferRecord) return;
     const record = transferRecord;
@@ -127,48 +184,66 @@
         return;
       }
       window.LMHistory.render(contacts, logs, 'chathistory');
-      $('#modalHistorico').modal();
+      get('chathistory').scrollTop = 0;
+      modal.modal('show');
     } catch {
       window.LMFeedback.notice('Não foi possível exibir a conversa.');
     }
   });
-  const review = document.getElementById('sup-review-link');
-  const reviewPanel = document.getElementById('sup-review-panel');
-  const carteira = document.getElementById('sup-carteira-panel');
-  const carteiraLink = document.getElementById('sup-carteira-link');
-  const recordView = document.getElementById('portfolio-record');
-  const recordTitle = document.getElementById('portfolio-contact');
-  const recordStatus = document.getElementById('portfolio-record-status');
+  const review = get('sup-review-link'),
+    reviewPanel = get('sup-review-panel'),
+    carteira = get('sup-carteira-panel'),
+    carteiraLink = get('sup-carteira-link'),
+    recordView = get('portfolio-record'),
+    recordTitle = get('portfolio-contact'),
+    recordStatus = get('portfolio-record-status');
+
+  if (scopeLabels.has(scope)) {
+    scopeTitle.textContent = scopeLabels.get(scope);
+    get('sup-carteira-reset').hidden = false;
+    carteiraLink.href += '?presence=' + scope;
+    review.href += '&presence=' + scope;
+  }
+  modal.on('shown.bs.modal', () => get('fecharhis').focus());
+  modal.on('hidden.bs.modal', () => {
+    if (historyTrigger?.getClientRects().length && !historyTrigger.disabled) historyTrigger.focus();
+    else if (!recordView.hidden) recordTitle.focus();
+    else (reviewPanel.hidden ? scopeTitle : review).focus();
+    historyTrigger = null;
+    historySession = null;
+  });
+  function findRowControl(sessionId) {
+    return Array.from(element.querySelectorAll('[data-open-record]')).find(
+      (control) => table.row(control.closest('tr')).data()?.sessionid === sessionId,
+    );
+  }
   function presentRecord(record, focus = false) {
     currentRecord = record;
     currentSession = record.sessionid;
     carteira.hidden = true;
     recordView.hidden = false;
     recordTitle.textContent = record.name || 'Contato sem nome';
-    document.getElementById('portfolio-owner').textContent =
-      'Responsável: ' + (record.fkname || 'Sem responsável');
-    document.getElementById('portfolio-context').textContent = [
-      'Protocolo ' + record.protocolo,
-      record.mobile,
-      record.codigoDoador,
-    ]
-      .filter(Boolean)
-      .join(' · ');
+    get('portfolio-owner').textContent = record.fkname || (record.fkto ? '—' : 'Sem responsável');
+    get('portfolio-protocol').textContent = record.protocolo || '—';
+    get('portfolio-phone').textContent = record.mobile || '—';
+    get('portfolio-code').textContent = record.codigoDoador || '—';
     for (const action of recordView.querySelectorAll('[data-conversation-action]')) {
       action.disabled = !socket.connected;
       action.setAttribute('aria-label', action.textContent.trim() + ': ' + context(record));
     }
     recordStatus.textContent = '';
-    if (focus) recordTitle.focus();
+    if (focus) {
+      recordTitle.focus({ preventScroll: true });
+      recordView.scrollIntoView?.({ block: 'start' });
+    }
   }
-  document.getElementById('portfolio-return')?.addEventListener('click', () => {
-    const row = Array.from(element.querySelectorAll('[data-open-record]')).find(
-      (control) => table.row(control.closest('tr')).data()?.sessionid === currentSession,
-    );
+  get('portfolio-return').addEventListener('click', () => {
+    const row = findRowControl(currentSession);
     showArea();
-    (row || carteiraLink).focus();
+    (row || scopeTitle).focus();
   });
   socket.on('disconnect', () => {
+    connectionLost();
     if (!recordView || recordView.hidden) return;
     recordStatus.textContent = 'Sem conexão. Aguarde a atualização antes de agir.';
     for (const action of recordView.querySelectorAll('[data-conversation-action]'))
@@ -179,6 +254,9 @@
     recordView.hidden = true;
     currentRecord = null;
     currentSession = null;
+    historySession = null;
+    transferRecord = null;
+    closeRecord = null;
     if (!reviewPanel) return;
     const pendingView = new URLSearchParams(location.search).get('visao') === 'pendencias';
     reviewPanel.hidden = !pendingView;
@@ -219,6 +297,7 @@
       });
     } else if (button.dataset.conversationAction === 'history') {
       historySession = record.sessionid;
+      historyTrigger = button;
       socket.emit('bi-livehistory', { sessionid: record.sessionid });
     } else if (button.dataset.conversationAction === 'transfer') {
       transferRecord = record;
@@ -228,6 +307,28 @@
       socket.emit('bi-statusen', { mobile: String(record.mobile) });
     }
   });
+  search.addEventListener('input', () => table?.search(search.value).draw());
+  owners.addEventListener('change', () =>
+    table?.column(1).search(owners.value, { exact: true }).draw(),
+  );
+
+  function updateOwners(records) {
+    const values = [...new Set(records.map(({ fkname }) => fkname).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, 'pt-BR'),
+    );
+    const selected = owners.value;
+    if (
+      values.length !== owners.options.length - 1 ||
+      values.some((value, index) => owners.options[index + 1]?.value !== value)
+    ) {
+      owners.replaceChildren(new Option('Todos os responsáveis', ''));
+      for (const value of values) owners.add(new Option(value, value));
+    }
+    owners.value = values.includes(selected) ? selected : '';
+    owners.disabled = values.length === 0;
+    if (selected && !owners.value) table?.column(1).search('');
+  }
+
   function render(records) {
     const requested =
       requestedSession && records.find(({ sessionid }) => sessionid === requestedSession);
@@ -259,13 +360,25 @@
           action.disabled = true;
       }
     }
+    listStatus('');
+    results.hidden = false;
+    updateOwners(records);
     if (table) {
+      const focused = document.activeElement;
+      const focusedSession = focused.matches('[data-open-record]')
+        ? table.row(focused.closest('tr')).data()?.sessionid
+        : null;
       table.clear().rows.add(records).draw(false);
+      const info = table.page.info();
+      if (info.pages && info.page >= info.pages) table.page('last').draw('page');
+      if (focusedSession) (findRowControl(focusedSession) || scopeTitle).focus();
       return;
     }
     table = $(element).DataTable({
       data: records,
-      search: { search: document.getElementById('sup-live-search')?.value || '' },
+      autoWidth: false,
+      search: { search: search.value },
+      layout: { topStart: null, topEnd: null },
       columns: [
         {
           data: 'name',
@@ -280,11 +393,19 @@
                 '</small></div>'
               : [value, row.mobile, row.codigoDoador].join(' '),
         },
-        { data: 'fkname', render: window.DataTable.render.text() },
-        { data: 'protocolo', render: window.DataTable.render.text() },
+        {
+          data: 'fkname',
+          defaultContent: '',
+          render: (value, type, row) =>
+            type === 'display'
+              ? security.escapeText(value || (row.fkto ? '—' : 'Sem responsável'))
+              : value || '',
+        },
+        { data: 'protocolo', defaultContent: '—', render: window.DataTable.render.text() },
         {
           data: null,
           orderable: false,
+          searchable: false,
           render: (_value, type) =>
             type === 'display'
               ? '<button type="button" class="btn sup-secondary" data-open-record>Abrir atendimento</button>'
@@ -294,7 +415,7 @@
       createdRow(row, record) {
         Array.from(row.cells).forEach(
           (cell, index) =>
-            (cell.dataset.label = ['Contato', 'Responsável', 'Protocolo', 'Abrir'][index]),
+            (cell.dataset.label = ['Contato', 'Responsável', 'Protocolo', 'Ação'][index]),
         );
         row
           .querySelectorAll('button')
@@ -303,13 +424,12 @@
           );
       },
       language: {
-        emptyTable: 'Nenhum atendimento encontrado',
+        emptyTable: 'Nenhum atendimento neste recorte.',
+        thousands: '.',
         info: '_START_–_END_ de _TOTAL_ atendimentos',
         infoEmpty: 'Nenhum atendimento no resultado',
-        infoFiltered: ' (de _MAX_ no recorte)',
-        lengthMenu: '',
-        zeroRecords: 'Nenhum registro encontrado',
-        search: 'Pesquisar: ',
+        infoFiltered: '',
+        zeroRecords: 'Nenhum atendimento corresponde aos filtros.',
         paginate: { next: 'Próximo', previous: 'Anterior', first: 'Primeiro', last: 'Último' },
         aria: {
           orderable: 'Ativar para ordenar',
@@ -319,8 +439,16 @@
       },
       drawCallback() {
         const api = this.api(),
-          paging = api.table().container().querySelector('.dt-paging');
-        if (paging) paging.hidden = api.page.info().pages <= 1;
+          paging = api.table().container().querySelector('.dt-paging'),
+          info = api.page.info();
+        results.toggleAttribute('data-multipage', info.pages > 1);
+        if (paging) paging.hidden = info.pages <= 1;
+        count.hidden = info.recordsTotal === 0;
+        const text =
+          info.recordsDisplay === info.recordsTotal
+            ? quantity(info.recordsTotal)
+            : number.format(info.recordsDisplay) + ' de ' + quantity(info.recordsTotal);
+        if (count.textContent !== text) count.textContent = text;
       },
       pageLength: 8,
       destroy: true,
