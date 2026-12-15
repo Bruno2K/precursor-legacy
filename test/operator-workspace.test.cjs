@@ -212,3 +212,43 @@ test('painéis fecham por Escape e devolvem foco ao acionador', async () => {
   assert.equal(doc.querySelector('.op-scrim').hidden, true);
   dom.window.close();
 });
+
+test('Meu trabalho cabe em páginas curtas sem perder conversas, busca ou ações reais', async () => {
+  const dom = await page();
+  try {
+    const win = dom.window;
+    const doc = win.document;
+    Object.defineProperty(win, 'innerHeight', { configurable: true, value: 450 });
+    doc.querySelector('.op-inbox-scroll').getBoundingClientRect = () => ({ top: 240 });
+    const names = Array.from({ length: 11 }, (_, index) => 'Contato ' + (index + 1));
+    const list = doc.getElementById('userAtendeList');
+    list.innerHTML = names
+      .map(
+        (name, index) =>
+          '<button class="user-list-item" id="list' + index + '">' + name + '</button>',
+      )
+      .join('');
+    await tick();
+    const visible = () =>
+      Array.from(list.querySelectorAll('button:not([hidden])'), (row) => row.textContent);
+    const next = doc.querySelector('[data-work-page="1"]');
+    assert.deepEqual(visible(), names.slice(0, 1));
+    const found = [...visible()];
+    for (let guard = 0; guard < 11 && next.getAttribute('aria-disabled') === 'false'; guard++) {
+      next.click();
+      found.push(...visible());
+    }
+    assert.deepEqual(found, names);
+    assert.equal(doc.getElementById('usersInService').textContent, '11');
+    const search = doc.getElementById('op-contact-search');
+    search.value = 'Contato 10';
+    search.dispatchEvent(new win.Event('input'));
+    assert.deepEqual(visible(), ['Contato 10']);
+    assert.ok(doc.querySelector('.work-pages').hidden);
+    assert.equal(doc.querySelector('a[href^="/local-preview/conversation"]'), null);
+    assert.ok(doc.getElementById('op-booking-trigger'));
+    assert.ok(doc.getElementById('op-requests'));
+  } finally {
+    dom.window.close();
+  }
+});

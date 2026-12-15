@@ -1,0 +1,155 @@
+/* The list is placed in pages; only the message transcript remains a scrolling surface. */
+body[data-product-shell] .work-queue-header {
+  padding-block: 0.85rem 0.65rem;
+  align-items: center;
+}
+
+body[data-product-shell] .work-queue-header p {
+  margin-block-start: 0.25rem;
+}
+
+body[data-product-shell] .work-list-scroll {
+  padding-block-end: 0.4rem;
+}
+
+body[data-product-shell] .reception-workbench {
+  gap: 0.75rem;
+}
+
+body[data-product-shell] .work-intake,
+body[data-product-shell] .reception-assigned {
+  padding: 0.65rem;
+}
+
+body[data-product-shell] .work-queue-tools {
+  gap: 0.5rem;
+  padding-block: 0 0.35rem;
+}
+
+.work-queue-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+body[data-product-shell] .work-queue-links #callMailingButton {
+  width: auto;
+  height: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 0.35rem 0.55rem;
+}
+
+body[data-product-shell] .work-list {
+  padding: 0;
+  border: 0;
+}
+
+body[data-product-shell] .work-list h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.75rem;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+body[data-product-shell] .work-list h2 span {
+  margin: 0;
+}
+
+body[data-product-shell] .work-list .user-list-item {
+  box-sizing: border-box;
+  height: 4rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0.3rem 0.55rem;
+  border-block-end-color: var(--product-line);
+}
+
+body[data-product-shell] .work-list .user-list-item-text-group {
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+body[data-product-shell] .work-list .user-list-item-text-group > strong {
+  line-height: 1.15rem;
+}
+
+body[data-product-shell] .work-list .user-list-item-message-content {
+  line-height: 1rem;
+}
+
+body[data-product-shell] .work-list .user-list-item-time-group {
+  gap: 0.2rem;
+}
+
+body[data-product-shell]
+  .work-list
+  :is(strong, .user-list-item-message-content, .op-card-meta > span) {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+body[data-product-shell] .work-list .op-card-meta {
+  min-width: 0;
+  flex-wrap: nowrap;
+  line-height: 0.9rem;
+}
+
+body[data-product-shell] .work-queue :is(.work-list, .user-list-item, .work-pages)[hidden] {
+  display: none !important;
+}
+
+#work-search-empty:not([hidden]) {
+  margin: 0.5rem 0;
+  color: var(--product-muted);
+}
+
+.work-pages {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.3rem;
+  align-items: center;
+  margin-block-start: 0.25rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+}
+
+.lm-chat .work-pages .op-button {
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.3rem 0.5rem;
+}
+
+.work-pages [aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+@media (max-width: 860px) {
+  body[data-product-shell] .work-queue-header p {
+    display: none;
+  }
+
+  body[data-product-shell] .work-intake {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .work-intake h2 {
+    font-size: 0.85rem;
+  }
+
+  body[data-product-shell] .work-intake strong {
+    display: inline;
+    margin: 0;
+    font-size: 1rem;
+  }
+}

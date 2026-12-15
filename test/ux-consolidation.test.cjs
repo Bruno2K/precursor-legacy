@@ -132,6 +132,10 @@ test('histórico não consulta com uma única data e mantém o recorte válido e
     start = doc.getElementById('dateSearch'),
     end = doc.getElementById('dateSearchEnd');
   assert.match(doc.querySelector('#dataTable tbody').textContent, /Faça uma busca/);
+  const filtersDialog = doc.getElementById('history-filters-dialog');
+  filtersDialog.showModal ??= () => filtersDialog.setAttribute('open', '');
+  filtersDialog.close ??= () => filtersDialog.removeAttribute('open');
+  doc.getElementById('history-filters-open').click();
   start.value = '2026-10-22';
   form.dispatchEvent(new w.Event('submit', { cancelable: true }));
   assert.equal(sent.length, 0);

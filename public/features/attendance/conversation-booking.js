@@ -19,7 +19,12 @@
   const more = byId('more');
   const scrim = byId('scrim');
   const identity = byId('identity');
-  const resultHome = identity.parentNode;
+  const footer = byId('actions');
+  const criteriaAction = node('button', 'Consultar horários', {
+    type: 'submit',
+    className: 'op-button op-booking-primary',
+  });
+  criteriaAction.setAttribute('form', filters.id);
   let state, attempt, receipt;
   let background = [];
 
@@ -72,6 +77,7 @@
     if (restore) previous.trigger?.focus({ preventScroll: true });
     filters.hidden = identity.hidden = true;
     results.replaceChildren();
+    actions();
     notice('');
   }
 
@@ -123,6 +129,7 @@
   async function act(operation, committing = false) {
     const current = state;
     if (!current || current.busy) return;
+    const active = document.activeElement;
     current.busy = true;
     current.disabledControls = [...panel.querySelectorAll('button, input, select')].filter(
       (control) => !control.disabled && (committing || control !== close),
@@ -146,6 +153,8 @@
         for (const control of current.disabledControls) control.disabled = false;
         current.disabledControls = [];
         panel.removeAttribute('aria-busy');
+        if (panel.contains(active) && !active.disabled && document.activeElement === document.body)
+          active.focus({ preventScroll: true });
       }
     }
   }
@@ -157,22 +166,22 @@
     }
     filters.hidden = id !== 'criteria';
     identity.hidden = id !== 'review' || !!state?.reschedule;
-    resultHome.insertBefore(identity, results);
+    if (id !== 'review') patient.onchange = null;
+    panel.dataset.bookingStage = id;
+    panel.querySelector('.booking-progress').hidden = id === 'receipt';
+    actions(...(id === 'criteria' ? [criteriaAction] : []));
   }
 
   function editCriteria() {
     stage('criteria');
     results.replaceChildren();
+    notice('');
     date.focus();
   }
 
-  function scope() {
-    byId('scope').textContent = [
-      professional.selectedOptions[0]?.textContent,
-      service.value && service.selectedOptions[0]?.textContent,
-    ]
-      .filter(Boolean)
-      .join(' · ');
+  function actions(...controls) {
+    footer.replaceChildren(...controls);
+    footer.hidden = !controls.length;
   }
 
   function showResult(heading, ...items) {
@@ -199,7 +208,6 @@
       data.serviceId,
       'Selecione um serviço',
     );
-    scope();
   }
 
   async function patients(current) {
@@ -232,8 +240,10 @@
     for (const item of choices)
       if (counts.get(item[1]) > 1)
         item[1] += ' · ' + current.patients.get(item[0]).patientId.slice(-6);
-    select(patient, choices, current.contextId || patient.value, 'Selecione o paciente');
-    if (choices.length > 1 && !current.contextId) patient.value = '';
+    const previousPatient = patient.value;
+    select(patient, choices, current.contextId || previousPatient, 'Selecione o paciente');
+    if (choices.length > 1 && !current.contextId && !previousPatient) patient.value = '';
+    patient.onchange?.();
     verify.hidden = !current.onVerify || choices.length > 0;
     if (!choices.length) notice('Nenhum paciente com vínculo conferido nesta conversa.');
   }
@@ -246,15 +256,32 @@
     });
   }
 
-  function summary(current, offer, serviceName, professionalName) {
+  function selectionDetails(current, offer, serviceName, professionalName) {
+    const day = new Intl.DateTimeFormat('pt-BR', {
+      dateStyle: 'full',
+      timeZone: current.zone,
+    });
+    const time = format(null, current.zone);
     return [
-      current.patients.get(patient.value)?.displayName,
-      format('medium', current.zone).format(offer.startMs),
-      professionalName,
-      serviceName,
-    ]
-      .filter(Boolean)
-      .join(' · ');
+      ['Paciente', current.patients.get(patient.value)?.displayName],
+      ['Data', day.format(offer.startMs)],
+      ['Horário', time.formatRange(offer.startMs, offer.endMs)],
+      ['Profissional', professionalName],
+      ['Serviço', serviceName],
+    ];
+  }
+
+  function renderSelection(element, details) {
+    element.replaceChildren(
+      ...details
+        .filter(([, value]) => value)
+        .map(([label, value]) => {
+          const pair = node('div', '');
+          pair.append(node('dt', label), node('dd', value));
+          return pair;
+        }),
+    );
+    return element;
   }
 
   function displayReceipt(current) {
@@ -263,8 +290,21 @@
     notice('');
     showResult(
       receipt.rescheduled ? 'Reserva remarcada' : 'Reserva confirmada',
-      node('p', receipt.summary),
-      node('p', 'Reserva registrada. Você pode continuar a resposta na conversa.'),
+      node('p', 'Reserva registrada na agenda. Nenhuma mensagem foi enviada por este painel.'),
+      renderSelection(node('dl', '', { className: 'booking-summary' }), receipt.details),
+    );
+    actions(
+      ...(booking.startMs > Date.now()
+        ? [
+            button('Remarcar esta reserva', () => {
+              current.reschedule = true;
+              professional.disabled = true;
+              service.disabled = true;
+              editCriteria();
+              notice('Escolha outra data ou consulte novos horários para esta reserva.');
+            }),
+          ]
+        : []),
       button(
         'Voltar à conversa',
         () => {
@@ -273,24 +313,12 @@
         },
         true,
       ),
-      ...(booking.startMs > Date.now()
-        ? [
-            button('Remarcar esta reserva', () => {
-              current.reschedule = true;
-              results.replaceChildren();
-              professional.disabled = true;
-              service.disabled = true;
-              editCriteria();
-              notice('Escolha outra data ou consulte novos horários para esta reserva.');
-            }),
-          ]
-        : []),
     );
   }
 
   async function confirm(current, offer, serviceName, professionalName) {
     const known = current.reschedule && receipt?.booking;
-    const detail = summary(current, offer, serviceName, professionalName);
+    const details = selectionDetails(current, offer, serviceName, professionalName);
     if (!patient.value && !known) {
       patient.focus();
       notice('Selecione um paciente com vínculo conferido antes de reservar.', true);
@@ -321,7 +349,7 @@
       attempt = null;
       receipt = {
         booking: saved,
-        summary: detail,
+        details,
         sessionId: current.sessionId,
         contextId: patient.value,
         rescheduled: !!known,
@@ -336,7 +364,11 @@
         stage('slots');
         showResult(
           'Escolha um novo horário',
-          button('Atualizar horários', () => act(lookup)),
+          node('p', 'O horário não pôde ser reservado. Seus critérios de busca foram mantidos.'),
+        );
+        actions(
+          button('Alterar busca', editCriteria),
+          button('Atualizar horários', () => act(lookup), true),
         );
       }
       throw error;
@@ -374,48 +406,69 @@
       showResult(
         'Nenhum horário no recorte',
         node('p', 'Experimente outra data, serviço ou horário inicial.'),
-        button('Alterar busca', editCriteria),
       );
+      actions(button('Alterar busca', editCriteria, true));
       return;
     }
     const choices = node('div', '', { className: 'op-booking-offers' });
     const professionalName = professional.selectedOptions[0]?.textContent;
     const serviceName = service.selectedOptions[0]?.textContent;
+    const searchSummary = node(
+      'p',
+      [
+        new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full', timeZone: 'UTC' }).format(
+          new Date(date.value + 'T12:00:00Z'),
+        ),
+        professionalName,
+        serviceName,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    );
+    function showSlots() {
+      stage('slots');
+      notice(matches.length + ' horários encontrados · ' + zone);
+      showResult('Horários disponíveis', searchSummary, choices);
+      actions(button('Alterar busca', editCriteria));
+    }
     for (const offer of matches) {
       const label = time.formatRange(offer.startMs, offer.endMs);
-      choices.append(
-        button(label, () => {
-          stage('review');
-          notice('');
-          const selection = node('p', summary(current, offer, serviceName, professionalName));
-          const synchronizePatient = () => {
-            if (!selection.isConnected || state !== current) {
-              patient.removeEventListener('change', synchronizePatient);
-              return;
-            }
-            selection.textContent = summary(current, offer, serviceName, professionalName);
-          };
-          patient.addEventListener('change', synchronizePatient, {
-            signal: current.controller.signal,
-          });
-          showResult(
-            unchanged ? 'Revisar remarcação' : 'Revisar reserva',
+      const offerControl = button(label, () => {
+        stage('review');
+        notice('');
+        const selection = node('dl', '', { className: 'booking-summary' });
+        const update = () =>
+          renderSelection(
             selection,
-            button(
-              unchanged ? 'Confirmar remarcação' : 'Confirmar reserva',
-              () => act((active) => confirm(active, offer, serviceName, professionalName), true),
-              true,
-            ),
-            button('Escolher outro horário', () => {
-              stage('slots');
-              showResult('Horários disponíveis', choices, button('Alterar busca', editCriteria));
-            }),
+            selectionDetails(current, offer, serviceName, professionalName),
           );
-        }),
-      );
+        update();
+        patient.onchange = update;
+        showResult(
+          unchanged ? 'Revisar remarcação' : 'Revisar reserva',
+          node(
+            'p',
+            unchanged
+              ? 'Confira a nova data e o novo horário antes de confirmar.'
+              : 'Confira os dados da consulta e o paciente vinculado à conversa.',
+          ),
+          selection,
+        );
+        actions(
+          button('Escolher outro horário', () => {
+            showSlots();
+            offerControl.focus();
+          }),
+          button(
+            unchanged ? 'Confirmar remarcação' : 'Confirmar reserva',
+            () => act((active) => confirm(active, offer, serviceName, professionalName), true),
+            true,
+          ),
+        );
+      });
+      choices.append(offerControl);
     }
-    notice(matches.length + ' horários encontrados · ' + zone);
-    showResult('Horários disponíveis', choices, button('Alterar busca', editCriteria));
+    showSlots();
   }
 
   async function initialize(current) {
@@ -456,16 +509,8 @@
       );
       return;
     }
+    await loadServices(current);
     stage('criteria');
-    const seedData = await request(
-      current,
-      agenda +
-        '/professionals/' +
-        encodeURIComponent(professional.value) +
-        '/day?' +
-        new URLSearchParams({ date: date.value }),
-    );
-    selections(seedData);
     if (
       receipt?.sessionId === current.sessionId &&
       receipt.contextId === patient.value &&
@@ -478,6 +523,33 @@
         'Confira o vínculo para reservar. A disponibilidade pode ser consultada neste painel.',
       );
     else notice('');
+  }
+
+  async function loadServices(current) {
+    const data = await request(
+      current,
+      agenda +
+        '/professionals/' +
+        encodeURIComponent(professional.value) +
+        '/day?' +
+        new URLSearchParams({ date: date.value }),
+    );
+    selections(data);
+  }
+
+  async function start(current) {
+    actions();
+    results.replaceChildren();
+    try {
+      await initialize(current);
+    } catch (error) {
+      if (state === current) {
+        filters.hidden = true;
+        showResult('Agenda indisponível');
+        actions(button('Tentar novamente', () => act(start), true));
+      }
+      throw error;
+    }
   }
 
   function open(options) {
@@ -498,6 +570,8 @@
     professional.disabled = service.disabled = false;
     after.value = '';
     patient.replaceChildren();
+    patient.onchange = null;
+    panel.querySelector('.booking-progress').hidden = false;
     panel.removeAttribute('aria-busy');
     panel.hidden = false;
     document.body.classList.add('op-booking-open');
@@ -507,18 +581,7 @@
     byId('contact').textContent = options.contact;
     syncLayout();
     title.focus();
-    act(async (current) => {
-      try {
-        await initialize(current);
-      } catch (error) {
-        if (state === current)
-          showResult(
-            'Agenda indisponível',
-            button('Tentar novamente', () => act(initialize)),
-          );
-        throw error;
-      }
-    });
+    act(start);
   }
 
   filters.addEventListener('submit', (event) => {
@@ -527,8 +590,13 @@
   });
   filters.addEventListener('change', (event) => {
     results.replaceChildren();
-    if (event.target === professional) service.replaceChildren();
-    scope();
+    if (event.target !== professional) return;
+    service.replaceChildren();
+    notice('Carregando os serviços deste profissional…');
+    act(async (current) => {
+      await loadServices(current);
+      notice('');
+    });
   });
   more.addEventListener('click', () => act(patients));
   verify.addEventListener('click', () => {

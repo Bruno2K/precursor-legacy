@@ -1,0 +1,441 @@
+/* Two tasks inside the conversation, not a second workspace. */
+body[data-product-shell] .work-conversation .op-booking-desk:not([hidden]),
+body[data-product-shell] .care-requests-desk[open] {
+  display: grid;
+  box-sizing: border-box;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  width: min(46rem, calc(100vw - 2rem));
+  height: fit-content;
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  inset: 0;
+  margin: auto;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--product-line);
+  border-radius: 16px;
+  color: var(--product-ink);
+  background: var(--product-surface);
+  box-shadow: 0 24px 75px #0f171360;
+}
+
+body[data-product-shell] .care-requests-desk[open] {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+.care-requests-desk > header {
+  grid-area: 1 / 1;
+}
+.care-requests-desk > .lm-request-context {
+  grid-area: 2 / 1;
+}
+.care-requests-desk > .care-request-status {
+  grid-area: 3 / 1;
+}
+.care-requests-desk > .care-request-content {
+  grid-area: 4 / 1;
+}
+
+body[data-product-shell] .op-booking-desk .op-booking-header,
+body[data-product-shell] .care-requests-desk > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 1rem clamp(0.8rem, 3vw, 1.5rem);
+  background: var(--product-mint);
+  border-bottom: 1px solid var(--product-line);
+}
+
+body[data-product-shell] :is(.op-booking-desk, .care-requests-desk) header h2 {
+  margin: 0;
+  color: var(--product-ink);
+  font-size: clamp(1.25rem, 4vw, 1.55rem);
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+body[data-product-shell] :is(.care-requests-desk, .op-booking-desk) .care-dialog-kicker {
+  width: max-content;
+  max-width: 100%;
+  margin: 0 0 0.3rem;
+  color: var(--product-key);
+  font-size: 0.74rem;
+  font-weight: 720;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+#op-booking-contact {
+  display: -webkit-box;
+  margin: 0.4rem 0 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--product-muted);
+  font-size: 0.85rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+body[data-product-shell] .op-booking-desk .booking-progress:not([hidden]) {
+  gap: 0.35rem;
+  padding: 0.5rem clamp(0.8rem, 3vw, 1.5rem);
+  border-bottom: 1px solid var(--product-line);
+}
+.op-booking-desk .booking-progress li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.3rem;
+  border: 0;
+  border-radius: 7px;
+  font-size: clamp(0.72rem, 2vw, 0.84rem);
+  overflow-wrap: anywhere;
+}
+.op-booking-desk .booking-progress li span {
+  display: inline-grid;
+  min-width: 1.45rem;
+  height: 1.45rem;
+  place-items: center;
+  border: 1px solid var(--product-line);
+  border-radius: 50%;
+}
+.op-booking-desk .booking-progress [aria-current] {
+  background: var(--product-mint);
+}
+.op-booking-desk .booking-progress [aria-current] span {
+  color: white;
+  border-color: var(--retorna-action);
+  background: var(--retorna-action);
+}
+
+body[data-product-shell] .op-booking-desk .op-booking-body,
+body[data-product-shell] .care-requests-desk .care-request-content {
+  align-content: start;
+  gap: 0.85rem;
+  min-height: 0;
+  padding: 1rem clamp(0.8rem, 3vw, 1.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+body[data-product-shell] .op-booking-desk .op-booking-body {
+  grid-area: 3 / 1;
+}
+body[data-product-shell]
+  .work-conversation
+  .op-booking-desk[data-booking-stage='receipt']:not([hidden]) {
+  grid-template-rows: auto 0 minmax(0, 1fr) auto;
+}
+
+body[data-product-shell] .op-booking-desk .op-booking-date {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+body[data-product-shell] .op-booking-desk :is(input, select) {
+  width: 100%;
+}
+.op-booking-desk .care-dialog-intro p,
+.op-booking-desk #op-booking-results p {
+  margin: 0;
+  color: var(--product-muted);
+  line-height: 1.45;
+}
+.op-booking-desk .care-dialog-intro h3 {
+  margin: 0 0 0.35rem;
+}
+body[data-product-shell] .op-booking-desk #op-booking-results:not(:empty) {
+  gap: 0.65rem;
+  padding: 0;
+  border: 0;
+}
+.op-booking-desk #op-booking-results:empty {
+  display: none;
+}
+body[data-product-shell] .op-booking-desk .op-booking-offers {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+  gap: 0.45rem;
+}
+
+.op-booking-desk #op-booking-identity {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.75rem;
+  background: var(--product-paper);
+  border: 1px solid var(--product-line);
+  border-radius: 10px;
+}
+.op-booking-desk #op-booking-identity legend {
+  padding-inline: 0.25rem;
+}
+.op-booking-desk #op-booking-identity .care-dialog-actions:has(button:not([hidden])) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.booking-summary,
+.care-request-summary dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 0.95rem;
+  margin: 0;
+}
+.booking-summary {
+  padding: 0.85rem;
+  border: 1px solid var(--product-line);
+  border-radius: 10px;
+  background: var(--product-paper);
+}
+.booking-summary dt,
+.care-request-summary dt {
+  color: var(--product-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.booking-summary dd,
+.care-request-summary dd {
+  margin: 0.2rem 0 0;
+  color: var(--product-ink);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.op-booking-desk .care-dialog-footer:not([hidden]) {
+  display: flex;
+  grid-area: 4 / 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.65rem clamp(0.8rem, 3vw, 1.5rem);
+  border-top: 1px solid var(--product-line);
+  background: var(--product-surface);
+}
+body[data-product-shell] .op-booking-desk .op-button,
+body[data-product-shell] .care-requests-desk button {
+  min-height: 44px;
+  padding: 0.45rem 0.75rem;
+  border-radius: 9px;
+  font-weight: 640;
+  line-height: 1.25;
+}
+body[data-product-shell] .op-booking-desk button.op-booking-primary,
+body[data-product-shell] .care-requests-desk button.care-dialog-primary {
+  color: #fff;
+  border-color: var(--retorna-action);
+  background: var(--retorna-action);
+}
+/* The legacy dark theme sets the neutral .op-button colors with !important. */
+html[data-theme='dark'] body[data-product-shell] .op-booking-desk button.op-booking-primary {
+  color: #fff !important;
+  border-color: var(--retorna-action) !important;
+  background: var(--retorna-action) !important;
+}
+body[data-product-shell] .care-requests-desk button:not(.care-dialog-primary):hover,
+body[data-product-shell] .op-booking-desk .op-booking-offers button:hover {
+  color: var(--product-key);
+  border-color: var(--product-key);
+  background: var(--product-mint);
+}
+#op-booking-status:not(:empty),
+.care-requests-desk .care-request-status:not(:empty) {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--product-line);
+  border-radius: 8px;
+  background: var(--product-paper);
+  color: var(--product-ink);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.care-requests-desk .care-request-status:not(:empty) {
+  margin: 0.65rem clamp(0.8rem, 3vw, 1.5rem) 0;
+}
+#op-booking-status[data-error='true']:not(:empty),
+.care-requests-desk .care-request-status[data-error='true']:not(:empty) {
+  border-inline-start: 3px solid var(--lm-danger, currentColor);
+}
+.care-requests-desk .care-request-status:empty,
+.care-requests-desk .lm-request-context:empty {
+  display: none;
+}
+
+body[data-product-shell] .care-requests-desk .lm-request-context:not(:empty) {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+  padding: 0.55rem clamp(0.8rem, 3vw, 1.5rem);
+  border: 0;
+  border-bottom: 1px solid var(--product-line);
+  background: var(--product-paper);
+  font-size: 0.85rem;
+}
+.care-requests-desk .lm-request-context p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.care-requests-desk .lm-request-context p:first-child {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 670;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.care-requests-desk .lm-request-context p + p {
+  color: var(--product-muted);
+}
+.care-requests-desk .lm-request-actions {
+  margin-bottom: 0.8rem;
+  justify-content: flex-end;
+}
+.care-requests-desk
+  :is(.care-request-queue, .care-request-intake, .care-request-detail-view > section) {
+  padding-block: 0;
+  border: 0;
+}
+.care-requests-desk :is(.care-request-create-view, .care-request-detail-view) > button:first-child {
+  margin-bottom: 0.85rem;
+}
+.care-requests-desk .lm-request-filters {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  padding: 0.7rem;
+  margin: 0 0 0.65rem;
+  border: 1px solid var(--product-line);
+  border-radius: 9px;
+  background: var(--product-paper);
+}
+.care-requests-desk .care-request-count {
+  color: var(--product-muted);
+  font-size: 0.83rem;
+}
+.care-requests-desk .lm-request-list {
+  gap: 0.5rem;
+}
+.care-requests-desk .lm-request-list > li {
+  gap: 0.65rem;
+  padding: 0.85rem;
+  border: 1px solid var(--product-line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.care-requests-desk .lm-request-list > li[data-state='open'] {
+  border-inline-start: 3px solid var(--product-key);
+}
+.care-requests-desk .care-request-row-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.3rem;
+  color: var(--product-muted);
+  font-size: 0.76rem;
+}
+.care-requests-desk .care-request-badge {
+  width: fit-content;
+  padding: 0.15rem 0.45rem;
+  border-radius: 1rem;
+  color: var(--product-ink);
+  background: var(--product-paper);
+}
+.care-requests-desk [data-state='open'] .care-request-badge {
+  color: var(--product-key);
+  background: var(--product-mint);
+}
+.care-requests-desk .care-request-name {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--product-ink);
+  font-size: 1rem;
+}
+.care-requests-desk .lm-request-list > li p {
+  color: var(--product-muted);
+  font-size: 0.875rem;
+}
+.care-requests-desk .lm-request-list > li p + p {
+  margin-top: 0.3rem;
+}
+.care-requests-desk .lm-request-row-actions {
+  align-self: center;
+  justify-items: stretch;
+}
+.care-requests-desk .lm-request-list + button {
+  margin-top: 0.75rem;
+}
+
+.care-requests-desk .care-request-summary {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+  padding: 0.85rem;
+  border: 1px solid var(--product-line);
+  border-radius: 10px;
+  background: var(--product-paper);
+}
+.care-requests-desk .care-request-summary dl {
+  width: 100%;
+}
+.care-requests-desk .care-request-summary p,
+.care-requests-desk .care-request-intake-intro p {
+  margin-bottom: 0;
+  color: var(--product-muted);
+  font-size: 0.9rem;
+}
+.care-requests-desk :is(.care-request-create-view, .care-request-detail-view) form {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 0.5rem 0;
+}
+.care-requests-desk form > button[type='submit'] {
+  justify-self: end;
+}
+.care-requests-desk form label[hidden] {
+  display: none;
+}
+.care-requests-desk .care-request-identity-home {
+  margin-block: 0.8rem;
+  padding: 0.75rem;
+  border: 1px solid var(--product-line);
+  border-radius: 10px;
+  background: var(--product-paper);
+}
+.care-requests-desk .care-request-identity-home section {
+  padding-block: 0;
+  border: 0;
+}
+
+@media (max-width: 560px), (max-height: 500px) {
+  body[data-product-shell] .work-conversation .op-booking-desk:not([hidden]),
+  body[data-product-shell] .care-requests-desk[open] {
+    width: min(46rem, calc(100vw - 0.75rem));
+    max-height: calc(100dvh - 0.75rem);
+    border-radius: 12px;
+  }
+  body[data-product-shell] .op-booking-desk .op-booking-header,
+  body[data-product-shell] .care-requests-desk > header {
+    padding-block: 0.65rem;
+  }
+}
+@media (max-width: 460px) {
+  .care-requests-desk .lm-request-list > li {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+  }
+  .care-requests-desk .lm-request-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .care-requests-desk .lm-request-filters {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 375px) {
+  body[data-product-shell] .op-booking-desk .op-booking-date {
+    grid-template-columns: 1fr;
+  }
+  .op-booking-desk .care-dialog-footer > button {
+    flex: 1 1 9rem;
+  }
+}

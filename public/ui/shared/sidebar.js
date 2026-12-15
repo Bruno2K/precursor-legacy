@@ -13,6 +13,8 @@
     settings:
       '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>',
     moon: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>',
+    search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
     collapse: '<path d="m14 6-6 6 6 6"/>',
   };
   const groups = [
@@ -163,7 +165,7 @@
     host.hidden = true;
     host.className = 'lm-sidebar';
     host.id = 'sidebar';
-    host.setAttribute('aria-label', 'Navegação principal');
+    host.setAttribute('aria-labelledby', 'lm-destinations-title');
     const user = sessionStorage.getItem('fkid');
     const key = user ? 'lm:sidebar:' + user : null;
     let collapsed = false;
@@ -183,11 +185,16 @@
     if (!mobile.isConnected) document.querySelector('.px-navbar,.op-topbar')?.prepend(mobile);
     const heading = document.createElement('div');
     heading.className = 'lm-sidebar-heading';
-    heading.innerHTML = '<strong>Para onde você quer ir?</strong>';
-    const closeButton = action('Fechar navegação', 'collapse');
+    heading.innerHTML =
+      '<div><h2 id="lm-destinations-title">Todos os destinos</h2><p>Escolha uma área ou busque pelo nome da tela.</p></div>';
+    const closeButton = action('Fechar navegação', 'close');
     closeButton.classList.add('lm-sidebar-close');
     heading.append(closeButton);
     host.append(heading);
+    const search = document.createElement('div');
+    search.className = 'lm-destination-search';
+    const body = document.createElement('div');
+    body.className = 'lm-destination-body';
     const nav = document.createElement('nav');
     nav.className = 'lm-sidebar-links';
     nav.setAttribute('aria-label', 'Áreas de trabalho');
@@ -205,7 +212,10 @@
     empty.textContent = 'Nenhum destino corresponde à busca.';
     empty.hidden = true;
     empty.setAttribute('role', 'status');
-    host.append(find, empty);
+    const searchIcon = icon('search');
+    search.append(searchIcon, find);
+    body.append(nav, empty);
+    host.append(search, body);
     const normalize = (term) =>
       term
         .normalize('NFD')
@@ -224,6 +234,7 @@
         visible ||= groupVisible;
       }
       empty.hidden = visible;
+      body.scrollTop = 0;
     }
     find.addEventListener('input', filterMenu);
 
@@ -321,12 +332,14 @@
           }
         })
         .catch(() => {});
-    host.append(nav);
     const footer = document.createElement('div');
     footer.className = 'lm-sidebar-footer';
     const extras = document.createElement('div');
     extras.className = 'lm-sidebar-extras';
-    footer.append(extras);
+    const footerLabel = document.createElement('span');
+    footerLabel.className = 'lm-destination-footer-label';
+    footerLabel.textContent = 'Ajustes da interface';
+    footer.append(footerLabel, extras);
     const theme = action('Tema escuro', 'moon');
     theme.dataset.themeToggle = '';
     theme.setAttribute('role', 'switch');
@@ -335,10 +348,10 @@
     indicator.className = 'lm-theme-indicator';
     indicator.setAttribute('aria-hidden', 'true');
     theme.append(indicator);
-    footer.append(theme);
+    extras.append(theme);
     const collapse = action('Ocultar atalhos no topo', 'collapse');
     collapse.classList.add('lm-sidebar-collapse');
-    footer.append(collapse);
+    extras.append(collapse);
     host.append(footer);
     const scrim = document.createElement('button');
     scrim.className = 'lm-sidebar-scrim';
@@ -386,7 +399,9 @@
       document.body.classList.add('lm-sidebar-open');
       mobile.setAttribute('aria-expanded', 'true');
       scrim.hidden = false;
-      (nav.querySelector('[aria-current="page"]') || nav.querySelector('a'))?.focus();
+      body.scrollTop = 0;
+      // Don't open the virtual keyboard before a person chooses to search.
+      closeButton.focus({ preventScroll: true });
     }
     sync();
     window.LMTheme?.sync();

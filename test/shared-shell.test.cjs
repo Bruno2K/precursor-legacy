@@ -159,3 +159,35 @@ test('explicit login theme overrides an older preference once, then stays per us
     w.close();
   }
 });
+
+test('destinos têm título acessível, busca sem acento e ações fora dos resultados', () => {
+  const dom = page('supervisor');
+  const doc = dom.window.document;
+  const trigger = doc.querySelector('.lm-sidebar-mobile');
+  trigger.click();
+  const dialog = doc.querySelector('#sidebar');
+  assert.equal(dialog.getAttribute('role'), 'dialog');
+  assert.equal(
+    doc.getElementById(dialog.getAttribute('aria-labelledby')).textContent,
+    'Todos os destinos',
+  );
+  assert.equal(doc.activeElement, dialog.querySelector('.lm-sidebar-close'));
+  const search = doc.querySelector('#product-destination-search');
+  search.value = 'clinica';
+  search.dispatchEvent(new dom.window.Event('input'));
+  const matches = [...dialog.querySelectorAll('.lm-sidebar-links a:not([hidden])')];
+  assert.deepEqual(
+    matches.map((link) => link.textContent),
+    ['Dia da clínica', 'Regras da clínica'],
+  );
+  search.value = 'sem destino cadastrado';
+  search.dispatchEvent(new dom.window.Event('input'));
+  assert.equal(dialog.querySelector('[role=status]').hidden, false);
+  assert.ok(!dialog.querySelector('.lm-sidebar-footer').hidden);
+  dialog.querySelector('.lm-sidebar-close').click();
+  assert.equal(doc.activeElement, trigger);
+  trigger.click();
+  assert.equal(search.value, '');
+  assert.equal(dialog.querySelector('[role=status]').hidden, true);
+  dom.window.close();
+});

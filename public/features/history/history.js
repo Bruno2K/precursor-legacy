@@ -20,8 +20,14 @@
     resultsHeading = get('op-history-results'),
     dialog = get('historicoModal'),
     dialogStatus = get('history-dialog-status'),
-    transcript = get('chatHistory');
-  let historyRequest, historyTrigger;
+    transcript = get('chatHistory'),
+    filtersDialog = get('history-filters-dialog'),
+    detailsDialog = get('history-details-dialog'),
+    filterValidation = get('history-filter-validation'),
+    pager = document.querySelector('.history-pages'),
+    pageLabel = get('history-pages-label');
+  let historyRequest, historyTrigger, detailsTrigger, resizeTimer;
+  let resizeAnchor;
   let applied = null,
     sequence = 0,
     pending = null,
@@ -38,20 +44,30 @@
   const countLabel = (count) =>
     count + (count === 1 ? ' atendimento encontrado.' : ' atendimentos encontrados.');
   function revealResults() {
-    if (focusResults && get('op-history-dirty').hidden) resultsHeading.focus();
+    if (focusResults && get('op-history-dirty').hidden)
+      resultsHeading.focus({ preventScroll: true });
     focusResults = false;
   }
   const info = (lines) => window.LMRecords.info(lines).outerHTML;
+  function viewportPageLength() {
+    const top = get('tableBody').getBoundingClientRect().top;
+    if (top <= 0) return 20; // No measurable viewport, e.g. when rendered offscreen.
+    const viewport = window.visualViewport;
+    const bottom = viewport ? viewport.height + viewport.offsetTop : innerHeight;
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const row = 4 * rem;
+    return Math.min(20, Math.max(1, Math.floor((bottom - (top + scrollY) - 4 * rem) / row)));
+  }
   const table = $('#dataTable').DataTable({
     data: [],
     serverSide: true,
     processing: true,
     searching: false,
     ordering: false,
-    pageLength: 20,
+    pageLength: viewportPageLength(),
     lengthChange: false,
     scrollX: false,
-    layout: { topStart: null, topEnd: 'paging' },
+    layout: { topStart: null, topEnd: null, bottomStart: null, bottomEnd: null },
     ajax(data, callback) {
       if (!applied) {
         callback({ draw: data.draw, data: [], recordsTotal: 0, recordsFiltered: 0 });
@@ -67,7 +83,12 @@
       failed = false;
       submit.disabled = true;
       status.textContent = 'Buscando atendimentos encerrados…';
-      socket.emit('bi-report2', { filters: applied, limit: data.start, requestId });
+      socket.emit('bi-report2', {
+        filters: applied,
+        limit: data.start,
+        pageSize: data.length,
+        requestId,
+      });
     },
     columns: [
       {
@@ -91,29 +112,12 @@
               window.LMSecurity.identifier(value) +
               '" aria-label="Ver conversa: ' +
               escape((item.nome || item.mobile) + ' · Protocolo ' + item.protocolo) +
-              '">Ver conversa</button><button type="button" class="lm-record-details-button" data-record-details aria-expanded="false" aria-label="Mais dados: ' +
+              '">Conversa</button><button type="button" class="lm-record-details-button" data-record-details aria-haspopup="dialog" aria-label="Mais dados: ' +
               escape((item.nome || item.mobile) + ' · Protocolo ' + item.protocolo) +
-              '">Mais dados</button></div>'
+              '">Dados</button></div>'
             : value,
       },
     ],
-    initComplete() {
-      this.api()
-        .table()
-        .container()
-        .addEventListener(
-          'click',
-          (event) => {
-            if (
-              event.target.closest(
-                '.dt-layout-row:last-child button.dt-paging-button:not(:disabled, .disabled, .current)',
-              )
-            )
-              focusResults = true;
-          },
-          true,
-        );
-    },
     createdRow(row) {
       Array.from(row.cells).forEach((cell, index) => (cell.dataset.label = titles[index]));
     },
@@ -124,19 +128,26 @@
         empty.textContent = failed
           ? 'Consulta não concluída. Confira a mensagem acima e tente novamente.'
           : 'Faça uma busca para consultar os seus atendimentos encerrados.';
-      const paginate = api.page.info().pages > 1;
-      for (const [index, paging] of api
-        .table()
-        .container()
-        .querySelectorAll('.dt-paging')
-        .entries()) {
-        paging.hidden = !paginate;
-        paging
-          .querySelector('nav')
-          ?.setAttribute(
-            'aria-label',
-            index === 0 ? 'Paginação no início dos resultados' : 'Paginação no fim dos resultados',
+      const state = api.page.info();
+      pager.hidden = state.recordsDisplay === 0;
+      pageLabel.textContent = state.recordsDisplay
+        ? state.start + 1 + '–' + state.end + ' de ' + state.recordsDisplay
+        : '';
+      for (const control of pager.querySelectorAll('[data-history-page]')) {
+        const backwards = /^(first|previous)$/.test(control.dataset.historyPage);
+        control.setAttribute(
+          'aria-disabled',
+          String(backwards ? state.page === 0 : state.page >= state.pages - 1),
+        );
+      }
+      if (resizeAnchor) {
+        if (document.activeElement === document.body) {
+          const nextFocus = Array.from(get('tableBody').querySelectorAll('[data-history]')).find(
+            (node) => node.dataset.history === resizeAnchor,
           );
+          (nextFocus || resultsHeading).focus({ preventScroll: true });
+        }
+        resizeAnchor = null;
       }
     },
     language: {
@@ -147,6 +158,47 @@
       infoEmpty: '0 atendimentos',
       paginate: { next: 'Próximo', previous: 'Anterior', first: 'Primeiro', last: 'Último' },
     },
+  });
+  pager.addEventListener('click', (event) => {
+    const control = event.target.closest('[data-history-page]');
+    if (!control || pending || control.getAttribute('aria-disabled') === 'true') return;
+    table.page(control.dataset.historyPage).draw('page');
+  });
+  function resizePages() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (dialog.open || detailsDialog.open || filtersDialog.open || pending) return;
+      const size = viewportPageLength();
+      const { start, length, recordsDisplay } = table.page.info();
+      if (size === length) return;
+      const active = document.activeElement?.closest('#tableBody button');
+      const rowIndex = active ? [...get('tableBody').rows].indexOf(active.closest('tr')) : -1;
+      if (active)
+        resizeAnchor =
+          active.dataset.history ||
+          active.closest('tr').querySelector('[data-history]')?.dataset.history;
+      const anchor = Math.min(Math.max(0, recordsDisplay - 1), start + Math.max(0, rowIndex));
+      table.page
+        .len(size)
+        .page(Math.floor(anchor / size))
+        .draw('page');
+    }, 120);
+  }
+  window.addEventListener('resize', resizePages);
+  window.visualViewport?.addEventListener('resize', resizePages);
+  document.fonts?.ready.then(resizePages);
+  get('history-filters-open').addEventListener('click', () => filtersDialog.showModal());
+  filtersDialog.addEventListener('close', resizePages);
+  function returnFocus(modal, trigger) {
+    const active = document.activeElement;
+    // Native dialogs normally restore focus. Do not steal focus if the user has moved on.
+    if (active === document.body || modal.contains(active))
+      (trigger?.isConnected ? trigger : resultsHeading).focus({ preventScroll: true });
+  }
+  detailsDialog.addEventListener('close', () => {
+    returnFocus(detailsDialog, detailsTrigger);
+    detailsTrigger = null;
+    resizePages();
   });
   function finish() {
     clearTimeout(pending?.timer);
@@ -193,6 +245,7 @@
     event.preventDefault();
     if (submit.disabled) return;
     const value = (id) => get(id).value.trim();
+    filterValidation.hidden = true;
     const donor = value('codigoDoadorSearch');
     const filters = {
       mobile: value('phoneSearch'),
@@ -217,6 +270,8 @@
           : null;
       if (invalid) {
         status.textContent = 'Informe as duas datas em ordem, com um período de até 366 dias.';
+        filterValidation.textContent = status.textContent;
+        filterValidation.hidden = false;
         get(invalid).setAttribute('aria-invalid', 'true');
         const visible = get(invalid)._flatpickr?.altInput || get(invalid);
         visible.setAttribute('aria-invalid', 'true');
@@ -230,6 +285,7 @@
       filters.end = new Date().toISOString().slice(0, 10) + ' 23:59:59';
     }
     applied = filters;
+    if (filtersDialog.open) filtersDialog.close();
     get('op-history-dirty').hidden = true;
     const summary = get('op-history-applied');
     summary.hidden = false;
@@ -246,7 +302,9 @@
         .filter(Boolean)
         .map((value) => ' · ' + value)
         .join('');
-    focusResults = window.matchMedia?.('(max-width: 850px)').matches ?? false;
+    summary.title = summary.textContent;
+    focusResults = true;
+    table.page.len(viewportPageLength());
     table.ajax.reload(null, true);
   });
   socket.on('bi-report2', (payload) => {
@@ -267,6 +325,7 @@
       'O período considera a data de encerramento, ' +
       (payload.timezone ? 'em UTC' + payload.timezone : 'no fuso da operação') +
       '.';
+    resizePages();
   });
   socket.on('operation_error', (error) => {
     if (error.event === 'bi-historyone') {
@@ -290,25 +349,20 @@
       const row = table.row(detail.closest('tr')),
         item = row.data();
       if (!item) return;
-      if (row.child.isShown()) {
-        row.child.hide();
-        detail.setAttribute('aria-expanded', 'false');
-        detail.textContent = 'Mais dados';
-      } else {
-        const node = window.LMRecords.details([
-          ['Nome', item.nome],
-          ['Celular', item.mobile],
-          ['Código do cliente', item.codigoDoador],
-          ['Protocolo', item.protocolo],
-          ['Data do encerramento', item.data],
-          ['Hora do encerramento', item.hora],
-          ['Motivo', item.status],
-          ['Responsável', item.atendente],
-        ]);
-        row.child(node).show();
-        detail.setAttribute('aria-expanded', 'true');
-        detail.textContent = 'Ocultar dados';
-      }
+      const node = window.LMRecords.details([
+        ['Nome', item.nome],
+        ['Celular', item.mobile],
+        ['Código do cliente', item.codigoDoador],
+        ['Protocolo', item.protocolo],
+        ['Data do encerramento', item.data],
+        ['Hora do encerramento', item.hora],
+        ['Motivo', item.status],
+        ['Responsável', item.atendente],
+      ]);
+      get('history-details-body').replaceChildren(node);
+      detailsTrigger = detail;
+      detailsDialog.showModal();
+      detailsDialog.querySelector('button')?.focus();
       return;
     }
     const button = event.target.closest('[data-history]');
@@ -342,9 +396,9 @@
     socket.emit('bi-historyone', { sessionid });
   });
   dialog.addEventListener('close', () => {
-    if (historyTrigger?.isConnected) historyTrigger.focus({ preventScroll: true });
-    else resultsHeading.focus();
+    returnFocus(dialog, historyTrigger);
     historyTrigger = null;
+    resizePages();
   });
   function finishHistory(message) {
     if (!historyRequest) return;

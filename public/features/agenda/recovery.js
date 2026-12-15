@@ -15,6 +15,13 @@
   let operation;
   let profileChoice = selectedContext;
   let data;
+  let activeLane = selectedSlot
+    ? 'slots'
+    : selectedContext
+      ? 'profile'
+      : fragment.has('reviewRecovery')
+        ? 'offers'
+        : null;
 
   const taskLabels = { no_show: 'Recuperação após falta', follow_up: 'Retorno administrativo' };
   const resultLabels = {
@@ -182,25 +189,40 @@
     const slots = slotsSection();
     const offers = offersSection();
     const tasks = tasksSection();
-    const nav = el('nav', '', { className: 'lm-agenda-nav' });
-    nav.setAttribute('aria-label', 'Tarefas de recuperação e retorno');
-    for (const [label, total, region] of [
-      ['Tarefas', data.tasks.length, tasks],
-      ['Ofertas', data.offers.length, offers],
-      ['Vagas liberadas', data.released.length, slots],
-      ['Lista de espera', data.waiting.length, wait],
-      ['Perfil do paciente', null, profile],
-    ]) {
-      const heading = region.firstElementChild;
-      heading.tabIndex = -1;
+    const nav = el('div', '', { className: 'clinic-day-switch' });
+    nav.setAttribute('role', 'group');
+    nav.setAttribute('aria-label', 'Áreas de vagas e retornos');
+    const lanes = [
+      ['tasks', 'Tarefas', data.tasks.length, tasks],
+      ['slots', 'Vagas liberadas', data.released.length, slots],
+      ['offers', 'Ofertas', data.offers.length, offers],
+      ['wait', 'Lista de espera', data.waiting.length, wait],
+      ['profile', 'Perfil do paciente', null, profile],
+    ];
+    activeLane ||= data.tasks.length ? 'tasks' : data.released.length ? 'slots' : 'profile';
+    const controls = new Map();
+    const choose = (key) => {
+      activeLane = key;
+      for (const [id, , , region] of lanes) {
+        region.hidden = id !== activeLane;
+        controls.get(id).setAttribute('aria-pressed', String(id === activeLane));
+      }
+    };
+    for (const [key, label, total, region] of lanes) {
+      region.id = 'agenda-recovery-' + key;
+      region.classList.add('clinic-day-recovery-lane');
+      region.firstElementChild.tabIndex = -1;
       const jump = el('button', label + (total === null ? '' : ' · ' + total), {
         className: 'op-button',
         type: 'button',
       });
-      jump.addEventListener('click', () => heading.focus());
+      jump.setAttribute('aria-controls', region.id);
+      jump.addEventListener('click', () => choose(key));
+      controls.set(key, jump);
       nav.append(jump);
     }
-    content.append(nav, tasks, offers, slots, wait, profile);
+    content.append(nav, ...lanes.map(([, , , region]) => region));
+    choose(activeLane);
     if (selectedContext) {
       try {
         await renderProfile(profile.querySelector('[data-profile]'));
@@ -468,6 +490,7 @@
             validMinutes: Number(validity.value),
             reviewed: reviewed.checked,
           });
+          activeLane = 'offers';
           await refresh(
             'Oferta preparada até ' +
               when(result.expiresMs) +
@@ -576,14 +599,11 @@
 
   filters.addEventListener('submit', (event) => {
     event.preventDefault();
+    activeLane = 'profile';
     run(() => refresh());
   });
-  if (selectedContext || selectedSlot || fragment.has('reviewRecovery')) {
-    panel.open = true;
-    panel.scrollIntoView();
-  }
-  panel.addEventListener('toggle', () => {
-    if (panel.open && !data) run(() => refresh());
+  panel.addEventListener('retorna:agenda-recovery-open', () => {
+    if (!data) run(() => refresh());
   });
-  if (panel.open) run(() => refresh());
+  if (!panel.hidden) run(() => refresh());
 })();

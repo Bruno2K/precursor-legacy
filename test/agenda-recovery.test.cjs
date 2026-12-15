@@ -456,17 +456,15 @@ test(
         await page.goto(origin + '/atendente/agenda.html');
         await page.getByLabel('Data', { exact: true }).fill(before);
         await page.getByRole('button', { name: 'Consultar horários' }).click();
-        await page
-          .locator('#agenda-day summary')
-          .filter({ hasText: /Agendada.*10:00/ })
-          .click();
+        await page.getByRole('button', { name: 'Reservas', exact: true }).click();
+        await page.getByRole('button', { name: /Abrir reserva.*10:00/ }).click();
         await page.getByLabel('Presença após o horário').selectOption('no_show');
         await page.getByRole('button', { name: 'Lançar presença' }).click();
         await page.getByText('Presença registrada.', { exact: true }).waitFor();
 
-        await page.getByText('Recuperação de vagas e retornos', { exact: true }).click();
+        await page.getByRole('button', { name: 'Vagas e retornos', exact: true }).click();
         const panel = page.locator('#agenda-recovery');
-        await panel.getByLabel('Paciente vinculado').waitFor();
+        await panel.getByLabel('Filtrar por paciente').waitFor();
         await panel.getByLabel('Filtrar por paciente').fill('Eva');
         await panel.getByRole('button', { name: 'Buscar ou atualizar' }).click();
         await panel
@@ -480,6 +478,7 @@ test(
         await panel.getByRole('heading', { name: 'Linha do tempo' }).waitFor();
         assert.match(await panel.locator('[data-profile]').innerText(), /Agendamento · Falta/);
         assert.match(await panel.locator('[data-profile]').innerText(), /Recuperação após falta/);
+        await panel.getByRole('button', { name: /^Tarefas ·/ }).click();
         await panel
           .locator('li')
           .filter({ hasText: /Eva Sintética · (Recuperação|Retorno)/ })
@@ -487,6 +486,7 @@ test(
           .click();
         await panel.getByText('Contato elegível agora.', { exact: false }).waitFor();
 
+        await panel.getByRole('button', { name: 'Perfil do paciente', exact: true }).click();
         await panel
           .getByLabel('Serviço e profissional')
           .selectOption({ label: 'Consulta sintética · Profissional de teste' });
@@ -497,6 +497,7 @@ test(
         await panel.getByLabel('Disponível até').fill(future + 'T15:45');
         await panel.getByRole('button', { name: 'Incluir na lista' }).click();
         await panel.getByText('Paciente incluído na lista de espera.', { exact: true }).waitFor();
+        await panel.getByRole('button', { name: /^Vagas liberadas ·/ }).click();
         const slot = panel.getByLabel('Vaga liberada');
         const label = (await slot.getByRole('option').allTextContents()).find((value) =>
           value.includes('15:00'),
@@ -515,6 +516,7 @@ test(
         await panel.getByLabel('Identidade e autoridade conferidas').check();
         await panel.getByRole('button', { name: 'Registrar resposta' }).click();
         await panel.getByText('Aceite registrado. Reserva criada na agenda.').waitFor();
+        await panel.getByRole('button', { name: 'Perfil do paciente', exact: true }).click();
         assert.match(
           await panel.locator('[data-profile]').innerText(),
           /Encerrada por reagendamento/,
@@ -533,6 +535,7 @@ test(
           .fill(today.add({ days: 3 }).toString());
         await panel.getByRole('button', { name: 'Programar retorno' }).click();
         await panel.getByText('Retorno administrativo programado.', { exact: true }).waitFor();
+        await panel.getByRole('button', { name: /^Tarefas ·/ }).click();
         await panel
           .locator('li')
           .filter({ hasText: /Eva Sintética · (Recuperação|Retorno)/ })

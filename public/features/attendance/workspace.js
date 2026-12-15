@@ -96,13 +96,6 @@
         first?.focus();
       }
     });
-    if (window.LMRuntime?.localTestMode && document.querySelector('.work-queue-header')) {
-      const preview = document.createElement('a');
-      preview.className = 'op-simulation-link';
-      preview.href = '/local-preview/conversation/';
-      preview.textContent = 'Testar balões · conversa simulada';
-      document.querySelector('.work-queue-tools')?.append(preview);
-    }
     const queueCount = document.getElementById('fila'),
       queueAction = document.getElementById('filaButton');
     if (queueCount && queueAction) {
@@ -128,33 +121,123 @@
     const conversationHeading = document.getElementById('userMobileSpan');
     let origin;
 
-    function filterContacts() {
+    const pager = document.querySelector('.work-pages');
+    const pagerLabel = document.getElementById('work-pages-label');
+    const previous = pager?.querySelector('[data-work-page="-1"]');
+    const next = pager?.querySelector('[data-work-page="1"]');
+    const empty = document.getElementById('work-search-empty');
+    let pages = [];
+    let pageIndex = 0;
+    let currentTerm = '';
+    let refreshFrame = 0;
+
+    function filterContacts(anchorId = '') {
+      if (!inbox) return;
       const term = (input?.value || '').trim().toLocaleLowerCase('pt-BR');
-      let visible = 0;
-      inbox?.querySelectorAll('.work-list').forEach((group) => {
-        const list = group.querySelector('.calls-list-group');
-        const cards = Array.from(list.querySelectorAll('.user-list-item'));
-        let matching = 0;
-        for (const card of cards) {
-          card.hidden = !card.textContent.toLocaleLowerCase('pt-BR').includes(term);
-          if (!card.hidden) matching++;
-        }
-        group.hidden = !!term && !matching;
-        group.querySelector('.work-list-empty').hidden = cards.length > 0;
+      const groups = Array.from(inbox.querySelectorAll('.work-list'));
+      const selected = document.activeElement?.closest('.user-list-item');
+      const anchor =
+        term === currentTerm
+          ? anchorId || (inbox.contains(selected) && selected.id) || pages[pageIndex]?.[0]?.card.id
+          : null;
+      currentTerm = term;
+
+      const viewport = window.visualViewport;
+      const bottom = viewport ? viewport.height + viewport.offsetTop : innerHeight;
+      const available = bottom - (inbox.getBoundingClientRect().top + (workScroll?.scrollTop || 0));
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const pagerCost = rem * 3 + 20;
+      const rowCost = rem * 4;
+      const headingCost = rem * 1.75;
+      const budget = Math.max(rowCost + headingCost, available - pagerCost);
+      let cost = 0;
+      let current = [];
+      let lastGroup;
+      let total = 0;
+      pages = [];
+      for (const group of groups) {
+        const cards = Array.from(group.querySelectorAll('.user-list-item'));
         const count = group.querySelector('[data-count]');
         if (count && count.textContent !== String(cards.length)) count.textContent = cards.length;
-        visible += matching;
-      });
-      const empty = document.getElementById('work-search-empty');
-      if (empty) empty.hidden = !term || visible > 0;
+        for (const card of cards) {
+          if (!card.textContent.toLocaleLowerCase('pt-BR').includes(term)) continue;
+          if (current.length && cost + rowCost + (lastGroup === group ? 0 : headingCost) > budget) {
+            pages.push(current);
+            current = [];
+            lastGroup = null;
+            cost = 0;
+          }
+          current.push({ card, group, ordinal: ++total });
+          cost += rowCost + (lastGroup === group ? 0 : headingCost);
+          lastGroup = group;
+        }
+      }
+      if (current.length) pages.push(current);
+      const anchoredPage = anchor
+        ? pages.findIndex((page) => page.some(({ card }) => card.id === anchor))
+        : -1;
+      pageIndex =
+        anchoredPage >= 0
+          ? anchoredPage
+          : anchor
+            ? Math.min(pageIndex, Math.max(0, pages.length - 1))
+            : 0;
+      showCurrentPage(total);
+      if (empty) {
+        empty.hidden = total > 0;
+        const message = term
+          ? 'Nenhuma conversa corresponde à busca.'
+          : 'Você não tem conversas atribuídas agora.';
+        if (empty.textContent !== message) empty.textContent = message;
+      }
     }
-    input?.addEventListener('input', filterContacts);
-    if (inbox)
-      new MutationObserver(filterContacts).observe(inbox, {
+    function showCurrentPage(total = pages.at(-1)?.at(-1)?.ordinal || 0) {
+      const page = pages[pageIndex] || [];
+      const cards = new Set(page.map((item) => item.card));
+      const groups = new Set(page.map((item) => item.group));
+      for (const group of inbox.querySelectorAll('.work-list')) {
+        group.hidden = !groups.has(group);
+        for (const card of group.querySelectorAll('.user-list-item'))
+          card.hidden = !cards.has(card);
+      }
+      if (!pager) return;
+      pager.hidden = pages.length < 2;
+      previous.setAttribute('aria-disabled', String(pageIndex <= 0));
+      next.setAttribute('aria-disabled', String(pageIndex >= pages.length - 1));
+      const label = page.length ? page[0].ordinal + '–' + page.at(-1).ordinal + ' de ' + total : '';
+      if (pagerLabel.textContent !== label) pagerLabel.textContent = label;
+    }
+    function queueRefresh() {
+      if (refreshFrame || queue?.hidden) return;
+      if (!window.requestAnimationFrame) return filterContacts();
+      refreshFrame = window.requestAnimationFrame(() => {
+        refreshFrame = 0;
+        filterContacts();
+      });
+    }
+    input?.addEventListener('input', () => filterContacts());
+    pager?.addEventListener('click', (event) => {
+      const control = event.target.closest('[data-work-page]');
+      if (!control || control.getAttribute('aria-disabled') === 'true') return;
+      pageIndex += Number(control.dataset.workPage);
+      showCurrentPage();
+    });
+    if (inbox) {
+      new MutationObserver(queueRefresh).observe(inbox, {
         childList: true,
         subtree: true,
         characterData: true,
       });
+      window.addEventListener('resize', queueRefresh);
+      window.visualViewport?.addEventListener('resize', queueRefresh);
+      if ('ResizeObserver' in window) {
+        const observer = new ResizeObserver(queueRefresh);
+        for (const region of document.querySelectorAll(
+          '.work-queue-header, .work-intake, .work-queue-tools',
+        ))
+          observer.observe(region);
+      }
+    }
     filterContacts();
 
     function layout() {
@@ -167,6 +250,7 @@
         String(pinned || body.classList.contains('op-details-open')),
       );
       updatePreview();
+      queueRefresh();
     }
     function resizeDesk() {
       if (body.classList.contains('op-details-open')) closePanels();
@@ -199,6 +283,7 @@
       if (body.classList.contains('op-details-open')) closePanels();
       layout();
       const row = origin?.id && document.getElementById(origin.id);
+      if (row) filterContacts(row.id);
       if (row && !row.hidden) row.focus({ preventScroll: true });
       else queueHeading?.focus({ preventScroll: true });
       if (workScroll) workScroll.scrollTop = origin?.scrollTop || 0;

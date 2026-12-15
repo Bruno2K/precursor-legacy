@@ -55,86 +55,81 @@
         <div id="op-account-host"></div>
       </header>
       <main class="mainContent op-history decisions-page" id="main-content">
-        <a id="buttonReturn" class="decision-return" href="chat.html">Voltar a Meu trabalho</a>
         <header class="decisions-heading">
-          <h1>Atendimentos anteriores</h1>
+          <div>
+            <a id="buttonReturn" class="decision-return" href="chat.html">Meu trabalho</a>
+            <h1>Atendimentos anteriores</h1>
+          </div>
           <a href="/atendente/indicadores.html">Resultados da agenda</a>
         </header>
-        <div class="history-workbench">
-          <section class="decision-record history-scope" aria-labelledby="history-question">
-            <h2 id="history-question">Filtros da consulta</h2>
-            <p id="op-history-timezone">
-              O período considera a data de encerramento, no fuso da operação.
-            </p>
-            <div class="op-history-windows" role="group" aria-label="Períodos recentes">
-              <button type="button" class="op-button" data-history-days="7">Últimos 7 dias</button>
-              <button type="button" class="op-button" data-history-days="30">
-                Últimos 30 dias
-              </button>
-            </div>
-            <form class="filters" id="op-history-filters">
-              <label
-                >Data inicial<input
-                  id="dateSearch"
-                  type="date"
-                  aria-describedby="op-history-timezone" /></label
-              ><label
-                >Data final<input
-                  id="dateSearchEnd"
-                  type="date"
-                  aria-describedby="op-history-timezone"
-              /></label>
-              <details class="history-identifiers">
-                <summary>Identificar por código, celular ou protocolo</summary>
-                <label
-                  >Código do cliente<input
-                    id="codigoDoadorSearch"
-                    class="codigoDoadorSearch"
-                    placeholder="Código ou CPF" /></label
-                ><label
-                  >Celular<input
-                    id="phoneSearch"
-                    class="phoneSearch"
-                    type="tel"
-                    placeholder="DDD + número" /></label
-                ><label
-                  >Protocolo<input
-                    id="protocolSearch"
-                    class="protocolSearch"
-                    placeholder="Número do protocolo"
-                    maxlength="20"
-                /></label>
-              </details>
-              <button id="btnBusca" class="op-button op-primary" type="submit">
-                <i class="fas fa-search"></i> Buscar
-              </button>
-            </form>
-          </section>
-          <section class="op-results-panel history-evidence" aria-labelledby="op-history-results">
-            <div class="op-section-heading">
-              <h2 id="op-history-results" tabindex="-1">Conversas encontradas</h2>
-              <span id="op-history-status" role="status"
-                >Escolha os filtros e selecione Buscar.</span
-              >
-            </div>
-            <p id="op-history-applied" class="op-history-timezone" hidden></p>
-            <p id="op-history-dirty" class="op-history-timezone" hidden="">
-              Filtros alterados. Busque novamente para atualizar os resultados.
-            </p>
-            <div class="dataTable">
-              <table
-                id="dataTable"
-                class="tableStyle lm-record-table"
-                aria-label="Atendimentos encerrados encontrados"
-              >
-                <thead>
-                  <tr id="tableHead"></tr>
-                </thead>
-                <tbody id="tableBody"></tbody>
-              </table>
-            </div>
-          </section>
+        <div class="history-toolbar" role="group" aria-label="Filtrar atendimentos">
+          <button type="button" class="op-button" data-history-days="7">Últimos 7 dias</button>
+          <button type="button" class="op-button" data-history-days="30">Últimos 30 dias</button>
+          <button type="button" id="history-filters-open" class="op-button" aria-haspopup="dialog">
+            Mais filtros
+          </button>
         </div>
+        <section class="op-results-panel history-evidence" aria-labelledby="op-history-results">
+          <div class="op-section-heading">
+            <h2 id="op-history-results" tabindex="-1">Conversas encontradas</h2>
+            <span id="op-history-status" role="status">Escolha os filtros e selecione Buscar.</span>
+          </div>
+          <p id="op-history-applied" class="op-history-timezone" hidden></p>
+          <p id="op-history-dirty" class="op-history-timezone" hidden="">
+            Filtros alterados. Busque novamente para atualizar os resultados.
+          </p>
+          <div class="dataTable">
+            <table
+              id="dataTable"
+              class="tableStyle lm-record-table"
+              aria-label="Atendimentos encerrados encontrados"
+            >
+              <thead>
+                <tr id="tableHead"></tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+          <nav class="history-pages" aria-label="Paginação dos atendimentos" hidden>
+            <button
+              type="button"
+              class="op-button"
+              data-history-page="first"
+              aria-label="Primeira página"
+              title="Primeira página"
+            >
+              «
+            </button>
+            <button
+              type="button"
+              class="op-button"
+              data-history-page="previous"
+              aria-label="Página anterior"
+              title="Página anterior"
+            >
+              ‹
+            </button>
+            <span id="history-pages-label" role="status" aria-atomic="true"></span>
+            <button
+              type="button"
+              class="op-button"
+              data-history-page="next"
+              aria-label="Próxima página"
+              title="Próxima página"
+            >
+              ›
+            </button>
+            <button
+              type="button"
+              class="op-button"
+              data-history-page="last"
+              aria-label="Última página"
+              title="Última página"
+            >
+              »
+            </button>
+          </nav>
+        </section>
       </main>
     </div>
     <button class="op-scrim" type="button" aria-label="Fechar painel" hidden=""></button>
@@ -146,6 +141,71 @@
 
     <!-- Modal editor de respostas End -->
 
+    <dialog
+      id="history-filters-dialog"
+      class="history-dialog history-aux-dialog"
+      aria-labelledby="history-question"
+    >
+      <header>
+        <h2 id="history-question">Filtros da consulta</h2>
+        <form method="dialog">
+          <button type="submit" class="lm-close-button" aria-label="Fechar filtros">×</button>
+        </form>
+      </header>
+      <p id="op-history-timezone">
+        O período considera a data de encerramento, no fuso da operação.
+      </p>
+      <form class="filters" id="op-history-filters">
+        <label
+          >Data inicial<input
+            id="dateSearch"
+            type="date"
+            aria-describedby="op-history-timezone" /></label
+        ><label
+          >Data final<input id="dateSearchEnd" type="date" aria-describedby="op-history-timezone"
+        /></label>
+        <details class="history-identifiers">
+          <summary>Identificar por código, celular ou protocolo</summary>
+          <label
+            >Código do cliente<input
+              id="codigoDoadorSearch"
+              class="codigoDoadorSearch"
+              placeholder="Código ou CPF" /></label
+          ><label
+            >Celular<input
+              id="phoneSearch"
+              class="phoneSearch"
+              type="tel"
+              placeholder="DDD + número" /></label
+          ><label
+            >Protocolo<input
+              id="protocolSearch"
+              class="protocolSearch"
+              placeholder="Número do protocolo"
+              maxlength="20"
+          /></label>
+        </details>
+        <p id="history-filter-validation" role="alert" hidden></p>
+        <button id="btnBusca" class="op-button op-primary" type="submit">
+          <i class="fas fa-search"></i> Buscar
+        </button>
+      </form>
+    </dialog>
+    <dialog
+      id="history-details-dialog"
+      class="history-dialog history-aux-dialog"
+      aria-labelledby="history-details-title"
+    >
+      <header>
+        <h2 id="history-details-title">Dados do atendimento</h2>
+        <form method="dialog">
+          <button type="submit" class="lm-close-button" aria-label="Fechar dados" autofocus>
+            ×
+          </button>
+        </form>
+      </header>
+      <div id="history-details-body"></div>
+    </dialog>
     <dialog
       id="historicoModal"
       class="history-dialog"

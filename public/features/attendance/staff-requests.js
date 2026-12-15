@@ -63,6 +63,7 @@
 
   function submit(form, label, state, action) {
     const control = node('button', label, { type: 'submit' });
+    if (state.workDialog) control.className = 'care-dialog-primary';
     form.append(control);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -91,10 +92,13 @@
     close = node('button', 'Fechar', { type: 'button' });
     close.addEventListener('click', () => dialog.close());
     const header = node('header');
-    header.append(title, close);
+    const heading = node('div');
+    const eyebrow = node('p', 'Meu trabalho', { class: 'care-dialog-kicker', hidden: '' });
+    heading.append(eyebrow, title);
+    header.append(heading, close);
     context = node('div', '', { class: 'lm-request-context' });
-    status = node('p', '', { role: 'status', tabindex: '-1' });
-    content = node('div');
+    status = node('p', '', { role: 'status', tabindex: '-1', class: 'care-request-status' });
+    content = node('div', '', { class: 'care-request-content' });
     dialog.append(header, context, status, content);
     dialog.addEventListener('close', () => {
       document.dispatchEvent(new Event('lm-requests-closed'));
@@ -117,7 +121,10 @@
     view = { ...settings, controller: new AbortController() };
     context.replaceChildren();
     content.replaceChildren();
+    status.dataset.error = 'false';
     status.textContent = 'Carregando solicitações…';
+    dialog.classList.toggle('care-requests-desk', !!view.workDialog);
+    dialog.querySelector('.care-dialog-kicker').hidden = !view.workDialog;
     if (!dialog.open) {
       dock = settings.host || null;
       (dock || document.body).append(dialog);
@@ -130,6 +137,8 @@
       if (dock) dialog.show();
       else dialog.showModal();
     }
+    if (view.workDialog)
+      title.textContent = view.fromReview ? 'Revisão da solicitação' : 'Solicitações da conversa';
     if (!settings.keepFocus) title.focus();
     return view;
   }
@@ -141,6 +150,7 @@
     context.replaceChildren();
     content.replaceChildren();
     title.focus();
+    status.dataset.error = 'true';
     status.textContent = 'Acesso indisponível. Abra uma conversa atribuída ou volte à carteira.';
   }
 
@@ -177,10 +187,12 @@
     const returnToSelection = selection && document.activeElement === selection;
     if (selection) selection.disabled = true;
     if (control) control.disabled = true;
+    status.dataset.error = 'false';
     try {
       await action();
     } catch (error) {
       if (state === view && error.name !== 'AbortError') {
+        status.dataset.error = 'true';
         status.textContent = error.message || 'Não foi possível concluir a operação.';
         status.focus();
       }
@@ -208,7 +220,7 @@
     const search = node('input', '', { type: 'search', maxlength: '100' });
     const filter = select({ open: 'Em aberto', done: 'Concluídas ou encerradas' }, 'Todas');
     const tools = node('div', '', { class: 'lm-request-filters' });
-    const count = node('p', '', { role: 'status' });
+    const count = node('p', '', { role: 'status', class: 'care-request-count' });
     tools.append(
       field(
         state.compactReview ? 'Buscar por referência ou ação' : 'Buscar paciente ou pedido',
@@ -323,19 +335,36 @@
     row.dataset.state = item.state;
     row.dataset.search = [person, title, situation, action].filter(Boolean).join(' ');
     const description = node('div');
-    const identity = node('p');
-    identity.append(node('strong', person), ' · ' + title);
-    if (!request?.intent) identity.append(' · Ref. ' + item.id.slice(0, 8));
-    description.append(
-      identity,
-      node(
-        'p',
-        [situation, !state.compactReview && item.conversationClosed && 'Conversa encerrada']
-          .filter(Boolean)
-          .join(' · '),
-      ),
-    );
-    if (action && !state.compactReview) description.append(node('p', 'Próxima ação: ' + action));
+    if (state.workDialog) {
+      const meta = node('div', '', { class: 'care-request-row-meta' });
+      meta.append(
+        node('span', situation, { class: 'care-request-badge' }),
+        ...(item.conversationClosed ? [node('span', 'Conversa encerrada')] : []),
+      );
+      description.append(
+        meta,
+        node('strong', title, { class: 'care-request-name' }),
+        node(
+          'p',
+          [person, !request?.intent && 'Ref. ' + item.id.slice(0, 8)].filter(Boolean).join(' · '),
+        ),
+      );
+      if (action) description.append(node('p', 'Próximo passo: ' + action));
+    } else {
+      const identity = node('p');
+      identity.append(node('strong', person), ' · ' + title);
+      if (!request?.intent) identity.append(' · Ref. ' + item.id.slice(0, 8));
+      description.append(
+        identity,
+        node(
+          'p',
+          [situation, !state.compactReview && item.conversationClosed && 'Conversa encerrada']
+            .filter(Boolean)
+            .join(' · '),
+        ),
+      );
+      if (action && !state.compactReview) description.append(node('p', 'Próxima ação: ' + action));
+    }
     const canBook =
       item.state === 'open' &&
       patient?.status === 'verified' &&
@@ -420,6 +449,7 @@
     if (state.onBooking) {
       const openBooking = state.onBooking;
       const control = node('button', 'Agendar na conversa', { type: 'button' });
+      if (state.workDialog) control.className = 'care-dialog-primary';
       control.addEventListener('click', () => {
         dialog.addEventListener('close', () => openBooking({ contextId, requestId }), {
           once: true,
@@ -457,22 +487,39 @@
     heading.textContent = title;
     if (focus && document.activeElement === status) heading.focus();
     status.textContent = '';
-    target.append(node('p', person), node('p', 'Situação: ' + situation));
-    if (action) target.append(node('p', 'Próxima ação: ' + action));
-    if (request.reviewReason) target.append(node('p', reasons[request.reviewReason]));
-    if (request.conversationClosed) target.append(node('p', 'Conversa encerrada.'));
+    const summary = state.workDialog ? node('div', '', { class: 'care-request-summary' }) : target;
+    if (state.workDialog) {
+      target.append(summary);
+      const details = node('dl');
+      for (const [label, value] of [
+        ['Paciente ou contato', person],
+        ['Situação', situation],
+        ['Próximo passo', action],
+      ]) {
+        if (!value) continue;
+        const pair = node('div');
+        pair.append(node('dt', label), node('dd', value));
+        details.append(pair);
+      }
+      summary.append(details);
+    } else {
+      target.append(node('p', person), node('p', 'Situação: ' + situation));
+      if (action) target.append(node('p', 'Próxima ação: ' + action));
+    }
+    if (request.reviewReason) summary.append(node('p', reasons[request.reviewReason]));
+    if (request.conversationClosed) summary.append(node('p', 'Conversa encerrada.'));
     if (request.identityStatus === 'review_required')
-      target.append(node('p', 'Confira o vínculo novamente, preservando o pedido anterior.'));
+      summary.append(node('p', 'Confira o vínculo novamente, preservando o pedido anterior.'));
     else if (request.identityStatus === 'manual_review')
-      target.append(node('p', 'Identidade ou autoridade em revisão.'));
+      summary.append(node('p', 'O vínculo com o paciente ainda precisa de conferência.'));
     else if (!request.conversationClosed && patient?.status === 'verified') {
-      target.append(node('p', 'Vínculo conferido · ' + relationships[patient.relationship]));
+      summary.append(node('p', 'Vínculo conferido · ' + relationships[patient.relationship]));
       if (request.state === 'open' && ['first_appointment', 'follow_up'].includes(request.intent))
-        target.append(bookingLink(state, patient.contextId, request.id));
+        summary.append(bookingLink(state, patient.contextId, request.id));
     } else if (!request.conversationClosed)
-      target.append(node('p', 'Vínculo indisponível para conferência.'));
+      summary.append(node('p', 'Vínculo indisponível para conferência.'));
     if (request.state !== 'open') {
-      if (request.outcome) target.append(node('p', outcomes[request.outcome]));
+      if (request.outcome) summary.append(node('p', 'Desfecho: ' + outcomes[request.outcome]));
       return;
     }
     const save = async (change) => {
@@ -512,6 +559,42 @@
             ? ['withdrawn', 'duplicate']
             : [];
     if (nextActions.length || availableOutcomes.length) {
+      if (state.workDialog) {
+        const block = section('Como o pedido fica agora?');
+        const mode = select(
+          {
+            ...(nextActions.length && { action: 'Deixar em aberto com um próximo passo' }),
+            ...(availableOutcomes.length && { outcome: 'Concluir com um desfecho' }),
+          },
+          'Selecione',
+        );
+        const action = select(
+          Object.fromEntries(nextActions.map((value) => [value, actions[value]])),
+          'Selecione o próximo passo',
+        );
+        const outcome = select(
+          Object.fromEntries(availableOutcomes.map((value) => [value, outcomes[value]])),
+          'Selecione o desfecho',
+        );
+        const actionField = field('Próximo passo', action);
+        const outcomeField = field('Desfecho', outcome);
+        mode.required = true;
+        function sync() {
+          actionField.hidden = mode.value !== 'action';
+          outcomeField.hidden = mode.value !== 'outcome';
+          action.required = !actionField.hidden;
+          outcome.required = !outcomeField.hidden;
+        }
+        mode.addEventListener('change', sync);
+        sync();
+        form.append(field('Tratamento do pedido', mode), actionField, outcomeField);
+        submit(form, 'Salvar tratamento', state, () =>
+          save(mode.value === 'action' ? { nextAction: action.value } : { outcome: outcome.value }),
+        );
+        block.append(form);
+        target.append(block);
+        return;
+      }
       const decision = select({}, 'Selecione uma ação ou um desfecho');
       for (const [label, prefix, values, descriptions] of [
         ['Próximas ações', 'a:', nextActions, actions],
@@ -732,10 +815,25 @@
   }
 
   function setupIntake(state, target, expanded) {
-    const intake = node('details');
-    intake.open = expanded;
-    intake.append(node('summary', 'Novo pedido ou reserva pelo vínculo'));
-    intake.append(state.identity);
+    const intake = state.workDialog ? section('Registrar uma solicitação') : node('details');
+    if (state.workDialog) {
+      intake.className = 'care-request-intake';
+      intake.firstElementChild.tabIndex = -1;
+    } else {
+      intake.open = expanded;
+      intake.append(node('summary', 'Novo pedido ou reserva pelo vínculo'));
+    }
+    const formIntro = node('div', '', { class: 'care-request-intake-intro' });
+    if (state.workDialog) {
+      formIntro.append(
+        node('p', 'Informe o que a pessoa precisa. O pedido fica vinculado a esta conversa.'),
+      );
+      intake.append(formIntro);
+    }
+    const identityHome = node('div', '', { class: 'care-request-identity-home' });
+    identityHome.append(state.identity);
+    intake.append(identityHome);
+    state.identityHome = identityHome;
     intake.append(node('p', 'Escolha um paciente com vínculo ou indique um motivo para revisão.'));
     const form = node('form');
     const intent = select(intents, 'Selecione');
@@ -775,6 +873,7 @@
       protocol: settings.protocol,
       requestId: settings.requestId,
       fromReview: settings.fromReview,
+      workDialog: document.body.classList.contains('lm-chat') && !dock,
       onBooking: settings.onBooking,
       trigger: settings.trigger,
     });
@@ -784,15 +883,23 @@
     state.contextLabels = new Map();
     const controls = node('div', '', { class: 'lm-request-actions' });
     controls.append(button('Atualizar solicitações', () => open(state), state));
-    const listView = node('div');
-    const detailView = node('div', '', { hidden: '' });
+    const listView = node('div', '', { class: 'care-request-list-view' });
+    const detailView = node('div', '', { hidden: '', class: 'care-request-detail-view' });
+    const intakeView = state.workDialog
+      ? node('div', '', { hidden: '', class: 'care-request-create-view' })
+      : listView;
     listView.append(controls);
     content.append(listView, detailView);
+    if (state.workDialog) content.append(intakeView);
     run(state, null, async () => {
       const list = await api(state, state.requests);
       state.supervision = !!state.fromReview || list.closed;
       context.append(
-        node('p', 'Conversa: ' + (state.contact || (list.closed ? 'Encerrada' : 'Em atendimento'))),
+        node(
+          'p',
+          (state.workDialog ? '' : 'Conversa: ') +
+            (state.contact || (list.closed ? 'Conversa encerrada' : 'Conversa em atendimento')),
+        ),
       );
       if (state.protocol && state.protocol !== '-' && state.protocol !== '—')
         context.append(node('p', 'Protocolo: ' + state.protocol));
@@ -802,17 +909,48 @@
         await setupIdentity(state, data);
       }
 
-      const queue = section('Solicitações da conversa');
+      const queue = section(state.workDialog ? 'Pedidos registrados' : 'Solicitações da conversa');
+      queue.classList.add('care-request-queue');
       const queueHeading = queue.firstElementChild;
       queueHeading.tabIndex = -1;
-      const intake = list.closed ? null : setupIntake(state, listView, !list.requests.length);
-      if (intake) listView.append(queue);
+      const intake = list.closed ? null : setupIntake(state, intakeView, !list.requests.length);
+      if (state.workDialog) {
+        if (intake) {
+          const create = button(
+            'Nova solicitação',
+            () => {
+              status.textContent = '';
+              listView.hidden = true;
+              intakeView.hidden = false;
+              intake.firstElementChild.focus();
+              content.scrollTop = 0;
+            },
+            state,
+          );
+          create.className = 'care-dialog-primary';
+          controls.append(create);
+          intakeView.prepend(
+            button(
+              'Voltar aos pedidos',
+              () => {
+                status.textContent = '';
+                intakeView.hidden = true;
+                listView.hidden = false;
+                content.scrollTop = 0;
+                create.focus();
+              },
+              state,
+            ),
+          );
+        }
+        listView.append(queue);
+      } else if (intake) listView.append(queue);
       else listView.prepend(queue);
       if (state.fromReview)
         controls.append(
           button('Voltar às pendências', () => openReview(null, state.requestId), state),
         );
-      listView.append(controls);
+      if (!state.workDialog) listView.append(controls);
 
       const detail = section('Solicitação');
       detail.firstElementChild.tabIndex = -1;
@@ -827,10 +965,11 @@
           state.requestId = null;
           if (intake) {
             state.contextAction.replaceChildren();
-            intake.querySelector('summary').after(state.identity);
+            state.identityHome.append(state.identity);
           }
           detailView.hidden = true;
           listView.hidden = false;
+          content.scrollTop = 0;
           status.textContent = '';
           const target = lastRequest?.isConnected ? lastRequest : queueHeading;
           target.focus();
@@ -842,7 +981,9 @@
         lastRequest = from;
         state.requestId = requestId;
         listView.hidden = true;
+        if (state.workDialog) intakeView.hidden = true;
         detailView.hidden = false;
+        content.scrollTop = 0;
         await examine(state, requestId, detail, true);
       }
 

@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="/ui/shared/theme.css" />
     <link rel="stylesheet" href="/ui/operator/preferences.css" />
     <link rel="stylesheet" href="/attendance-requests.css" />
+    <link rel="stylesheet" href="/ui/operator/attendance-dialogs.css" />
     <script src="/ui/operator/palettes.js"></script>
     <link rel="stylesheet" href="/ui/operator/audio.css" />
     <link rel="stylesheet" href="/ui/operator/media-dialog.css" />
@@ -34,6 +35,7 @@
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
     <link rel="stylesheet" href="/ui/operator/my-work.css" />
     <link rel="stylesheet" href="/ui/shared/product.css" />
+    <link rel="stylesheet" href="/features/attendance/paged-work.css" />
   </head>
 
   <body class="lm-operator lm-chat" data-work-view="work">
@@ -95,46 +97,46 @@
                     placeholder="Buscar conversa"
                     autocomplete="off"
                   />
-                  <a href="/jornada?voltar=%2Fatendente%2Fchat.html">Ver repasses da jornada</a>
+                  <div class="work-queue-links">
+                    <a href="/jornada?voltar=%2Fatendente%2Fchat.html">Repasses da jornada</a>
+                    <button type="button" id="callMailingButton" class="op-button">
+                      Buscar contato em lista
+                      <span id="mailingLoader" class="lds-ring" style="display: none">
+                        <div></div>
+                        <div></div>
+                        <div></div>
+                        <div></div>
+                      </span>
+                    </button>
+                  </div>
                 </div>
                 <p id="op-focus-status" role="status" hidden></p>
-                <p id="work-search-empty" role="status" hidden>
-                  Nenhuma conversa corresponde à busca.
-                </p>
+                <p id="work-search-empty" role="status" hidden></p>
                 <div class="op-inbox-scroll">
                   <section class="work-list" aria-labelledby="work-active-heading">
                     <h2 id="work-active-heading">
                       Em atendimento <span id="usersInService" data-count="userAtendeList"></span>
                     </h2>
                     <div id="userAtendeList" class="calls-list-group"></div>
-                    <p class="work-list-empty">Nenhuma conversa em atendimento.</p>
                   </section>
                   <section class="work-list" aria-labelledby="work-received-heading">
                     <h2 id="work-received-heading">
                       Recebidas <span data-count="userRecList"></span>
                     </h2>
                     <div id="userRecList" class="calls-list-group"></div>
-                    <p class="work-list-empty">Nenhuma conversa recebida.</p>
                   </section>
                   <section class="work-list" aria-labelledby="work-outbound-heading">
-                    <header>
-                      <h2 id="work-outbound-heading">
-                        Iniciadas <span data-count="userAtvList"></span>
-                      </h2>
-                      <button type="button" id="callMailingButton" class="op-button">
-                        Buscar contato em lista
-                        <span id="mailingLoader" class="lds-ring" style="display: none">
-                          <div></div>
-                          <div></div>
-                          <div></div>
-                          <div></div>
-                        </span>
-                      </button>
-                    </header>
+                    <h2 id="work-outbound-heading">
+                      Iniciadas <span data-count="userAtvList"></span>
+                    </h2>
                     <div id="userAtvList" class="calls-list-group"></div>
-                    <p class="work-list-empty">Nenhuma conversa iniciada.</p>
                   </section>
                 </div>
+                <nav class="work-pages" aria-label="Paginação das conversas" hidden>
+                  <button class="op-button" type="button" data-work-page="-1">Anterior</button>
+                  <span id="work-pages-label" role="status" aria-atomic="true"></span>
+                  <button class="op-button" type="button" data-work-page="1">Próxima</button>
+                </nav>
               </div>
             </div>
           </div>
@@ -336,56 +338,61 @@
             </div>
             <section
               id="op-booking-panel"
-              class="op-booking"
+              class="op-booking op-booking-desk"
               aria-labelledby="op-booking-title"
               hidden
             >
               <header class="op-booking-header">
                 <div>
+                  <p class="care-dialog-kicker">Agenda da clínica</p>
                   <h2 id="op-booking-title" tabindex="-1">Agendar na conversa</h2>
                   <p id="op-booking-contact"></p>
                 </div>
                 <button type="button" id="op-booking-close" class="op-button">Fechar agenda</button>
               </header>
+              <ol class="booking-progress" aria-label="Etapas da reserva">
+                <li data-booking-step="criteria" aria-current="step">
+                  <span aria-hidden="true">1</span> Buscar
+                </li>
+                <li data-booking-step="slots"><span aria-hidden="true">2</span> Escolher</li>
+                <li data-booking-step="review"><span aria-hidden="true">3</span> Conferir</li>
+              </ol>
               <div class="op-booking-body">
                 <p id="op-booking-status" role="status"></p>
-                <ol class="booking-progress" aria-label="Etapas da reserva">
-                  <li data-booking-step="criteria" aria-current="step">Quando</li>
-                  <li data-booking-step="slots">Horário</li>
-                  <li data-booking-step="review">Conferência</li>
-                </ol>
                 <form id="op-booking-filters" class="op-booking-filters" hidden>
-                  <h3>Quando a pessoa pode vir?</h3>
+                  <div class="care-dialog-intro">
+                    <h3>Buscar horários na agenda</h3>
+                    <p>
+                      Escolha a data, o profissional e o serviço. Se precisar, filtre pela hora
+                      inicial.
+                    </p>
+                  </div>
                   <div class="op-booking-date">
                     <label>Data<input id="op-booking-date" type="date" required /></label>
-                    <label>A partir de<input id="op-booking-after" type="time" /></label>
+                    <label>A partir de (opcional)<input id="op-booking-after" type="time" /></label>
                   </div>
-                  <details class="booking-rules">
-                    <summary>Profissional e serviço</summary>
+                  <div class="op-booking-date">
                     <label
                       >Profissional<select id="op-booking-professional" required></select
                     ></label>
                     <label>Serviço<select id="op-booking-service"></select></label>
-                  </details>
-                  <p id="op-booking-scope"></p>
-                  <button type="submit" class="op-button op-booking-primary">
-                    Consultar horários
-                  </button>
+                  </div>
                 </form>
-                <fieldset id="op-booking-identity" hidden>
-                  <legend>Conferir paciente para esta reserva</legend>
-                  <label
-                    >Paciente com vínculo conferido<select id="op-booking-patient"></select
-                  ></label>
-                  <button type="button" id="op-booking-more" class="op-button" hidden>
-                    Carregar mais vínculos
-                  </button>
-                  <button type="button" id="op-booking-verify" class="op-button" hidden>
-                    Conferir vínculo em Solicitações
-                  </button>
-                </fieldset>
                 <section id="op-booking-results"></section>
+                <fieldset id="op-booking-identity" hidden>
+                  <legend>Paciente da reserva</legend>
+                  <label>Vínculo conferido<select id="op-booking-patient"></select></label>
+                  <div class="care-dialog-actions">
+                    <button type="button" id="op-booking-more" class="op-button" hidden>
+                      Carregar mais vínculos
+                    </button>
+                    <button type="button" id="op-booking-verify" class="op-button" hidden>
+                      Conferir vínculo em Solicitações
+                    </button>
+                  </div>
+                </fieldset>
               </div>
+              <footer id="op-booking-actions" class="care-dialog-footer" hidden></footer>
             </section>
             <div id="op-booking-scrim" aria-hidden="true" hidden></div>
           </div>
