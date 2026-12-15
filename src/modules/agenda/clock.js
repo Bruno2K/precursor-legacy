@@ -86,4 +86,4 @@ function windowsFor(day, hours, zone) {
   return { bounds, windows, warnings };
 }
 
-module.exports = { minuteMs, dayMs, timeZone, date, dateAt, windowsFor, blockInstant };
+module.exports = { minuteMs, dayMs, timeZone, date, dateAt, boundaries, windowsFor, blockInstant };

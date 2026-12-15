@@ -48,6 +48,7 @@ module.exports = function mountApplication({
     ready,
     localTestMode: process.env.LOCAL_TEST_MODE === 'true',
   });
+  require('./professional').mount(app, { auth, db: database, publicDirectory });
   require('./local-previews').mountLocalPreviews(app, { auth, publicDirectory });
   app.use(express.static(publicDirectory));
   // Parse bodies only for API routes — avoids PayloadTooLarge / aborted noise on POSTs to static paths.

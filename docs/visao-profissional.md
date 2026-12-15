@@ -1,0 +1,36 @@
+# Visão do Profissional
+
+A branch local `feat/visao-profissional` depende da sidebar da [PR #19](https://github.com/Bruno2K/precursor-legacy/pull/19), na base `4d7f3f03e334780e86a9ee10e549f1b16401836e`. O diff para revisão é `git diff 4d7f3f0...feat/visao-profissional`.
+
+## Telas e permissões
+
+| Entrada | Alteração | Quem usa |
+| --- | --- | --- |
+| Login de atendimento e de gestão | Seletor com a terceira área. O login profissional reutiliza credenciais, cookie, recuperação de erros e aparência do login atual. | Cada conta entra pela área autorizada. |
+| Pessoas → Equipe e acessos | Criação começa pela escolha de perfil. Edição abre o perfil atual. Redefinição de senha permanece separada. | Gestor (1) cria e altera contas. Supervisor (2) mantém as permissões legadas. |
+| Configuração da agenda | Mantém o cadastro agendável e administra serviços e expediente. | Gestão da agenda já existente. |
+| Meu dia | Data inicial e horários no fuso da clínica. | Conta profissional com vínculo ativo. |
+| Meus atendimentos | Próximos, incluindo compromissos em andamento, e anteriores, paginados em 50. | Mesma conta e mesmo cadastro agendável. |
+| Detalhe do atendimento | Nome da pessoa, serviço, início, término e situação da reserva. | A consulta exige sessão vigente e vínculo com o profissional daquela reserva. |
+| Conta e navegação | Cabeçalho, sidebar, menu móvel, aparência por conta e saída reutilizados. | O perfil 4 recebe os destinos da sua área. |
+
+O papel 1, chamado Gerente no legado, aparece como Gestor. A criação mantém essa autoridade no papel 1. O papel 2 pode continuar como Supervisor ao editar uma conta existente. A recepção permanece no papel 3. O papel 4 exige um cadastro agendável selecionado explicitamente e uma categoria. A especialidade é opcional. Categoria e especialidade pertencem ao profissional e sobrevivem à revogação. O nome da conta é o nome exibido no atendimento. Cargo administrativo e equipe ficam para uma etapa com modelo de dados próprio.
+
+## Dados e controle de acesso
+
+A migração aditiva `018_professional_access.sql` cria uma tabela de vínculo com chaves estrangeiras e unicidade dos dois lados. Acrescenta duas colunas opcionais ao cadastro agendável. A instalação atual tem uma clínica por banco, com a configuração de agenda de ID 1. A aplicação resolve a operação autenticada nesse banco e o vínculo pelo ID da conta. Nenhuma reserva é copiada ou reatribuída.
+
+A criação e a edição da conta, o vínculo e a alteração dos campos profissionais usam a mesma transação. Editar conta encerra suas sessões conforme o contrato legado. Revogar o vínculo remove suas sessões na mesma transação. O login profissional verifica o vínculo sob bloqueio antes de emitir o cookie. As consultas verificam novamente conta, sessão, perfil e vínculo no banco. O transporte da fila e os demais consumidores da autenticação legada continuam aceitando apenas os perfis 1, 2 e 3.
+
+## Roteiro de homologação
+
+1. Use um banco MariaDB novo e descartável em desenvolvimento. Aponte `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` e `DB_DATABASE` para ele. Defina `LOCAL_TEST_MODE=true`, `ENABLE_PROVIDER_SENDS=false` e use apenas dados fictícios. Rode `npm ci`, `npm run db:setup`, `npm run check` e inicie o app com `npm start`.
+2. No fluxo de configuração da agenda, cadastre profissionais A e B sem login e configure serviços, expediente e fuso. Crie reservas sintéticas para ambos, incluindo datas passadas e futuras. Anote IDs e quantidade.
+3. Como Gestor, abra Equipe e acessos. Comece um cadastro de cada tipo. Confira que a escolha inicial está vazia, que cada tipo mostra seus campos e que editar dados comuns dispensa redefinir a senha. Crie A no papel Profissional, selecione seu cadastro e informe categoria. Vincule B ao editar uma conta existente. Alterne perfis antes de salvar e confira o descarte dos campos ocultos. Mantenha um Supervisor legado e verifique que somente o Gestor administra contas.
+4. Entre por `/profissional/` como A. Abra Meu dia, troque a data, visite Meus atendimentos e abra o detalhe. Confira as datas no fuso da clínica, o estado vazio e a recuperação após erro. Repita em claro e escuro, no menu móvel e na sidebar de desktop.
+5. Confira o escopo pela interface e por HTTP. A deve receber 404 no detalhe da reserva de B. A agenda geral, a fila, o diretório de gestão e a conexão Socket.IO devem recusar a sessão de A. Uma conta 4 sem vínculo deve falhar no login.
+6. Com a sessão de A ainda aberta, revogue seu vínculo em Equipe e acessos. A próxima consulta e `/auth/me` devem responder 401. B deve continuar consultando sua agenda. Confira que os IDs e a quantidade de reservas permanecem iguais e que a recepção e a gestão seguem acessíveis aos respectivos perfis.
+
+## Revisão e retorno de versão
+
+A migração aguarda aprovação para publicação. Na homologação, guarde snapshot do banco e do registro de migrações antes de aplicar. O runner exige que todo arquivo registrado no banco exista no código com o mesmo checksum. Para reverter somente a aplicação após a migração, prepare a versão anterior **incluindo o arquivo 018 idêntico** e valide o preflight numa cópia. Ela recusa o perfil 4 e preserva vínculos, categorias e reservas para eventual retomada. Para voltar também o schema, restaure o snapshot em banco separado e reconcilie as gravações posteriores antes de qualquer troca. A revogação de teste usa o fluxo de Pessoas e preserva a agenda.

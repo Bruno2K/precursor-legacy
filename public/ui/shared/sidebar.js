@@ -294,7 +294,19 @@
       nav.replaceChildren();
       railLinks.replaceChildren();
       const path = destinationPath();
-      for (const [label, items] of groups) {
+      const destinations =
+        role === 'professional'
+          ? [
+              [
+                'Minha agenda',
+                [
+                  ['/profissional/meu-dia', 'Meu dia', 'calendar'],
+                  ['/profissional/atendimentos', 'Meus atendimentos', 'list'],
+                ],
+              ],
+            ]
+          : groups;
+      for (const [label, items] of destinations) {
         const section = document.createElement('div');
         section.className = 'lm-sidebar-group';
         const title = document.createElement('span');

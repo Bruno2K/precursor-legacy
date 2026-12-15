@@ -215,7 +215,7 @@
         </div>
       </div>
     </main>
-    <div class="modal fade team-dialog" id="modal-default" tabindex="-1">
+    <div class="modal team-dialog" id="modal-default" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
@@ -225,9 +225,33 @@
           <div class="modal-body">
             <fieldset class="lm-role-options">
               <legend>Perfil de acesso</legend>
-              <label><input type="radio" name="tcnew" value="2" /> Supervisor</label
-              ><label><input type="radio" name="tcnew" value="3" checked="" /> Atendente</label>
+              <label><input type="radio" name="tcnew" value="1" /> Gestor</label
+              ><label><input type="radio" name="tcnew" value="3" /> Atendente</label
+              ><label><input type="radio" name="tcnew" value="4" /> Profissional</label>
             </fieldset>
+            <p id="new-scope" role="status"></p>
+            <section class="team-professional-fields" id="new-professional" hidden>
+              <label
+                >Cadastro agendável<select class="form-control" id="new-professionalId"></select
+              ></label>
+              <label
+                >Categoria<select class="form-control" id="new-category">
+                  <option value="">Selecione</option>
+                  <option value="medical">Medicina</option>
+                  <option value="nursing">Enfermagem</option>
+                  <option value="other">Outra categoria</option>
+                </select></label
+              >
+              <label
+                >Especialidade (opcional)<input
+                  class="form-control"
+                  id="new-specialty"
+                  maxlength="100"
+              /></label>
+              <a href="/atendente/agenda.html?tarefa=configuracao"
+                >Configurar cadastros agendáveis</a
+              >
+            </section>
             <div class="team-dialog-fields">
               <div class="sup-field">
                 <label for="atdnome">Nome</label>
@@ -287,7 +311,7 @@
         </div>
       </div>
     </div>
-    <div class="modal fade team-dialog" id="modal-default2" tabindex="-1">
+    <div class="modal team-dialog" id="modal-default2" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
@@ -297,12 +321,38 @@
           <div class="modal-body">
             <fieldset class="lm-role-options">
               <legend>Perfil de acesso</legend>
-              <label id="team-manager-option" hidden=""
-                ><input type="radio" name="tcedt" value="1" /> Gerente</label
-              >
-              <label><input type="radio" name="tcedt" value="2" /> Supervisor</label
-              ><label><input type="radio" name="tcedt" value="3" /> Atendente</label>
+              <label id="team-manager-option"
+                ><input type="radio" name="tcedt" value="1" /> Gestor</label
+              ><label><input type="radio" name="tcedt" value="3" /> Atendente</label
+              ><label><input type="radio" name="tcedt" value="4" /> Profissional</label
+              ><label><input type="radio" name="tcedt" value="2" /> Supervisor legado</label>
             </fieldset>
+            <p id="edit-scope" role="status"></p>
+            <section class="team-professional-fields" id="edit-professional" hidden>
+              <label
+                >Cadastro agendável<select class="form-control" id="edit-professionalId"></select
+              ></label>
+              <label
+                >Categoria<select class="form-control" id="edit-category">
+                  <option value="">Selecione</option>
+                  <option value="medical">Medicina</option>
+                  <option value="nursing">Enfermagem</option>
+                  <option value="other">Outra categoria</option>
+                </select></label
+              >
+              <label
+                >Especialidade (opcional)<input
+                  class="form-control"
+                  id="edit-specialty"
+                  maxlength="100"
+              /></label>
+              <a href="/atendente/agenda.html?tarefa=configuracao"
+                >Configurar cadastros agendáveis</a
+              >
+              <button type="button" class="btn" id="revoke-link" hidden>
+                Revogar acesso à agenda
+              </button>
+            </section>
             <div class="team-dialog-fields">
               <div class="sup-field">
                 <label for="edtnome">Nome</label>

@@ -107,6 +107,25 @@ body.lm-supervisor[data-supervisor-page='agentes'] .lm-record-table button.sup-t
   display: block;
   margin: 0 0 0.35rem;
 }
+[data-supervisor-page='agentes'] .team-professional-fields:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.8rem;
+  margin-block: 1rem;
+}
+.team-professional-fields label {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.team-professional-fields :is(label:last-of-type, a, button) {
+  grid-column: 1/-1;
+}
+.team-professional-fields .form-control {
+  width: 100%;
+  max-width: none;
+}
 [data-supervisor-page='agentes'] .team-dialog textarea {
   resize: vertical;
 }

@@ -68,13 +68,129 @@
     return LMLogout();
   }
 
+  const byId = (id) => document.getElementById(id);
+  const roleNames = {
+    1: 'Gerencia a operação, a equipe e os acessos.',
+    2: 'Supervisiona a operação.',
+    3: 'Atende conversas e opera a agenda da clínica.',
+    4: 'Consulta apenas a própria agenda e seus atendimentos.',
+  };
+  if (sessionStorage.getItem('perfil') === '2')
+    actionStatus.textContent =
+      'A criação de contas e a alteração de perfis exigem acesso de gestor.';
+  let originalRole,
+    originalProfessionalId,
+    requestVersion = 0;
+  async function displayRole(stem, role) {
+    const ticket = ++requestVersion;
+    const editing = stem === 'edit',
+      professional = role === '4';
+    const dialog = byId(editing ? 'modal-default2' : 'modal-default');
+    dialog.querySelector('.team-dialog-fields').hidden = !role;
+    byId(editing ? 'cedtatend' : 'registeratend').disabled = !role;
+    const scope = byId(stem + '-scope');
+    scope.textContent =
+      (editing && role !== originalRole ? 'O perfil será alterado ao salvar. ' : '') +
+      (roleNames[role] || 'Escolha o perfil para continuar.');
+    byId(stem + '-professional').hidden = !professional;
+    if (stem === 'new' && !role)
+      dialog.addEventListener(
+        'shown.bs.modal',
+        () => dialog.querySelector('[name=tcnew]').focus(),
+        { once: true },
+      );
+    const select = byId(stem + '-professionalId'),
+      category = byId(stem + '-category'),
+      specialty = byId(stem + '-specialty');
+    select.replaceChildren(new Option('Selecione o cadastro', ''));
+    category.value = '';
+    specialty.value = '';
+    if (editing) {
+      byId('revoke-link').hidden = true;
+      byId('userLock_status').closest('.sup-field').hidden = role !== '3';
+      if (role !== originalRole) byId('userLock_status').value = '0';
+    }
+    if (!professional) return;
+    try {
+      const response = await fetch('/api/team/professionals', { cache: 'no-store' });
+      if (!response.ok) throw Error();
+      const rows = await response.json();
+      if (ticket !== requestVersion) return;
+      for (const row of rows) {
+        if (row.user_id && !(editing && row.user_id === selectedAccountId)) continue;
+        select.add(new Option(row.display_name, row.id, false, Boolean(row.user_id)));
+      }
+      const linked = editing && rows.find((row) => row.user_id === selectedAccountId);
+      if (editing) originalProfessionalId = linked?.id || null;
+      if (linked) {
+        const button = byId('revoke-link');
+        button.hidden = false;
+        button.onclick = async () => {
+          if (!window.confirm('Revogar o acesso desta conta à agenda e encerrar suas sessões?'))
+            return;
+          button.disabled = true;
+          try {
+            const r = await fetch(
+              '/api/team/professionals/' +
+                encodeURIComponent(linked.id) +
+                '/accounts/' +
+                encodeURIComponent(linked.user_id),
+              { method: 'DELETE' },
+            );
+            if (!r.ok) throw Error();
+            announce(
+              'modal-default2',
+              'Vínculo revogado. A agenda e as reservas foram preservadas.',
+            );
+            $('#modal-default2').modal('hide');
+          } catch {
+            scope.textContent =
+              'Não foi possível confirmar a revogação. Confira o vínculo antes de repetir.';
+          } finally {
+            button.disabled = false;
+          }
+        };
+      }
+      select.onchange = () => {
+        const row = rows.find((r) => r.id === select.value);
+        category.value = row?.category || '';
+        specialty.value = row?.specialty || '';
+      };
+      select.onchange();
+      if (select.options.length === 1)
+        scope.textContent =
+          'Nenhum cadastro disponível. Crie um profissional na configuração da agenda.';
+    } catch {
+      if (ticket === requestVersion)
+        scope.textContent =
+          'Não foi possível carregar os cadastros. Reabra o formulário para tentar novamente.';
+    }
+  }
+  for (const [name, stem] of [
+    ['tcnew', 'new'],
+    ['tcedt', 'edit'],
+  ])
+    document
+      .querySelectorAll('[name=' + name + ']')
+      .forEach((radio) => radio.addEventListener('change', () => displayRole(stem, radio.value)));
+  function professionalPayload(stem, role, issues) {
+    if (role !== '4') return {};
+    const payload = {};
+    for (const field of ['professionalId', 'category', 'specialty']) {
+      const id = stem + '-' + field;
+      payload[field] = byId(id).value;
+      if (field !== 'specialty' && !payload[field]) issues.push([id, 'Selecione uma opção.']);
+    }
+    return payload;
+  }
   $('#nvatend').on('click', function () {
     window.LMForms.clear(document.getElementById('modal-default'));
     $('#atdnome').val('');
     $('#atdsenha').val('');
     $('#atdsenhac').val('');
     $('#atduser').val('');
-    $('[name=tcnew]').val(['3']);
+    $('[name=tcnew]').prop('checked', false);
+    displayRole('new', '');
     openDialog('modal-default', this);
   });
 
@@ -86,6 +202,8 @@
     const useratend = $('#atduser').val();
 
     const issues = [];
+    if (!perfil) return;
+    const professional = professionalPayload('new', perfil, issues);
     if (!nomeatend.trim() || nomeatend.trim().length > 100)
       issues.push(['atdnome', 'Informe o nome com até 100 caracteres.']);
     if (!useratend.trim() || useratend.trim().length > 30)
@@ -101,30 +219,34 @@
     if (button.disabled) return;
     button.disabled = true;
     window.LMAdmin.status(dialog, 'Aguardando confirmação do cadastro…');
-    socket
-      .timeout(30000)
-      .emit(
-        'add_agent',
-        { perfil, nome: nomeatend.trim(), usuario: useratend.trim(), senha: csenhaatend },
-        function (error, result) {
-          button.disabled = false;
-          window.LMAdmin.status(dialog, '');
-          if (error || !result?.ok) {
-            window.LMForms.validate(document.getElementById('modal-default'), [
-              [
-                'atduser',
-                error
-                  ? 'Resultado não confirmado. Confira a lista antes de tentar novamente.'
-                  : result.message || 'Não foi possível cadastrar este login.',
-              ],
-            ]);
-            return;
-          }
-          announce('modal-default', 'Pessoa adicionada.');
-          $('#modal-default').modal('hide');
-          socket.emit('bi-listagents', {});
-        },
-      );
+    socket.timeout(30000).emit(
+      'add_agent',
+      {
+        ...professional,
+        perfil,
+        nome: nomeatend.trim(),
+        usuario: useratend.trim(),
+        senha: csenhaatend,
+      },
+      function (error, result) {
+        button.disabled = false;
+        window.LMAdmin.status(dialog, '');
+        if (error || !result?.ok) {
+          window.LMForms.validate(document.getElementById('modal-default'), [
+            [
+              'atduser',
+              error
+                ? 'Resultado não confirmado. Confira a lista antes de tentar novamente.'
+                : result.message || 'Não foi possível cadastrar este login.',
+            ],
+          ]);
+          return;
+        }
+        announce('modal-default', 'Pessoa adicionada.');
+        $('#modal-default').modal('hide');
+        socket.emit('bi-listagents', {});
+      },
+    );
   });
 
   $('#registerpass').on('click', function () {
@@ -158,6 +280,8 @@
     const nome = $('#edtnome').val().trim(),
       usuario = $('#edtuser').val().trim(),
       issues = [];
+    const role = $('input[name=tcedt]:checked').val();
+    const professional = professionalPayload('edit', role, issues);
     if (!nome || nome.length > 100)
       issues.push(['edtnome', 'Informe o nome com até 100 caracteres.']);
     if (!usuario || usuario.length > 30)
@@ -171,8 +295,13 @@
         pwd: false,
         nome,
         usuario,
-        perfil: $('input[name=tcedt]:checked').val(),
-        userLock: $('#userLock_status').val(),
+        perfil: role,
+        expectedRole: originalRole,
+        ...(originalRole === '4' && originalProfessionalId !== undefined
+          ? { expectedProfessionalId: originalProfessionalId }
+          : {}),
+        ...professional,
+        ...(role === '3' ? { userLock: $('#userLock_status').val() } : {}),
       },
       'modal-default2',
       'cedtatend',
@@ -252,8 +381,18 @@
 
     const userLock_status = $('#userLock_' + box).text();
 
-    document.getElementById('team-manager-option').hidden = perfil !== 'Gerente';
-    $('[name=tcedt]').val([perfil === 'Gerente' ? '1' : perfil === 'Supervisor' ? '2' : '3']);
+    originalProfessionalId = undefined;
+    originalRole = {
+      Gestor: '1',
+      Gerente: '1',
+      Supervisor: '2',
+      Atendente: '3',
+      Profissional: '4',
+    }[perfil];
+    document.querySelector('[name=tcedt][value="2"]').closest('label').hidden =
+      originalRole !== '2';
+    $('[name=tcedt]').val([originalRole]);
+    displayRole('edit', originalRole);
 
     if (userLock_status == 'Bloqueado') {
       document.getElementById('userLock_status').value = 0;

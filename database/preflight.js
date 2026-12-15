@@ -26,6 +26,7 @@ const requiredTables = Object.freeze([
   'app_attendance_requests',
   'app_agenda_settings',
   'app_agenda_professionals',
+  'app_professional_access',
   'app_agenda_services',
   'app_agenda_hours',
   'app_agenda_blocks',

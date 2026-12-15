@@ -43,7 +43,14 @@ function mountAuth(app, { auth, bodyParser, onRevoke = () => {} }) {
   app.get('/auth/me', async (req, res) => {
     try {
       res.setHeader('Cache-Control', 'no-store');
-      res.json(publicUser(await auth.authenticate(req.headers)));
+      let user;
+      try {
+        user = await auth.authenticate(req.headers);
+      } catch (error) {
+        if (error.code !== 'UNAUTHENTICATED' || !auth.authenticateProfessional) throw error;
+        user = await auth.authenticateProfessional(req.headers);
+      }
+      res.json(publicUser(user));
     } catch {
       res.status(401).json({ error: 'UNAUTHENTICATED' });
     }

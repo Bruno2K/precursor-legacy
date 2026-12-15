@@ -65,6 +65,7 @@ test(
       '015_agenda_recovery.sql',
       '016_agenda_indicators.sql',
       '017_inbox_journeys.sql',
+      '018_professional_access.sql',
     ]);
     assert.deepEqual((await runner.history(ddl)).slice(0, initialLedger.length), initialLedger);
     assert.deepEqual(await runner.migrate(ddl, migrations), []);

@@ -100,7 +100,8 @@
       let shown = 0;
       agents.rows.forEach((agent, index) => {
         const profile =
-          { 1: 'Gerente', 2: 'Supervisor', 3: 'Atendente' }[agent.perfil] || 'Não informado';
+          { 1: 'Gestor', 2: 'Supervisor', 3: 'Atendente', 4: 'Profissional' }[agent.perfil] ||
+          'Não informado';
         const available = Number(agent.userLock) !== 0;
         if (
           !fold(
@@ -121,7 +122,11 @@
         );
         cell(row, 'Pessoa e login', identity);
         cell(row, 'Perfil', text('span', profile, 'pf' + index));
-        const state = text('span', available ? 'Liberado' : 'Bloqueado', 'userLock_' + index);
+        const state = text(
+          'span',
+          Number(agent.perfil) === 4 ? 'Agenda própria' : available ? 'Liberado' : 'Bloqueado',
+          'userLock_' + index,
+        );
         state.className = 'sup-team-state';
         state.dataset.available = String(available);
         cell(row, 'Atendimento', state);

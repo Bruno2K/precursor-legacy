@@ -1,0 +1,52 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--product-paper);
+  color: var(--ui-text);
+  font:
+    1rem/1.5 Inter,
+    system-ui,
+    sans-serif;
+}
+main {
+  padding: clamp(1rem, 3vw, 3rem);
+  max-width: 78rem;
+  margin-inline-start: var(--product-rail-width, 0px);
+}
+main button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+  background: var(--product-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 0.45rem;
+  padding: 0.45rem 0.65rem;
+}
+button {
+  cursor: pointer;
+}
+#records article {
+  padding: 1rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.6rem;
+  background: var(--product-surface);
+  margin: 0.6rem 0;
+  overflow-wrap: anywhere;
+}
+article p {
+  margin: 0.3rem 0;
+}
+a {
+  color: var(--ui-accent);
+  text-decoration: underline;
+}
+#filters,
+#paging {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}

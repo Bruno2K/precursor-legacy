@@ -1,6 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
-const { createSession } = require('./session-repository');
+const { createSession, allowsApplication } = require('./session-repository');
 const { query } = require('../../platform/database');
 const {
   fail,
@@ -9,7 +9,6 @@ const {
   tokenHash,
   cookieToken,
   publicUser,
-  isSupervisor,
 } = require('../../platform/security');
 function createAuth(db, { now = () => Date.now(), ttlMs = 8 * 60 * 60 * 1000 } = {}) {
   const attempts = new Map();
@@ -35,6 +34,21 @@ function createAuth(db, { now = () => Date.now(), ttlMs = 8 * 60 * 60 * 1000 } =
     if (!rows.length || ![1, 2, 3].includes(Number(rows[0].perfil))) throw fail('UNAUTHENTICATED');
     return rows[0];
   }
+  async function authenticateProfessional(headers) {
+    const token = cookieToken(headers);
+    if (!token) throw fail('UNAUTHENTICATED');
+    const [user] = await query(
+      db,
+      `SELECT u.id,u.nome,u.usuario,u.perfil,u.tema,u.avatar,l.professional_id,s.token_hash
+       FROM app_sessions s JOIN tab_usuarios u ON u.id=s.user_id
+       JOIN app_professional_access l ON l.user_id=u.id
+       WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP() AND u.status=1 AND u.perfil=4
+       AND u.bloqueado NOT IN ('sim','SIM')`,
+      [tokenHash(token)],
+    );
+    if (!user) throw fail('UNAUTHENTICATED');
+    return user;
+  }
   async function login({ fkname, fkpass, app: application }, remoteAddress) {
     const remote = remoteAddress || 'unknown';
     rateLimit('ip:' + remote, 100);
@@ -56,9 +70,7 @@ function createAuth(db, { now = () => Date.now(), ttlMs = 8 * 60 * 60 * 1000 } =
       !user ||
       Number(user.status) !== 1 ||
       String(user.bloqueado).toLowerCase() === 'sim' ||
-      ![1, 2, 3].includes(Number(user.perfil)) ||
-      ![2, 3].includes(Number(application)) ||
-      (Number(application) === 2 && !isSupervisor(user))
+      !allowsApplication(user, application)
     )
       throw fail('UNAUTHENTICATED');
     let upgradedPassword;
@@ -88,6 +100,6 @@ function createAuth(db, { now = () => Date.now(), ttlMs = 8 * 60 * 60 * 1000 } =
     await query(db, 'DELETE FROM app_sessions WHERE token_hash=?', [hash]);
     return hash;
   }
-  return { authenticate, login, logout, rateLimit };
+  return { authenticate, authenticateProfessional, login, logout, rateLimit };
 }
 module.exports = { createAuth };
