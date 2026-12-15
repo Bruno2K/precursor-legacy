@@ -73,3 +73,52 @@ test('criar cadastro agendável exige escolha explícita no cadastro da conta', 
     code: 'VALIDATION',
   });
 });
+
+test('o escopo interno do perfil exige gestor ou o vínculo ativo da própria sessão', async () => {
+  const agenda = require('../src/modules/agenda');
+  const id = 'a'.repeat(36);
+  const createDb = (rows = []) => {
+    let stopped = false;
+    const conn = {
+      beginTransaction(cb) {
+        cb(null);
+      },
+      rollback(cb) {
+        stopped = true;
+        cb();
+      },
+      release() {},
+      query(sql, _parameters, cb) {
+        if (!sql.includes('tab_usuarios') && !sql.includes('app_sessions'))
+          return cb(new Error('A operação avançou sem autorização'));
+        cb(null, sql.includes('tab_usuarios') ? [{ id: 'A' }] : rows);
+      },
+    };
+    return {
+      getConnection(cb) {
+        cb(null, conn);
+      },
+      rolledBack: () => stopped,
+    };
+  };
+  for (const perfil of [2, 3, 4]) {
+    const db = createDb();
+    await assert.rejects(agenda.configuration(db, { id: 'A', perfil }, id, true), {
+      code: 'FORBIDDEN',
+    });
+    assert.equal(db.rolledBack(), true);
+  }
+  for (const rows of [[], [{ professional_id: 'outra-agenda' }]]) {
+    const db = createDb(rows);
+    await assert.rejects(
+      agenda.configuration(
+        db,
+        { id: 'A', perfil: 4, token_hash: 'sessao', professional_id: id },
+        undefined,
+        true,
+      ),
+      { code: 'UNAUTHENTICATED' },
+    );
+    assert.equal(db.rolledBack(), true);
+  }
+});

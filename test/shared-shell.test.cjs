@@ -47,7 +47,7 @@ test('os dois perfis usam o mesmo componente e controles, com menus próprios', 
       '/atendente/indicadores.html',
     ],
   );
-  assert.equal(supervisor.window.document.querySelectorAll('.lm-sidebar-links a').length, 16);
+  assert.equal(supervisor.window.document.querySelectorAll('.lm-sidebar-links a').length, 15);
   assert.ok(supervisor.window.document.querySelector('a[href="/supervisor/canal.html"]'));
   assert.equal(operator.window.document.querySelector('.lm-sidebar a[href*="supervisor"]'), null);
   assert.equal(
@@ -135,7 +135,7 @@ test('gestor mantém navegação completa dentro do atendimento após validaçã
   w.eval(read('ui/shared/sidebar.js'));
   w.LMSidebar.mount(w.document.getElementById('sidebar'), 'operator');
   await new Promise((r) => setTimeout(r, 0));
-  assert.equal(w.document.querySelectorAll('.lm-sidebar-links a').length, 16);
+  assert.equal(w.document.querySelectorAll('.lm-sidebar-links a').length, 15);
   assert.ok(w.document.querySelector('a[href="/atendente/agenda.html"]'));
   assert.equal(w.document.querySelector('[aria-current="page"]').pathname, '/atendente/chat.html');
   assert.equal(w.document.querySelectorAll('.lm-sidebar-group').length, 4);
@@ -198,10 +198,11 @@ test('barra lateral reflete o perfil e mantém a preferência ao trocar de área
   const document = manager.window.document;
   const rail = document.querySelector('.lm-product-rail');
   const toggle = rail.querySelector('button');
-  assert.equal(rail.querySelectorAll('nav a').length, 16);
+  assert.equal(rail.querySelectorAll('nav a').length, 15);
   assert.equal(rail.querySelectorAll('[aria-current=page]').length, 1);
   const config = rail.querySelector('[data-route="/atendente/agenda.html?tarefa=configuracao"]');
-  assert.equal(config.getAttribute('aria-label'), 'Configuração da agenda');
+  assert.equal(config, null);
+  assert.ok(rail.querySelector('[data-route="/supervisor/regras.html"]'));
   assert.equal(
     operator.window.document.querySelector('.lm-rail-links [href*="configuracao"]'),
     null,

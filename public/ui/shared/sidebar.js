@@ -64,16 +64,10 @@
   const aliases = {
     '/features/inbox-journey/index.html': '/jornada',
     '/supervisor/report2.html': '/supervisor/report1.html',
+    '/supervisor/perfil-profissional': '/supervisor/agentes.html',
   };
   function currentPath() {
     return aliases[location.pathname] || location.pathname;
-  }
-  const agendaSettings = '/atendente/agenda.html?tarefa=configuracao';
-  function destinationPath() {
-    return currentPath() === '/atendente/agenda.html' &&
-      new URLSearchParams(location.search).get('tarefa') === 'configuracao'
-      ? agendaSettings
-      : currentPath();
   }
   function bindJourneyOrigin(link) {
     const withOrigin = () => {
@@ -293,7 +287,7 @@
       const focusedRoute = focusedList ? focused.dataset.route : null;
       nav.replaceChildren();
       railLinks.replaceChildren();
-      const path = destinationPath();
+      const path = currentPath();
       const destinations =
         role === 'professional'
           ? [
@@ -302,6 +296,7 @@
                 [
                   ['/profissional/meu-dia', 'Meu dia', 'calendar'],
                   ['/profissional/atendimentos', 'Meus atendimentos', 'list'],
+                  ['/profissional/meu-perfil', 'Meu perfil', 'settings'],
                 ],
               ],
             ]
@@ -317,11 +312,7 @@
         const railTitle = document.createElement('h2');
         railTitle.textContent = label;
         railSection.append(railTitle);
-        const available =
-          label === 'Funcionamento'
-            ? [[agendaSettings, 'Configuração da agenda', 'configuration', 'manager'], ...items]
-            : items;
-        for (const [href, text, name, access] of available) {
+        for (const [href, text, name, access] of items) {
           if (access && !manager) continue;
           if (access === 'legacy' && window.LMRuntime?.messagingProvider === 'baileys') continue;
           const link = document.createElement('a');

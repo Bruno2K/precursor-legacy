@@ -117,6 +117,12 @@
                       Ausência e horários
                     </button>
                   </div>
+                  <a
+                    href="/supervisor/perfil-profissional"
+                    class="btn sup-secondary"
+                    data-manager-only
+                    >Perfis profissionais</a
+                  >
                   <div id="atendenv" data-manager-only>
                     <button type="button" id="nvatend" class="btn btn-primary">
                       Adicionar pessoa
@@ -356,8 +362,8 @@
                   id="edit-specialty"
                   maxlength="100"
               /></label>
-              <a href="/atendente/agenda.html?tarefa=configuracao"
-                >Configurar cadastros agendáveis</a
+              <a id="edit-professional-profile" href="/supervisor/perfil-profissional"
+                >Configurar perfil profissional</a
               >
               <button type="button" class="btn" id="revoke-link" hidden>
                 Revogar acesso à agenda

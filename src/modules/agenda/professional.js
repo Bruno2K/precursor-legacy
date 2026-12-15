@@ -2,13 +2,13 @@
 const { query, transaction } = require('../../platform/database');
 const { fail } = require('../../platform/security');
 const { date, dateAt, boundaries } = require('./clock');
-const { requireTimeZone, id } = require('./repository');
+const { requireTimeZone, id, professionalName } = require('./repository');
 async function directory(db, actor) {
   if (Number(actor.perfil) !== 1) throw fail('FORBIDDEN');
   return query(
     db,
-    `SELECT p.id,p.display_name,p.category,p.specialty,l.user_id
-    FROM app_agenda_professionals p LEFT JOIN app_professional_access l ON l.professional_id=p.id ORDER BY p.display_name,p.id`,
+    `SELECT p.id,${professionalName('p')} AS display_name,p.category,p.specialty,l.user_id
+    FROM app_agenda_professionals p LEFT JOIN app_professional_access l ON l.professional_id=p.id ORDER BY display_name,p.id`,
   );
 }
 async function revoke(db, actor, professionalId, userId) {

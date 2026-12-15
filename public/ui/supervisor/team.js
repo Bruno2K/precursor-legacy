@@ -137,6 +137,15 @@
           action('Alterar senha', agent, index, 'password'),
           action('Excluir', agent, index, 'deactivate'),
         );
+        if (Number(agent.perfil) === 4) {
+          const profileLink = text('a', 'Configurar perfil');
+          profileLink.className = 'sup-team-action';
+          profileLink.dataset.managerOnly = '';
+          profileLink.href =
+            '/supervisor/perfil-profissional?conta=' + encodeURIComponent(agent.id);
+          profileLink.setAttribute('aria-label', 'Configurar perfil: ' + agent.nome);
+          actions.append(profileLink);
+        }
         cell(row, 'Ações', actions);
         bodies[0].append(row);
       });

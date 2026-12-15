@@ -1,8 +1,14 @@
 'use strict';
-const { csrf } = require('../platform/security');
+const { csrf, fail } = require('../platform/security');
 const path = require('node:path');
-const { professional } = require('../modules/agenda');
-function mount(app, { auth, db, publicDirectory }) {
+const agenda = require('../modules/agenda');
+const { professional } = agenda;
+async function authenticateManager(auth, req) {
+  const actor = await auth.authenticate(req.headers);
+  if (Number(actor.perfil) !== 1) throw fail('FORBIDDEN');
+  return actor;
+}
+function mountPages(app, { auth, publicDirectory }) {
   const pages = [
     '/profissional/meu-dia',
     '/profissional/atendimentos',
@@ -17,6 +23,25 @@ function mount(app, { auth, db, publicDirectory }) {
     }
     res.sendFile(path.resolve(publicDirectory, '../views/professional.html'));
   });
+  for (const [page, authenticate] of [
+    ['/profissional/meu-perfil', (req) => auth.authenticateProfessional(req.headers)],
+    ['/supervisor/perfil-profissional', (req) => authenticateManager(auth, req)],
+  ])
+    app.get(page, async (req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      try {
+        await authenticate(req);
+      } catch (error) {
+        return res.redirect(
+          error.code === 'FORBIDDEN'
+            ? '/supervisor/agentes.html'
+            : page.startsWith('/profissional/')
+              ? '/profissional/'
+              : '/supervisor/',
+        );
+      }
+      res.sendFile(path.resolve(publicDirectory, '../views/professional-profile.html'));
+    });
   app.get(
     /^\/(atendente|supervisor)\/(?!index\.html$).+\.html$|^\/jornada\/?$|^\/features\/inbox-journey\/(?:index\.html)?$/i,
     async (req, res, next) => {
@@ -31,6 +56,9 @@ function mount(app, { auth, db, publicDirectory }) {
       res.redirect('/profissional/meu-dia');
     },
   );
+}
+function mount(app, { auth, db }) {
+  const manager = (req) => authenticateManager(auth, req);
   function handle(run) {
     return async (req, res) => {
       res.setHeader('Cache-Control', 'no-store');
@@ -45,12 +73,95 @@ function mount(app, { auth, db, publicDirectory }) {
           CONFLICT: 409,
         };
         const known = Object.hasOwn(codes, error.code);
-        res
-          .status(known ? codes[error.code] : 500)
-          .json({ error: known ? error.code : 'INTERNAL' });
+        res.status(known ? codes[error.code] : 500).json({
+          error: known ? error.code : 'INTERNAL',
+          message: known ? error.message : 'Não foi possível consultar ou salvar o perfil.',
+        });
       }
     };
   }
+  function profileInput(req, keys) {
+    const hasUnknownFields = (input, allowed) =>
+      !input ||
+      typeof input !== 'object' ||
+      Array.isArray(input) ||
+      Object.keys(input).some((key) => !allowed.includes(key));
+    const input = req.body;
+    if (
+      hasUnknownFields(input, keys) ||
+      (Array.isArray(input.hours) &&
+        input.hours.some((period) =>
+          hasUnknownFields(period, ['weekday', 'startMinute', 'endMinute']),
+        ))
+    )
+      throw fail('VALIDATION', 'Envie apenas os campos da configuração selecionada.');
+    return input;
+  }
+  for (const [base, authenticate] of [
+    ['/api/professional/profile', (req) => auth.authenticateProfessional(req.headers)],
+    ['/api/team/professionals/:professionalId/profile', manager],
+  ]) {
+    const paramsId = (req) => req.params.professionalId;
+    app.get(
+      base,
+      handle(async (req) => agenda.configuration(db, await authenticate(req), paramsId(req), true)),
+    );
+    const serviceFields = [
+      'displayName',
+      'consultationType',
+      'durationMinutes',
+      'adminInstruction',
+      'quickReply',
+      'returnDays',
+      'revision',
+    ];
+    async function save(req) {
+      const actor = await authenticate(req);
+      return agenda.saveService(
+        db,
+        actor,
+        paramsId(req),
+        req.params.serviceId,
+        profileInput(req, serviceFields),
+        true,
+      );
+    }
+    app.post(base + '/services', csrf, handle(save));
+    app.put(base + '/services/:serviceId', csrf, handle(save));
+    app.put(
+      base + '/hours',
+      csrf,
+      handle(async (req) =>
+        agenda.replaceHours(
+          db,
+          await authenticate(req),
+          paramsId(req),
+          profileInput(req, ['hours', 'revision']),
+          true,
+        ),
+      ),
+    );
+  }
+  app.post(
+    '/api/team/professionals',
+    csrf,
+    handle(async (req) =>
+      agenda.createProfessional(db, await manager(req), profileInput(req, ['displayName']), true),
+    ),
+  );
+  app.put(
+    '/api/team/professionals/:professionalId',
+    csrf,
+    handle(async (req) =>
+      agenda.renameProfessional(
+        db,
+        await manager(req),
+        req.params.professionalId,
+        profileInput(req, ['displayName', 'revision']),
+        true,
+      ),
+    ),
+  );
   app.delete(
     '/api/team/professionals/:professionalId/accounts/:userId',
     csrf,
@@ -79,4 +190,4 @@ function mount(app, { auth, db, publicDirectory }) {
     ),
   );
 }
-module.exports = { mount };
+module.exports = { mount, mountPages };

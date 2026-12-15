@@ -157,6 +157,10 @@ function mount(app, { auth, db }) {
     path,
     handle((actor) => agenda.catalog(db, actor)),
   );
+  app.get(
+    path + '/time-zone',
+    handle((actor) => agenda.zoneConfiguration(db, actor)),
+  );
   app.put(
     path + '/time-zone',
     csrf,

@@ -168,6 +168,10 @@
         };
       }
       select.onchange = () => {
+        if (editing)
+          byId('edit-professional-profile').href =
+            '/supervisor/perfil-profissional' +
+            (select.value ? '?profissional=' + encodeURIComponent(select.value) : '');
         const row = rows.find((r) => r.id === select.value);
         category.value = row?.category || '';
         specialty.value = row?.specialty || '';
@@ -175,7 +179,7 @@
       select.onchange();
       if (select.options.length === 1)
         scope.textContent = editing
-          ? 'Nenhum cadastro disponível. Crie um profissional na configuração da agenda.'
+          ? 'Nenhum cadastro disponível. Crie um cadastro em Perfis profissionais.'
           : 'Nenhum cadastro disponível. Você pode criar um neste formulário.';
     } catch {
       if (ticket === requestVersion)

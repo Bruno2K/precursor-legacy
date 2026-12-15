@@ -59,3 +59,39 @@ a {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+.professional-profile :is(#profile-directory, #agenda-configuration) {
+  padding: clamp(0.8rem, 2vw, 1.4rem);
+  border: 1px solid var(--ui-border);
+  border-radius: 0.65rem;
+  background: var(--product-surface);
+}
+.professional-profile :is(.profile-editor, .lm-agenda-fields, .profile-switch) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+.professional-profile :is(.profile-editor, .profile-switch, details) {
+  margin-block: 1rem;
+}
+.professional-profile label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.professional-profile :is(input, select, textarea) {
+  max-width: 100%;
+}
+.professional-profile button[aria-pressed='true'] {
+  color: var(--product-key);
+  background: var(--product-mint);
+  border-color: currentColor;
+}
+.professional-profile textarea {
+  border: 1px solid var(--ui-border);
+  border-radius: 0.45rem;
+  background: var(--product-surface);
+  color: inherit;
+  font: inherit;
+}

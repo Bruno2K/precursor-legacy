@@ -19,6 +19,7 @@ const {
   trackCapacityConflict,
   settings,
   requireTimeZone,
+  professionalName,
   professionalView,
   lockProfessional,
   weeklyHours,
@@ -55,7 +56,8 @@ async function catalog(db, actor) {
     const timeZone = await settings(conn);
     const rows = await query(
       conn,
-      'SELECT id,display_name,revision FROM app_agenda_professionals ORDER BY display_name,id',
+      `SELECT p.id,${professionalName('p')} AS display_name,p.revision
+       FROM app_agenda_professionals p ORDER BY display_name,p.id`,
     );
     return {
       timeZone,
@@ -66,6 +68,13 @@ async function catalog(db, actor) {
   });
 }
 
+async function zoneConfiguration(db, actor) {
+  authorize(actor, true);
+  const timeZone = await settings(db);
+  const [hasProfessional] = await query(db, 'SELECT id FROM app_agenda_professionals LIMIT 1');
+  return { timeZone, canChange: !timeZone || !hasProfessional };
+}
+
 async function configureZone(db, actor, input) {
   authorize(actor, true);
   const timeZone = clock.timeZone(input?.timeZone);
@@ -73,7 +82,7 @@ async function configureZone(db, actor, input) {
     const current = await settings(conn, true);
     if (timeZone === current) return { timeZone };
     const [hasProfessional] = await query(conn, 'SELECT id FROM app_agenda_professionals LIMIT 1');
-    if (hasProfessional)
+    if (current && hasProfessional)
       throw fail('CONFLICT', 'O fuso está fixado após cadastrar o primeiro profissional.');
     await query(conn, 'UPDATE app_agenda_settings SET time_zone=? WHERE id=1', [timeZone]);
     await audit(conn, actor, 'agenda.time_zone_configured', 'agenda_settings');
@@ -87,7 +96,7 @@ async function insertProfessional(conn, actor, displayName, { fromAccount = fals
     await settings(conn, true);
     const [existing] = await query(
       conn,
-      'SELECT id FROM app_agenda_professionals WHERE TRIM(display_name)=? LIMIT 1',
+      `SELECT p.id FROM app_agenda_professionals p WHERE TRIM(${professionalName('p')})=? LIMIT 1`,
       [displayName],
     );
     if (existing)
@@ -105,18 +114,28 @@ async function insertProfessional(conn, actor, displayName, { fromAccount = fals
   return { id: professionalId, displayName, revision: 1 };
 }
 
-async function createProfessional(db, actor, input) {
+async function createProfessional(db, actor, input, fromTeam = false) {
   authorize(actor, true);
   const displayName = name(input?.displayName);
-  return transaction(db, (conn) => insertProfessional(conn, actor, displayName));
+  return transaction(db, (conn) =>
+    insertProfessional(conn, actor, displayName, { fromAccount: fromTeam }),
+  );
 }
 
-async function renameProfessional(db, actor, professionalId, input) {
+async function renameProfessional(db, actor, professionalId, input, fromTeam = false) {
   authorize(actor, true);
   const displayName = name(input?.displayName);
   return transaction(db, async (conn) => {
     const professional = await lockProfessional(conn, professionalId);
     expectedRevision(professional, input.revision);
+    if (fromTeam) {
+      const [link] = await query(
+        conn,
+        'SELECT user_id FROM app_professional_access WHERE professional_id=?',
+        [professionalId],
+      );
+      if (link) throw fail('CONFLICT', 'Altere o nome na conta vinculada em Equipe e acessos.');
+    }
     await query(conn, 'UPDATE app_agenda_professionals SET display_name=? WHERE id=?', [
       displayName,
       professionalId,
@@ -126,14 +145,37 @@ async function renameProfessional(db, actor, professionalId, input) {
   });
 }
 
-async function configuration(db, actor, professionalId) {
-  authorize(actor, true);
+async function profileTarget(conn, actor, professionalId, profileScope) {
+  if (!profileScope) return professionalId;
+  if (Number(actor.perfil) === 1 && professionalId) return professionalId;
+  if (Number(actor.perfil) !== 4 || professionalId) throw fail('FORBIDDEN');
+  // Account changes and revocation acquire this same lock before changing the link/session.
+  const [account] = await query(
+    conn,
+    "SELECT id FROM tab_usuarios WHERE id=? AND perfil=4 AND status=1 AND bloqueado NOT IN ('sim','SIM') FOR UPDATE",
+    [actor.id],
+  );
+  if (!account) throw fail('UNAUTHENTICATED');
+  const [current] = await query(
+    conn,
+    `SELECT l.professional_id FROM app_professional_access l JOIN app_sessions s
+    ON s.user_id=l.user_id WHERE l.user_id=? AND s.token_hash=? AND s.expires_at>UTC_TIMESTAMP() FOR UPDATE`,
+    [actor.id, actor.token_hash],
+  );
+  if (!current || current.professional_id !== actor.professional_id) throw fail('UNAUTHENTICATED');
+  return current.professional_id;
+}
+
+async function configuration(db, actor, professionalId, profileScope = false) {
+  if (!profileScope) authorize(actor, true);
   return transaction(db, async (conn) => {
-    const professional = await lockProfessional(conn, professionalId);
+    const target = await profileTarget(conn, actor, professionalId, profileScope);
+    const professional = await lockProfessional(conn, target, true);
     return {
       professional,
-      hours: await weeklyHours(conn, professionalId),
-      services: await readServices(conn, professionalId),
+      ...(profileScope ? { timeZone: await settings(conn) } : {}),
+      hours: await weeklyHours(conn, target),
+      services: await readServices(conn, target),
     };
   });
 }
@@ -146,8 +188,8 @@ function serviceText(value) {
   return value.trim() || null;
 }
 
-async function saveService(db, actor, professionalId, serviceId, input) {
-  authorize(actor, true);
+async function saveService(db, actor, professionalId, serviceId, input, profileScope = false) {
+  if (!profileScope) authorize(actor, true);
   const displayName = name(input?.displayName);
   const service = serviceId == null ? randomUUID() : id(serviceId);
   const { durationMinutes, consultationType, returnDays } = input ?? {};
@@ -163,12 +205,13 @@ async function saveService(db, actor, professionalId, serviceId, input) {
   if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 1440)
     throw fail('VALIDATION', 'A duração deve ser de 1 a 1440 minutos.');
   return transaction(db, async (conn) => {
-    const professional = await lockProfessional(conn, professionalId);
+    const target = await profileTarget(conn, actor, professionalId, profileScope);
+    const professional = await lockProfessional(conn, target);
     expectedRevision(professional, input.revision);
     const existing =
       serviceId == null
         ? null
-        : (await readServices(conn, professionalId)).find((row) => row.id === service);
+        : (await readServices(conn, target)).find((row) => row.id === service);
     if (serviceId != null && !existing)
       throw fail('NOT_FOUND', 'Serviço indisponível para este profissional.');
     const values = {
@@ -184,28 +227,29 @@ async function saveService(db, actor, professionalId, serviceId, input) {
       await query(
         conn,
         'UPDATE app_agenda_services SET waitlist_name=COALESCE(waitlist_name,display_name), ? WHERE id=? AND professional_id=?',
-        [values, service, professionalId],
+        [values, service, target],
       );
     else
       await query(conn, 'INSERT INTO app_agenda_services SET ?', [
-        { ...values, id: service, professional_id: professionalId },
+        { ...values, id: service, professional_id: target },
       ]);
     const revision = await revise(conn, actor, professional, 'agenda.service_saved', service);
     return { id: service, displayName, durationMinutes, revision };
   });
 }
 
-async function replaceHours(db, actor, professionalId, input) {
-  authorize(actor, true);
+async function replaceHours(db, actor, professionalId, input, profileScope = false) {
+  if (!profileScope) authorize(actor, true);
   const hours = normalizeHours(input?.hours);
   return transaction(db, async (conn) => {
-    const professional = await lockProfessional(conn, professionalId);
+    const target = await profileTarget(conn, actor, professionalId, profileScope);
+    const professional = await lockProfessional(conn, target);
     expectedRevision(professional, input.revision);
     const zone = await requireTimeZone(conn);
-    const before = await weeklyHours(conn, professionalId);
+    const before = await weeklyHours(conn, target);
     const now = Date.now();
-    const blocks = await activeBlocks(conn, professionalId, now, Number.MAX_SAFE_INTEGER);
-    const bookings = await activeBookings(conn, professionalId, now, Number.MAX_SAFE_INTEGER);
+    const blocks = await activeBlocks(conn, target, now, Number.MAX_SAFE_INTEGER);
+    const bookings = await activeBookings(conn, target, now, Number.MAX_SAFE_INTEGER);
     const affected = conflictsFor(
       [...blocks, ...bookings].map((interval) => ({
         ...interval,
@@ -218,19 +262,12 @@ async function replaceHours(db, actor, professionalId, input) {
     const affectedIds = new Set(affected.map((interval) => interval.id));
     const conflicts = blocks.filter((block) => affectedIds.has(block.id));
     const bookingConflicts = bookings.filter((booking) => affectedIds.has(booking.id));
-    await query(conn, 'DELETE FROM app_agenda_hours WHERE professional_id=?', [professionalId]);
+    await query(conn, 'DELETE FROM app_agenda_hours WHERE professional_id=?', [target]);
     if (hours.length)
       await query(
         conn,
         'INSERT INTO app_agenda_hours (professional_id,weekday,start_minute,end_minute) VALUES ?',
-        [
-          hours.map((period) => [
-            professionalId,
-            period.weekday,
-            period.startMinute,
-            period.endMinute,
-          ]),
-        ],
+        [hours.map((period) => [target, period.weekday, period.startMinute, period.endMinute])],
       );
     const revision = await revise(conn, actor, professional, 'agenda.hours_revised');
     return { hours, revision, conflicts, bookingConflicts };
@@ -297,7 +334,7 @@ async function day(db, actor, professionalId, input) {
   const date = clock.date(input?.date);
   const serviceId = input?.serviceId === undefined ? null : id(input.serviceId);
   return transaction(db, async (conn) => {
-    const professional = await lockProfessional(conn, professionalId);
+    const professional = await lockProfessional(conn, professionalId, true);
     const timeZone = await requireTimeZone(conn);
     const services = await readServices(conn, professionalId);
     const service = serviceId ? services.find((item) => item.id === serviceId) : services[0];
@@ -359,6 +396,7 @@ module.exports = {
   pilot: require('./pilot'),
   catalog,
   configureZone,
+  zoneConfiguration,
   createProfessional,
   insertProfessional,
   renameProfessional,
