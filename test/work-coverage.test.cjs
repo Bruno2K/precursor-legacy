@@ -167,6 +167,7 @@ test(
     await runtime.start();
     const origin = 'http://127.0.0.1:' + runtime.server.address().port;
     process.env.ALLOWED_ORIGINS = origin;
+    const operators = new Map();
     async function login(name, app = 3) {
       const response = await fetch(origin + '/auth/login', {
         method: 'POST',
@@ -181,6 +182,7 @@ test(
           extraHeaders: { Cookie, Origin: origin },
         });
         peers.push(socket);
+        operators.set(name, socket);
         await new Promise((resolve, reject) => {
           socket.once('connect', resolve);
           socket.once('connect_error', reject);
@@ -263,8 +265,30 @@ test(
     }
 
     await absence(rui, true);
+    const receptionSocket = operators.get('nina');
+    const financeSocket = operators.get('rui');
+    assert.equal(
+      (await receptionSocket.timeout(2500).emitWithAck('team-work-watch', { teamId: reception }))
+        .ok,
+      true,
+    );
+    assert.equal(
+      (await financeSocket.timeout(2500).emitWithAck('team-work-watch', { teamId: finance })).ok,
+      true,
+    );
+    const outOfScope = [];
+    const saveNotice = (...args) => outOfScope.push(args);
+    const topics = ['team-work-changed', 'team-intake-changed', 'receive_queue'];
+    for (const event of topics) financeSocket.on(event, saveNotice);
+    let receptionNotice = false;
+    receptionSocket.once('team-work-changed', () => {
+      receptionNotice = true;
+    });
     const fallback = await arrival('550000031010', '4');
     assert.equal(fallback.status, 10);
+    await until(() => receptionNotice);
+    assert.deepEqual(outOfScope, []);
+    for (const event of topics) financeSocket.off(event, saveNotice);
     const legacyRoute = await arrival('550000031011', '1');
     assert.equal(legacyRoute.status, 1);
     assert.equal(

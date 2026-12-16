@@ -1,28 +1,42 @@
 'use strict';
 const { transaction } = require('../platform/database');
 const { lockLiveSessions } = require('../modules/identity');
+const { teamWork } = require('../modules/messaging');
 
 // Lock live session records through emission. Revocation changes the same records.
 function createWorkDelivery(db, io) {
-  async function emit(conn, peers, events) {
+  async function emit(conn, peers, events, teamId) {
     const hashes = [...new Set(peers.map((peer) => peer.user?.token_hash).filter(Boolean))];
     if (!hashes.length) return;
     const rows = await lockLiveSessions(conn, hashes);
     const current = new Map(rows.map((row) => [row.token_hash, row]));
+    const subscribers =
+      teamId && rows.length
+        ? new Set(
+            (
+              await teamWork.queueSubscribers(
+                conn,
+                teamId,
+                rows.map(({ id }) => id),
+              )
+            ).map(({ id }) => id),
+          )
+        : null;
     for (const peer of peers) {
       const user = current.get(peer.user?.token_hash);
       if (
         peer.connected &&
         user?.id === peer.user?.id &&
-        Number(user.perfil) === Number(peer.user.perfil)
+        Number(user.perfil) === Number(peer.user.perfil) &&
+        (!teamId || (peer.data.teamWorkTeam === teamId && subscribers?.has(user.id)))
       )
         for (const event of events) peer.emit(...event);
     }
   }
 
-  function to(peers, events) {
+  function to(peers, events, teamId) {
     if (!peers.length) return Promise.resolve();
-    return transaction(db, (conn) => emit(conn, peers, events)).catch((error) => {
+    return transaction(db, (conn) => emit(conn, peers, events, teamId)).catch((error) => {
       console.error(
         JSON.stringify({ event: 'protected_delivery_failed', code: error.code || 'ERROR' }),
       );
@@ -33,11 +47,40 @@ function createWorkDelivery(db, io) {
     return [...io.sockets.sockets.values()].filter((peer) => peer.user?.id === id);
   }
 
+  const peers = () => [...io.sockets.sockets.values()];
+  const queue = (event = 'receive_queue') => to(peers(), [[event, []]]);
+  const coverage = (event = 'team-intake-changed') =>
+    to(
+      peers().filter((peer) => Number(peer.user?.perfil) === 1),
+      [[event, []]],
+    );
+  const team = (teamId) =>
+    to(
+      peers().filter((peer) => peer.data.teamWorkTeam === teamId),
+      [['team-work-changed']],
+      teamId,
+    );
+
+  async function intake(sessionId) {
+    const notice = await teamWork.intakeNotice(db, sessionId);
+    if (!notice) return;
+    if (!notice.mapped) return queue();
+    await Promise.all([coverage('receive_queue'), ...(notice.teamId ? [team(notice.teamId)] : [])]);
+  }
+
   return {
     socket: (peer, ...events) => to([peer], events),
     user: (id, ...events) => to(userPeers(id), events),
     owner: (conn, id, ...events) => emit(conn, userPeers(id), events),
-    queue: (event = 'receive_queue') => to([...io.sockets.sockets.values()], [[event, []]]),
+    queue,
+    team,
+    intake,
+    coverage,
+    accessChanged: (ids) =>
+      to(
+        peers().filter((peer) => ids.includes(peer.user?.id)),
+        [['team-work-changed']],
+      ),
   };
 }
 module.exports = { createWorkDelivery };

@@ -14,7 +14,11 @@ module.exports = function createIncomingProcessor({
       database,
       async (result) => {
         const queueChanged = () =>
-          workDelivery ? workDelivery.queue() : io.emit('receive_queue', []);
+          workDelivery
+            ? result.sessionid && result.guidance?.queueChanged
+              ? workDelivery.intake(result.sessionid)
+              : workDelivery.queue()
+            : io.emit('receive_queue', []);
         if (result.active) {
           const deliver = (owner, conn) => {
             if (!owner) return;

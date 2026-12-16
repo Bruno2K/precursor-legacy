@@ -231,7 +231,11 @@ async function retire(db, actor, teamId, input, requireDestination) {
         counts: current.counts,
         revision: current.revision,
       });
-      return { retired: true };
+      return {
+        retired: true,
+        affectedUsers: current.members.map(({ id }) => id),
+        destinationTeams: [...new Set([...decisions.values()].map(({ teamId }) => teamId))],
+      };
     },
     { repeatableRead: true },
   );

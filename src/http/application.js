@@ -71,11 +71,7 @@ module.exports = function mountApplication({
   require('./customers').mount(app, { auth, db: database });
   require('./attendance-requests').mount(app, { auth, db: database });
   require('./inbox-journeys').mount(app, { auth, db: database, publicDirectory, io, workDelivery });
-  require('./teams').mount(app, {
-    auth,
-    db: database,
-    notify: () => workDelivery.queue('team-intake-changed'),
-  });
+  require('./teams').mount(app, { auth, db: database, workDelivery });
   require('./team-work').mount(app, { auth, db: database, io, workDelivery });
   require('./agenda').mount(app, { auth, db: database });
   require('./professional').mount(app, { auth, db: database });

@@ -101,6 +101,10 @@
       }
     }
 
+    function watchTeam() {
+      if (socket.connected) socket.emit('team-work-watch', { teamId: filter.value || null });
+    }
+
     async function refresh(message) {
       const requestId = ++reading;
       const team = filter.value;
@@ -124,6 +128,7 @@
         list.replaceChildren();
         if (team && error.status === 403) {
           filter.value = '';
+          watchTeam();
           await refresh(error.message);
         } else queueStatus.textContent = 'Não foi possível carregar a fila. Use Atualizar fila.';
       }
@@ -314,7 +319,10 @@
     panel.hidden = false;
     trigger.hidden = false;
     trigger.disabled = true;
-    filter.addEventListener('change', () => refresh(''));
+    filter.addEventListener('change', () => {
+      watchTeam();
+      refresh('');
+    });
     get('refresh').addEventListener('click', () => refresh(''));
     dialog.querySelector('form').addEventListener('submit', handoff);
     dialog.addEventListener('cancel', (event) => {
@@ -347,7 +355,11 @@
     const sync = () => {
       if (!taking && !document.hidden) refresh();
     };
-    for (const event of ['connect', 'team-intake-changed', 'team-work-changed', 'receive_queue'])
+    socket.on('connect', () => {
+      watchTeam();
+      sync();
+    });
+    for (const event of ['team-intake-changed', 'team-work-changed', 'receive_queue'])
       socket.on(event, sync);
     window.addEventListener('focus', sync);
     setInterval(sync, 30000);

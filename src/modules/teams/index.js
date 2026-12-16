@@ -197,7 +197,11 @@ async function save(db, actor, input, id) {
       editing ? 'team.updated' : 'team.created',
       teamId,
     ]);
-    return { id: teamId, revision: editing ? next.revision + 1 : 1 };
+    return {
+      id: teamId,
+      revision: editing ? next.revision + 1 : 1,
+      affectedUsers: [...new Set([...currentIds, ...next.members])],
+    };
   });
 }
 

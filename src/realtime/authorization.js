@@ -68,6 +68,7 @@ const known = new Set([
   'bi-liststa',
   'bi-report2',
   'sentinel_clients_queue',
+  'team-work-watch',
   'bi-historyone',
   'bi-livehistory',
   'bi-mailativo',
