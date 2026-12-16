@@ -12,6 +12,7 @@ const groups = [
     [
       ['work.queue', 'Consultar a fila'],
       ['work.claim', 'Assumir conversa', 'work.queue'],
+      ['journey.correct', 'Corrigir destino da triagem', 'work.queue'],
       ['work.absence', 'Marcar a própria ausência'],
       ['work.previewHandoff', 'Consultar destinos do repasse'],
       ['work.handoff', 'Encaminhar conversa', 'work.previewHandoff'],

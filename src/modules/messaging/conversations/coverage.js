@@ -98,6 +98,41 @@ async function saveCoverage(conn, { kind, workId, original, choice, entered }) {
   );
 }
 
+async function previewPlacement(conn, original, online, unavailable = false) {
+  if (original && !unavailable) return placement(conn, original, online);
+  if (original) {
+    const { teamId } = await contingency(conn);
+    const alternate = teamId !== original && (await coveredTeam(conn, teamId, online));
+    return alternate
+      ? { kind: 'contingency', teamId: alternate.id, name: alternate.name }
+      : { kind: 'waiting', teamId: null };
+  }
+  const { teamId } = await contingency(conn);
+  if (!teamId) return { kind: 'waiting', teamId: null, original: null };
+  return { ...(await placement(conn, teamId, online)), original: teamId };
+}
+
+async function journeyArrival(conn, row, original, online) {
+  const [intake] = await query(
+    conn,
+    `SELECT COALESCE(i.entered_ms,UNIX_TIMESTAMP(q.dtin)*1000) AS entered
+     FROM tab_filain q LEFT JOIN app_response_intakes i ON i.queue_id=q.sessionBotCcs
+     WHERE q.sessionBotCcs=? FOR UPDATE`,
+    [row.queue_id],
+  );
+  if (!intake) return null;
+  const choice = await previewPlacement(conn, original, online);
+  const destination = choice.original ?? original ?? null;
+  await saveCoverage(conn, {
+    kind: 'intake',
+    workId: row.queue_id,
+    original: destination,
+    choice,
+    entered: intake.entered,
+  });
+  return { ...choice, original: destination };
+}
+
 async function mappedArrival(conn, row, route, online) {
   const [mapping] = await query(
     conn,
@@ -106,23 +141,7 @@ async function mappedArrival(conn, row, route, online) {
     [row.scope, row.version, route],
   );
   if (!mapping) return false;
-  const [intake] = await query(
-    conn,
-    `SELECT COALESCE(i.entered_ms,UNIX_TIMESTAMP(q.dtin)*1000) AS entered
-     FROM tab_filain q LEFT JOIN app_response_intakes i ON i.queue_id=q.sessionBotCcs
-     WHERE q.sessionBotCcs=? FOR UPDATE`,
-    [row.queue_id],
-  );
-  if (!intake) return false;
-  const choice = await placement(conn, mapping.team_id, online);
-  await saveCoverage(conn, {
-    kind: 'intake',
-    workId: row.queue_id,
-    original: mapping.team_id,
-    choice,
-    entered: intake.entered,
-  });
-  return true;
+  return journeyArrival(conn, row, mapping.team_id, online);
 }
 
 module.exports = {
@@ -135,4 +154,6 @@ module.exports = {
   placement,
   saveCoverage,
   mappedArrival,
+  journeyArrival,
+  previewPlacement,
 };

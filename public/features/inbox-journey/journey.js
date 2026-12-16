@@ -16,6 +16,8 @@
     routed: 'Enviado à recepção',
     human_requested: 'Pessoa solicitada',
     manual_review: 'Revisão humana',
+    free_text: 'Texto livre para revisão',
+    media: 'Mídia para revisão',
     human_hold: 'Em atendimento humano',
     human_active: 'Conversa humana ativa',
     human_takeover: 'Assumido pela equipe',
@@ -34,17 +36,8 @@
     configuration_unavailable: 'Jornada indisponível',
     manual: 'Alteração pela gestão',
   };
-  const events = {
-    entered: 'Entrada',
-    completed: 'Conclusão',
-    abandoned: 'Abandono',
-    handoff: 'Repasse',
-    fallback: 'Recepção geral',
-    route_corrected: 'Correção de rota',
-    out_of_order: 'Fora de ordem',
-  };
   const details = (key) => reasons[key] || intents[key] || 'Aguardando resposta';
-  const mode = (key) => (key === 'simulated' ? 'Simulado' : 'Envio bloqueado');
+  const mode = (key) => (key === 'simulated' ? 'Operação sintética' : 'Envio bloqueado');
   const reception = ['', 'Recepção geral'];
   let model,
     dirty = false,
@@ -79,7 +72,12 @@
           },
     );
     const data = await response.json();
-    if (!response.ok) throw Error(data.message || 'Não foi possível concluir a operação.');
+    if (!response.ok)
+      throw Object.assign(Error(data.message || 'Não foi possível concluir a operação.'), {
+        status: response.status,
+        nodeId: data.nodeId,
+        currentRevision: data.currentRevision,
+      });
     return data;
   }
   function run(operation) {
@@ -97,6 +95,14 @@
         await operation(event);
       } catch (error) {
         notice(error.message, true);
+        if (error.nodeId && model.draft.nodes.some(({ id }) => id === error.nodeId)) {
+          showPane('edit-pane', false);
+          showNode(error.nodeId, true);
+          const step = [...get('nodes').children].find(
+            ({ dataset }) => dataset.nodeId === error.nodeId,
+          );
+          step.querySelector('summary').setAttribute('aria-describedby', 'notice');
+        }
       } finally {
         busy = false;
         control?.removeAttribute('aria-disabled');
@@ -158,6 +164,7 @@
       : 'Publicar aplica o rascunho salvo às novas entradas.';
   }
   function notifyEdit() {
+    model.draft.triage = true;
     dirty = true;
     editVersion++;
     syncDraftState();
@@ -278,16 +285,28 @@
         box.append(field('Nome da etapa', name));
         if (node.type === 'route') {
           const intent = select(el('select'), Object.entries(intents), node.intent);
-          const choices = sectorChoices();
-          if (node.sector && !choices.some(([key]) => key === node.sector))
-            choices.push([node.sector, node.sector + ' · indisponível']);
-          const sector = select(el('select'), choices, node.sector);
+          const choices = [
+            ['', model.draft.triage ? 'Contingência humana' : 'Recepção geral'],
+            ...model.teams.map(({ id, name }) => ['team:' + id, name]),
+          ];
+          // Existing routes keep their previous sector until the Gestor chooses a replacement.
+          if (node.sector) choices.push(['legacy:' + node.sector, node.sector + ' · setor legado']);
+          if (node.teamId && !choices.some(([key]) => key === 'team:' + node.teamId))
+            choices.push(['team:' + node.teamId, 'Equipe indisponível']);
+          const sector = select(
+            el('select'),
+            choices,
+            node.teamId ? 'team:' + node.teamId : node.sector ? 'legacy:' + node.sector : '',
+          );
           intent.addEventListener('change', () => {
             node.intent = intent.value;
             notifyEdit();
           });
           sector.addEventListener('change', () => {
-            node.sector = sector.value || null;
+            const value = sector.value;
+            node.sector = value.startsWith('legacy:') ? value.slice(7) : null;
+            if (value.startsWith('team:')) node.teamId = value.slice(5);
+            else delete node.teamId;
             notifyEdit();
           });
           box.append(row('fields', field('Intenção', intent), field('Fila de destino', sector)));
@@ -450,6 +469,14 @@
       get('versions').value,
     );
     get('restore').disabled = !get('versions').value;
+    select(
+      get('simulation-version'),
+      [
+        ['', 'Rascunho neste editor'],
+        ...model.versions.map(({ version }) => [String(version), 'Versão ' + version]),
+      ],
+      get('simulation-version').value,
+    );
   }
   function renderTable(target, headings, records, empty, stack = false) {
     if (!records.length) {
@@ -500,6 +527,139 @@
       target.replaceChildren(scroll);
     }
   }
+  const correctionReasons = {
+    wrong_destination: 'Destino inadequado',
+    ambiguous_option: 'Opção ambígua',
+    other_administrative: 'Outro motivo administrativo',
+  };
+  function teamCorrection(item) {
+    if (item.coverage !== 'ready') return el('span', 'Aguardando cobertura');
+    const choices = model.teams.filter(({ id }) => id !== item.teamId);
+    const target = select(el('select'), [
+      ['', 'Selecione'],
+      ...choices.map(({ id, name }) => [id, name]),
+    ]);
+    const reason = select(el('select'), [['', 'Selecione'], ...Object.entries(correctionReasons)]);
+    const group = el('details');
+    group.append(
+      el('summary', 'Corrigir destino'),
+      el('p', 'Origem: ' + item.team),
+      field('Novo destino', target),
+      field('Motivo', reason),
+    );
+    let attempt;
+    group.append(
+      button(
+        'Confirmar correção',
+        run(async () => {
+          if (!target.value || !reason.value) return notice('Selecione a equipe e o motivo.', true);
+          if (!attempt || attempt.to !== target.value || attempt.reason !== reason.value)
+            attempt = {
+              id: item.id,
+              from: item.teamId,
+              to: target.value,
+              reason: reason.value,
+              operation: crypto.randomUUID(),
+              revision: item.queueRevision,
+            };
+          await api('/queue/correct-team', attempt);
+          await refresh();
+          notice('Destino corrigido.');
+          get('queue-title').focus();
+        }),
+      ),
+    );
+    return group;
+  }
+
+  let indicatorRequest = 0;
+  async function loadIndicators() {
+    const sequence = ++indicatorRequest;
+    const form = get('indicator-filters');
+    const panel = get('metrics');
+    panel.replaceChildren(el('p', 'Carregando indicadores…'));
+    try {
+      const data = await api('/indicators?' + new URLSearchParams(new FormData(form)));
+      if (sequence !== indicatorRequest) return;
+      for (const { name, value } of form.elements) {
+        if (name && !value && data.filters[name]) form.elements[name].value = data.filters[name];
+      }
+      const version = String(data.filters.version ?? '');
+      select(
+        form.elements.version,
+        [['', 'Todas'], ...data.versions.map(({ version }) => [String(version), 'V' + version])],
+        version,
+      );
+      select(
+        form.elements.team,
+        [['', 'Todas'], ...data.teams.map(({ id, name }) => [id, name])],
+        data.filters.team,
+      );
+      const {
+        entries,
+        handoffs,
+        fallbacks,
+        corrections,
+        taken,
+        waiting,
+        unmeasured,
+        averageSeconds,
+      } = data.totals;
+      panel.replaceChildren();
+      if (!entries) {
+        panel.append(
+          el(
+            'p',
+            data.filters.mode === 'preview'
+              ? 'As simulações do editor não geram entradas operacionais.'
+              : 'Nenhuma entrada corresponde aos filtros.',
+          ),
+        );
+        return;
+      }
+      const percent = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(
+        (fallbacks / entries) * 100,
+      );
+      const seconds = averageSeconds === null ? 'sem medição' : Math.round(averageSeconds) + ' s';
+      const totals = el('ul');
+      totals.append(
+        ...[
+          'Entradas: ' + entries,
+          'Repasses: ' + handoffs,
+          'Fallback: ' + fallbacks + '/' + entries + ' (' + percent + '%)',
+          'Correções: ' + corrections,
+          'Tempo médio até a tomada: ' + seconds + ' · ' + taken + ' tomadas válidas',
+          'Sem tomada: ' + waiting,
+          ...(unmeasured ? ['Tomadas antigas sem medição: ' + unmeasured] : []),
+        ].map((line) => el('li', line)),
+      );
+      panel.append(totals);
+      const teamNames = new Map(data.teams.map(({ id, name }) => [id, name]));
+      const audit = el('div');
+      panel.append(el('h3', 'Correções confirmadas'), audit);
+      renderTable(
+        audit,
+        ['Protocolo', 'Versão', 'Origem', 'Destino', 'Motivo', 'Autor', 'Hora'],
+        data.audit.map((event) => [
+          event.protocol,
+          'V' + event.version,
+          teamNames.get(event.fromTeam),
+          teamNames.get(event.toTeam),
+          correctionReasons[event.reason],
+          event.actorName ?? event.actor,
+          new Date(event.at).toLocaleString('pt-BR'),
+        ]),
+        'Nenhuma correção neste recorte.',
+      );
+    } catch {
+      if (sequence !== indicatorRequest) return;
+      panel.replaceChildren(
+        el('p', 'Não foi possível carregar os indicadores.'),
+        button('Tentar novamente', loadIndicators),
+      );
+    }
+  }
+
   async function refresh() {
     const assigned = await api('/assigned');
     get('assignment').hidden = manager && activePane !== 'assignment';
@@ -539,7 +699,11 @@
           protocol,
           el(
             'p',
-            [intents[item.intent], details(item.reason), item.sector || 'Recepção geral']
+            [
+              item.option || intents[item.intent],
+              details(item.reason),
+              item.team || item.sector || 'Recepção geral',
+            ]
               .filter(Boolean)
               .join(' · '),
           ),
@@ -551,11 +715,22 @@
       assignment.replaceChildren(list);
     }
     if (!manager || activePane !== 'queue-pane') return;
-    const [queue, metrics] = await Promise.all([api('/queue'), api('/metrics')]);
+    const queue = await api('/queue');
     renderTable(
       get('queue'),
       ['Protocolo', 'Intenção', 'Motivo', 'Fila'],
       queue.map((item) => {
+        if (item.coverage)
+          return [
+            item.protocol,
+            item.option || intents[item.intent],
+            details(item.reason),
+            row(
+              'queue-routing',
+              el('span', item.team ?? 'Aguardando cobertura'),
+              teamCorrection(item),
+            ),
+          ];
         const sector = select(el('select'), sectorChoices(), item.sector);
         sector.setAttribute('aria-label', 'Fila do protocolo ' + item.protocol);
         const correct = button(
@@ -591,23 +766,30 @@
       'Nenhuma entrada da jornada está na fila.',
       true,
     );
-    renderTable(
-      get('metrics'),
-      ['Data', 'Versão', 'Modo', 'Evento', 'Motivo', 'Total'],
-      metrics.map((item) => [
-        item.day,
-        String(item.version),
-        mode(item.mode),
-        events[item.event],
-        details(item.reason),
-        String(item.total),
-      ]),
-      'Ainda não há eventos para este canal.',
-    );
+    await loadIndicators();
   }
+
   async function change(route, input) {
-    const next = await api('/' + route, { revision: model.revision, ...input });
-    Object.assign(model, next);
+    try {
+      const next = await api('/' + route, { revision: model.revision, ...input });
+      Object.assign(model, next);
+    } catch (error) {
+      if (error.currentRevision !== undefined) {
+        const latest = await api('');
+        Object.assign(model, {
+          revision: latest.revision,
+          publishedVersion: latest.publishedVersion,
+          versions: latest.versions,
+          paused: latest.paused,
+          teams: latest.teams,
+        });
+        dirty = true;
+        renderChannel();
+        syncDraftState();
+        error.message += ' Sua edição foi mantida. Revise e salve novamente antes de publicar.';
+      }
+      throw error;
+    }
   }
   async function reloadChannel() {
     const { publishedVersion, versions, paused } = await api('');
@@ -677,6 +859,10 @@
       control.addEventListener('click', () => {
         if (!busy) showPane(control.dataset.target);
       });
+    get('indicator-filters').addEventListener('submit', (event) => {
+      event.preventDefault();
+      void loadIndicators();
+    });
     get('versions').addEventListener('change', () => {
       get('restore').disabled = !get('versions').value;
     });
@@ -688,17 +874,26 @@
         closeDecision();
       }),
     );
-    get('publish').addEventListener('click', (event) =>
-      reviewChange(
-        event.currentTarget,
-        'Confirmar publicação',
-        'Publicar o rascunho salvo para novas entradas no canal?',
-        async () => {
-          await change('publish', {});
-          await reloadChannel();
-          notice('Versão ' + model.publishedVersion + ' publicada para novas entradas.');
-        },
-      ),
+    get('publish').addEventListener(
+      'click',
+      run(async (event) => {
+        const trigger = event.currentTarget;
+        try {
+          await api('/preflight', { revision: model.revision, draft: model.draft });
+        } catch (error) {
+          if (error.status !== 409) throw error;
+        }
+        reviewChange(
+          trigger,
+          'Confirmar publicação',
+          'Publicar o rascunho salvo para novas entradas no canal?',
+          async () => {
+            await change('publish', {});
+            await reloadChannel();
+            notice('Versão ' + model.publishedVersion + ' publicada para novas entradas.');
+          },
+        );
+      }),
     );
     get('restore').addEventListener('click', (event) => {
       const version = Number(get('versions').value);
@@ -746,6 +941,7 @@
         const fields = new FormData(event.currentTarget);
         const result = await api('/simulate', {
           draft: model.draft,
+          version: fields.get('version') ? Number(fields.get('version')) : null,
           scenario: fields.get('scenario'),
           answers: fields
             .get('answers')
@@ -757,6 +953,10 @@
         transcript.append(...result.transcript.map((message) => el('li', message)));
         get('simulation').replaceChildren(
           el('h3', 'Resultado do teste'),
+          el(
+            'p',
+            (result.version ? 'Versão ' + result.version : 'Rascunho') + ' · Simulação sem envio',
+          ),
           transcript,
           el(
             'p',
@@ -766,6 +966,7 @@
                   details(result.reason),
                   intents[result.intent],
                   result.queue,
+                  result.reason === 'timeout' ? result.idleMinutes + ' min' : null,
                   'Identidade exige revisão humana',
                 ]
                   .filter(Boolean)
@@ -811,6 +1012,8 @@
     if (manager) {
       model = await api('');
       model.savedSectors = structuredClone(model.sectors);
+      if (!model.hasDraft && !model.publishedVersion)
+        Object.assign(model.draft, { triage: true, attempts: 2 });
       openSteps.add(model.draft.start);
       renderChannel();
       renderSectors();

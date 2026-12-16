@@ -14,7 +14,7 @@ const {
   recordAudit,
 } = require('./repository');
 
-const { mappedQueueStatus } = require('../conversations/coverage');
+const { mappedQueueStatus, mappedArrival, journeyArrival } = require('../conversations/coverage');
 
 const automationQueueStatus = 8;
 const mode = () =>
@@ -31,8 +31,12 @@ const requestReason = (reason, intent) =>
 async function handoff(
   conn,
   row,
-  { reason, intent = 'human_handoff', sector = null, mapped = false },
+  { reason, intent = 'human_handoff', sector = null, route, option, graph, online = () => [] },
 ) {
+  const mapped =
+    (route && (await mappedArrival(conn, row, route, online))) ||
+    (graph?.triage && !sector && (await journeyArrival(conn, row, null, online)));
+  if (graph?.triage && mapped && mapped.kind !== 'original' && route) reason = 'sector_unavailable';
   if (!mapped && sector && !(await sectorReady(conn, row.scope, sector))) {
     sector = null;
     reason = 'sector_unavailable';
@@ -46,8 +50,8 @@ async function handoff(
   await query(
     conn,
     `UPDATE app_journey_sessions SET state='human',node_key=NULL,due_ms=NULL,
-    intent=?,reason=?,sector=? WHERE queue_id=?`,
-    [intent, reason, sector, row.queue_id],
+    intent=?,reason=?,sector=?,selected_option=? WHERE queue_id=?`,
+    [intent, reason, sector, option ?? null, row.queue_id],
   );
   await query(
     conn,
@@ -57,7 +61,7 @@ async function handoff(
       automationQueueStatus,
       mapped ? mappedQueueStatus : 1,
       intent,
-      sector ?? 'Recepção geral',
+      (graph?.triage ? mapped?.name?.slice(0, 50) : null) ?? sector ?? 'Recepção geral',
       row.queue_id,
     ],
   );
@@ -102,7 +106,7 @@ async function simulatedReply(conn, enqueueReply, message) {
   }
 }
 
-function createEngine({ enqueueReply, classifyReminder, channelNumber, routeCoverage }) {
+function createEngine({ enqueueReply, classifyReminder, channelNumber, online = () => [] }) {
   async function respond(conn, { msg, active, sessionid, created, number }) {
     const account = msg.uid;
     if (typeof account !== 'string' || !account) return null;
@@ -143,12 +147,14 @@ function createEngine({ enqueueReply, classifyReminder, channelNumber, routeCove
       );
       await metric(conn, row, 'entered', 'new_contact');
     }
+    const graph = await version(conn, scope, row.version);
+    const sendToHuman = (result) => handoff(conn, row, { ...result, graph, online });
     const [inbox] = await query(
       conn,
       'SELECT payload, UNIX_TIMESTAMP(created_at)*1000 AS receipt_ms FROM app_inbox WHERE id=?',
       [msg.id],
     );
-    if (!inbox) return handoff(conn, row, { reason: 'manual_review' });
+    if (!inbox) return sendToHuman({ reason: 'manual_review' });
     const received = Number(inbox.receipt_ms);
     const occurrence = eventTime(msg.message_dtm) ?? received;
     const replyTo = JSON.parse(inbox.payload).replyTo;
@@ -172,9 +178,9 @@ function createEngine({ enqueueReply, classifyReminder, channelNumber, routeCove
         reason === 'reminder_reply' && typeof msg.body_text === 'string'
           ? intentByAnswer[selection(msg.body_text)]
           : undefined;
-      return handoff(conn, row, { reason, intent });
+      return sendToHuman({ reason, intent });
     }
-    if (settings.paused) return handoff(conn, row, { reason: 'paused' });
+    if (settings.paused) return sendToHuman({ reason: 'paused' });
     if (created) {
       const [hold] = await query(
         conn,
@@ -182,24 +188,22 @@ function createEngine({ enqueueReply, classifyReminder, channelNumber, routeCove
         WHERE address_key=? AND state='human' LIMIT 1`,
         [addressKey],
       );
-      if (hold) return handoff(conn, row, { reason: 'human_hold' });
+      if (hold) return sendToHuman({ reason: 'human_hold' });
     }
-    if (await closed(conn, now)) return handoff(conn, row, { reason: 'off_hours' });
-    if (existing && Number(row.due_ms) <= received)
-      return handoff(conn, row, { reason: 'timeout' });
+    if (await closed(conn, now)) return sendToHuman({ reason: 'off_hours' });
+    if (existing && Number(row.due_ms) <= received) return sendToHuman({ reason: 'timeout' });
     if (occurrence > now + 1000 || (existing && occurrence < Number(row.last_ms))) {
       await metric(conn, row, 'out_of_order', 'stale_event');
       return created
-        ? handoff(conn, row, { reason: 'stale_event' })
+        ? sendToHuman({ reason: 'stale_event' })
         : { handled: true, queueChanged: false };
     }
 
-    const graph = await version(conn, scope, row.version);
-    if (!graph) return handoff(conn, row, { reason: 'configuration_unavailable' });
+    if (!graph) return sendToHuman({ reason: 'configuration_unavailable' });
     let next;
     if (created) {
-      if (msg.message_type !== 'chat' || !selection(msg.body_text))
-        return handoff(conn, row, { reason: 'manual_review' });
+      if (msg.message_type !== 'chat' || (!graph.triage && !selection(msg.body_text)))
+        return sendToHuman({ reason: graph.triage ? 'media' : 'manual_review' });
       next = {
         node: graph.start,
         attempts: 0,
@@ -207,11 +211,9 @@ function createEngine({ enqueueReply, classifyReminder, channelNumber, routeCove
         text: graph.greeting + '\n' + prompt(graph.nodes.find((node) => node.id === graph.start)),
       };
     } else {
+      if (graph.triage && msg.message_type !== 'chat') return sendToHuman({ reason: 'media' });
       next = advance(graph, row, msg.message_type === 'chat' ? msg.body_text : null);
-      if (!next.text) {
-        const mapped = next.route && routeCoverage && (await routeCoverage(conn, row, next.route));
-        return handoff(conn, row, { ...next, mapped });
-      }
+      if (!next.text) return sendToHuman(next);
     }
     const result = await simulatedReply(conn, enqueueReply, {
       text: next.text,
@@ -219,7 +221,7 @@ function createEngine({ enqueueReply, classifyReminder, channelNumber, routeCove
       mode: deliveryMode,
     });
     if (result !== 'simulated')
-      return handoff(conn, row, { reason: result === 'blocked' ? 'send_blocked' : 'send_failed' });
+      return sendToHuman({ reason: result === 'blocked' ? 'send_blocked' : 'send_failed' });
     await query(
       conn,
       `UPDATE app_journey_sessions SET node_key=?,attempts=?,steps=?,last_ms=?,due_ms=? WHERE queue_id=?`,
@@ -249,7 +251,12 @@ function createEngine({ enqueueReply, classifyReminder, channelNumber, routeCove
         WHERE j.state='automation' AND j.due_ms<=${nowMs}
         ORDER BY j.due_ms LIMIT 100 FOR UPDATE`,
       );
-      for (const row of rows) await handoff(conn, row, { reason: 'timeout' });
+      for (const row of rows)
+        await handoff(conn, row, {
+          reason: 'timeout',
+          graph: await version(conn, row.scope, row.version),
+          online,
+        });
       return rows.length;
     });
   }

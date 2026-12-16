@@ -171,9 +171,15 @@
               <form id="simulate">
                 <div class="fields">
                   <label
+                    >Modelo
+                    <select id="simulation-version" name="version"></select
+                  ></label>
+                  <label
                     >Cenário
                     <select name="scenario">
                       <option value="normal">Entrada administrativa</option>
+                      <option value="media">Mídia fictícia</option>
+                      <option value="timeout">Silêncio até o prazo</option>
                       <option value="active_human">Conversa humana ativa</option>
                       <option value="shared_phone">Telefone compartilhado</option>
                       <option value="off_hours">Fora do expediente</option>
@@ -207,7 +213,32 @@
           <div id="queue"></div>
           <details>
             <summary id="journey-metrics-title">Indicadores dos últimos 30 dias</summary>
-            <div id="metrics"></div>
+            <form id="indicator-filters" class="fields">
+              <label>Início <input type="date" name="start" /></label>
+              <label>Fim <input type="date" name="end" /></label>
+              <label
+                >Versão
+                <select name="version">
+                  <option value="">Todas</option>
+                </select></label
+              >
+              <label
+                >Equipe de origem
+                <select name="team">
+                  <option value="">Todas</option>
+                </select></label
+              >
+              <label
+                >Modo
+                <select name="mode">
+                  <option value="simulated">Operação sintética</option>
+                  <option value="blocked">Envio bloqueado</option>
+                  <option value="preview">Simulação do editor</option>
+                </select></label
+              >
+              <button type="submit">Aplicar filtros</button>
+            </form>
+            <div id="metrics" aria-live="polite"></div>
           </details>
         </section>
       </div>

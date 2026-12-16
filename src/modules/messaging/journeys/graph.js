@@ -36,6 +36,13 @@ function selection(value) {
     ? key
     : null;
 }
+function explicit(value) {
+  if (typeof value !== 'string' || value.length > 80) return null;
+  const key = normalize(value)
+    .replace(/^[!?.,]+|[!?.,]+$/g, '')
+    .trim();
+  return /^[a-z0-9]+(?:[ -][a-z0-9]+)*$/.test(key) ? key : null;
+}
 function label(value, max, what) {
   if (
     typeof value !== 'string' ||
@@ -58,8 +65,14 @@ function message(value, what) {
 }
 
 function prepare(input, { draft = false } = {}) {
-  if (!input || !Array.isArray(input.nodes) || input.nodes.length < 2 || input.nodes.length > 24)
+  if (
+    !input ||
+    !Array.isArray(input.nodes) ||
+    (!draft && input.nodes.length < 2) ||
+    input.nodes.length > 24
+  )
     throw fail('VALIDATION', 'Cadastre entre 2 e 24 etapas.');
+  const choose = input.triage === true ? explicit : selection;
   const key = (value) => {
     if (typeof value !== 'string' || !/^[a-z0-9-]{1,36}$/.test(value))
       throw fail('VALIDATION', 'Selecione uma etapa de destino.');
@@ -78,12 +91,15 @@ function prepare(input, { draft = false } = {}) {
     const name = field(label, node.name, 50, 'o nome da etapa');
     if (node.type === 'route') {
       if (!intents.includes(node.intent)) throw fail('VALIDATION', 'Selecione uma intenção.');
+      if (node.teamId && !/^[\w-]{1,36}$/.test(node.teamId))
+        throw fail('VALIDATION', 'Selecione uma equipe.');
       return {
         id,
         name,
         type: 'route',
         intent: node.intent,
-        sector: node.sector ? label(node.sector, 50, 'o setor') : null,
+        sector: node.teamId ? null : node.sector ? label(node.sector, 50, 'o setor') : null,
+        ...(node.teamId ? { teamId: node.teamId } : {}),
       };
     }
     if (node.type !== 'menu' || !Array.isArray(node.options) || node.options.length > 9)
@@ -91,21 +107,22 @@ function prepare(input, { draft = false } = {}) {
     const options = node.options.map((option) => {
       const caption = field(label, option?.label, 50, 'o texto da opção');
       if (
-        ((!draft || caption) && !selection(caption)) ||
+        ((!draft || caption) && !choose(caption)) ||
         !Array.isArray(option.aliases) ||
         option.aliases.length > 8 ||
-        option.aliases.some((alias) => !selection(alias))
+        option.aliases.some((alias) => !choose(alias))
       )
         throw fail('VALIDATION', 'Use opções administrativas curtas e até 8 sinônimos por opção.');
       return {
         label: caption,
         aliases: option.aliases.map((alias) => alias.trim()),
-        to: target(option.to),
+        to: option.to === '' ? '' : target(option.to),
       };
     });
     return { id, name, type: 'menu', text: field(message, node.text, 'a pergunta'), options };
   });
   return {
+    ...(input.triage === true ? { triage: true } : {}),
     start: target(input.start),
     greeting: field(message, input.greeting, 'a saudação'),
     unknown: field(message, input.unknown, 'a resposta desconhecida'),
@@ -115,19 +132,25 @@ function prepare(input, { draft = false } = {}) {
     nodes,
   };
 }
-function optionIndex(node) {
+function optionIndex(node, choose) {
   const index = new Map();
   node.options.forEach((option, position) => {
     for (const key of new Set([
       String(position + 1),
-      selection(option.label),
-      ...option.aliases.map(selection),
+      choose(option.label),
+      ...option.aliases.map(choose),
     ])) {
-      if (index.has(key)) throw fail('VALIDATION', 'Opções ambíguas em “' + node.name + '”.');
+      if (index.has(key)) throw invalidNode(node, 'Opções ambíguas em “' + node.name + '”.');
       index.set(key, option.to);
     }
   });
   return index;
+}
+
+function invalidNode(node, message) {
+  const error = fail('VALIDATION', message);
+  error.nodeId = node?.id;
+  return error;
 }
 
 function validate(graph, sectors) {
@@ -138,22 +161,25 @@ function validate(graph, sectors) {
   )
     throw fail('VALIDATION', 'Cada etapa precisa de um nome diferente.');
   if (nodes.get(graph.start)?.type !== 'menu')
-    throw fail('VALIDATION', 'Selecione uma pergunta inicial.');
+    throw invalidNode(nodes.get(graph.start), 'Selecione uma pergunta inicial.');
   for (const node of nodes.values()) {
     if (node.type === 'route') {
       if (node.sector && !sectors.includes(node.sector))
-        throw fail('VALIDATION', 'Selecione um setor cadastrado em “' + node.name + '”.');
+        throw invalidNode(node, 'Selecione um setor cadastrado em “' + node.name + '”.');
       continue;
     }
     if (!node.options.length || node.options.some((option) => !nodes.has(option.to)))
-      throw fail('VALIDATION', 'Preencha todas as saídas de “' + node.name + '”.');
-    optionIndex(node);
+      throw invalidNode(node, 'Preencha todas as saídas de “' + node.name + '”.');
+    optionIndex(node, graph.triage ? explicit : selection);
   }
   const reachable = new Set([graph.start]);
   for (const id of reachable)
     for (const option of nodes.get(id).options || []) reachable.add(option.to);
   if (reachable.size !== nodes.size)
-    throw fail('VALIDATION', 'Conecte todas as etapas à pergunta inicial.');
+    throw invalidNode(
+      graph.nodes.find(({ id }) => !reachable.has(id)),
+      'Conecte todas as etapas à pergunta inicial.',
+    );
   // Cycles may revisit menus, but each menu must have an exit within the runtime step budget.
   const exits = new Set(graph.nodes.filter((node) => node.type === 'route').map((node) => node.id));
   for (let i = 0; i < graph.steps; i++) {
@@ -161,7 +187,10 @@ function validate(graph, sectors) {
     for (const node of next) exits.add(node.id);
   }
   if (exits.size !== nodes.size)
-    throw fail('VALIDATION', 'Toda pergunta precisa alcançar um encaminhamento dentro do limite.');
+    throw invalidNode(
+      graph.nodes.find(({ id }) => !exits.has(id)),
+      'Toda pergunta precisa alcançar um encaminhamento dentro do limite.',
+    );
   return graph;
 }
 function prompt(node) {
@@ -172,10 +201,12 @@ function prompt(node) {
   );
 }
 function advance(graph, state, value) {
-  const key = selection(value);
+  const choose = graph.triage ? explicit : selection;
+  const key = choose(value);
   if (!key) return { reason: 'manual_review' };
   const node = graph.nodes.find(({ id }) => id === state.node_key);
-  const to = optionIndex(node).get(key);
+  const to = optionIndex(node, choose).get(key);
+  if (!to && graph.triage && !selection(value)) return { reason: 'free_text' };
   const steps = state.steps + 1;
   if (!to) {
     const attempts = state.attempts + 1;
@@ -189,7 +220,15 @@ function advance(graph, state, value) {
       reason: target.intent === 'human_handoff' ? 'human_requested' : 'routed',
       intent: target.intent,
       sector: target.sector,
+      ...(target.teamId ? { teamId: target.teamId } : {}),
       route: target.id,
+      ...(graph.triage
+        ? {
+            option: node.options.find((item, index) =>
+              [String(index + 1), choose(item.label), ...item.aliases.map(choose)].includes(key),
+            ).label,
+          }
+        : {}),
     };
   if (steps >= graph.steps) return { reason: 'step_limit' };
   return { node: target.id, steps, attempts: 0, text: prompt(target) };
@@ -231,4 +270,15 @@ function defaults() {
     ],
   };
 }
-module.exports = { prepare, validate, selection, advance, prompt, defaults, intents, label };
+module.exports = {
+  prepare,
+  validate,
+  selection,
+  advance,
+  prompt,
+  defaults,
+  intents,
+  label,
+  invalidNode,
+  explicit,
+};

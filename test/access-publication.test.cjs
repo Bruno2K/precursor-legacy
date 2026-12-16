@@ -52,9 +52,22 @@ test(
         migrations.filter(({ filename }) => filename < '024'),
       );
       const journal = await runner.history(conn);
-      assert.deepEqual(await runner.migrate(conn, migrations), ['024_effective_access.sql']);
+      assert.deepEqual(
+        await runner.migrate(
+          conn,
+          migrations.filter(({ filename }) => filename < '025'),
+        ),
+        ['024_effective_access.sql'],
+      );
       assert.deepEqual((await runner.history(conn)).slice(0, journal.length), journal);
-      assert.deepEqual(await runner.migrate(conn, migrations), []);
+      assert.deepEqual(
+        await runner.migrate(
+          conn,
+          migrations.filter(({ filename }) => filename < '025'),
+        ),
+        [],
+      );
+      await runner.migrate(conn, migrations);
     } finally {
       conn.release();
     }

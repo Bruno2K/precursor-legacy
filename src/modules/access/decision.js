@@ -18,12 +18,17 @@ const legacyRolesByAction = new Map([
   ['coverage.readHandoff', manager],
   ['work.queue', operator],
   ['work.claim', operator],
+  ['journey.correct', operator],
   ['work.absence', operator],
   ['work.previewHandoff', operator],
   ['work.handoff', operator],
   ['work.handoffReceipt', operator],
   ['work.dashboard', [1, 2]],
   ['profiles.drafts', manager],
+  ...['edit', 'simulate', 'publish', 'restore', 'pause', 'metrics'].map((action) => [
+    'journey.' + action,
+    manager,
+  ]),
 ]);
 
 // Only actions with a resolved resource and complete scope may accept a model grant.
@@ -39,6 +44,7 @@ const modelScopes = new Map([
   ['coverage.readHandoff', 'operation'],
   ['work.queue', 'team'],
   ['work.claim', 'team'],
+  ['journey.correct', 'team'],
   ['work.absence', 'own'],
   ['work.previewHandoff', 'own'],
   ['work.handoff', 'own'],
@@ -74,7 +80,9 @@ function allowsAccess(actor, action, { model, resource } = {}) {
   return Boolean(
     actor?.id &&
     legacyRolesByAction.get(action)?.includes(Number(actor.perfil)) &&
-    (model === undefined || withinGrant(actor, action, model, resource)),
+    (model === undefined
+      ? action !== 'journey.correct'
+      : withinGrant(actor, action, model, resource)),
   );
 }
 

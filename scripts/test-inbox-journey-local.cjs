@@ -398,10 +398,11 @@ async function main() {
 
   await inbound([event(2, 'v2')]);
   assert.equal((await waitFor(2, (row) => row.status === 8)).version, v2);
-  await change('/restore', { version: v1 });
+  const restored = await change('/restore', { version: v1 });
+  assert.equal(restored.publishedVersion, v2 + 1);
   await inbound([event(3, 'timeout')]);
   const awaiting = await waitFor(3, (row) => row.status === 8);
-  assert.equal(awaiting.version, v1);
+  assert.equal(awaiting.version, restored.publishedVersion);
   assert.ok(Number(awaiting.due_ms) - Date.now() > 54000);
   await inbound([event(2, 'v2-choice', '1')]);
   assert.equal((await waitFor(2, (row) => row.state === 'human')).intent, 'cancellation');
