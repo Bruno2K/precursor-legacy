@@ -1,4 +1,5 @@
 'use strict';
+/* global document, innerWidth, innerHeight */
 const assert = require('node:assert/strict');
 const { mkdir } = require('node:fs/promises');
 const { join } = require('node:path');
@@ -131,7 +132,7 @@ async function exerciseJourney({ origin, password, capture, chromium }) {
     await first.getByRole('button', { name: 'Confirmar publicação' }).click();
     await first
       .locator('#notice')
-      .getByText(/publicada para novas entradas/)
+      .getByText(/Vers.o [0-9]+ publicada/)
       .waitFor();
     const published = await overview(manager);
     await second.getByRole('button', { name: 'Publicação', exact: true }).click();

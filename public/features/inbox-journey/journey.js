@@ -508,6 +508,10 @@
     dateStyle: 'short',
     timeStyle: 'short',
   });
+  const publicationImpact = () =>
+    model.paused
+      ? 'A jornada permanece pausada até que você a retome. Jornadas em curso mantêm a versão de origem.'
+      : 'A publicação vale para novas entradas. Jornadas em curso mantêm a versão de origem.';
 
   function renderChannel() {
     get('pause').hidden = !model.publishedVersion;
@@ -544,16 +548,13 @@
               'Confirmar reativação',
               'A versão ' +
                 version +
-                ' será copiada para uma nova publicação. Só novas entradas usarão essa publicação. O rascunho, o histórico e as jornadas em curso serão preservados.',
+                ' será copiada para uma nova publicação. O rascunho e o histórico serão preservados. ' +
+                publicationImpact(),
               async () => {
-                await change('restore', { version, revision });
+                const { publishedVersion } = await change('restore', { version, revision });
                 await reloadChannel();
                 notice(
-                  'Versão ' +
-                    model.publishedVersion +
-                    ' publicada a partir da versão ' +
-                    version +
-                    '.',
+                  'Versão ' + publishedVersion + ' publicada a partir da versão ' + version + '.',
                 );
               },
             );
@@ -897,7 +898,15 @@
       return;
     }
     const latest = await api('');
-    Object.assign(model, latest, {
+    Object.assign(model, {
+      revision: latest.revision,
+      draft: latest.draft,
+      hasDraft: latest.hasDraft,
+      publishedVersion: latest.publishedVersion,
+      versions: latest.versions,
+      paused: latest.paused,
+      teams: latest.teams,
+      customIntents: latest.customIntents,
       savedDraft: latest.hasDraft ? structuredClone(latest.draft) : null,
     });
     draftConflict = false;
@@ -914,6 +923,7 @@
     try {
       const next = await api('/' + route, { revision: model.revision, ...input });
       Object.assign(model, next);
+      return next;
     } catch (error) {
       if (error.currentRevision !== undefined) await reviewConflict(error);
       throw error;
@@ -1055,11 +1065,11 @@
         reviewChange(
           trigger,
           'Confirmar publicação',
-          'O rascunho salvo será publicado como uma nova versão para próximas entradas. Jornadas em curso continuarão na versão de origem.',
+          'O rascunho salvo será publicado como uma nova versão. ' + publicationImpact(),
           async () => {
-            await change('publish', { revision });
+            const { publishedVersion } = await change('publish', { revision });
             await reloadChannel();
-            notice('Versão ' + model.publishedVersion + ' publicada para novas entradas.');
+            notice('Versão ' + publishedVersion + ' publicada.');
           },
         );
       }),

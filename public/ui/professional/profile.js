@@ -405,7 +405,6 @@
     window.LMSidebar.mount(byId('sidebar'), role, { manager });
     window.LMTheme.sync();
     if (manager) {
-      byId('team-return').hidden = false;
       await loadDirectory();
     } else byId('profile-title').textContent = 'Meu perfil';
     await loadProfile();
