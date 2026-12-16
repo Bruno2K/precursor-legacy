@@ -16,7 +16,7 @@ const {
 } = require('./fixtures/demo2a.cjs');
 
 const confirmation = 'DEMO-2A-SINTETICA';
-const expectedMigration = '017_inbox_journeys.sql';
+const expectedMigration = '018_professional_access.sql';
 const uuidTables = {
   app_patients: 'id',
   app_patient_contacts: 'id',

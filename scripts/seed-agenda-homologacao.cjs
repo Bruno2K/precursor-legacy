@@ -5,6 +5,7 @@ const { parseArgs } = require('node:util');
 const { assertCompatible } = require('../database/preflight');
 const { query, transaction, withLock } = require('../src/platform/database');
 const clock = require('../src/modules/agenda/clock');
+const { clinic, team } = require('./fixtures/clinica-demo.cjs');
 
 const confirmation = 'AGENDA-SINTETICA';
 const action = 'agenda.homologation_seeded';
@@ -12,21 +13,21 @@ const fixtureId = (number) => '2040da7a-0000-4000-8000-' + String(number).padSta
 const marker = fixtureId(1);
 const cases = [
   {
-    label: '[HML Agenda] Aurora',
+    label: 'Aurora Pétala de Giz',
     mobile: '12025550100',
     intent: 'first_appointment',
     messages: [
-      'Olá! Quero marcar uma primeira consulta de demonstração.',
-      'Consigo ir pela manhã.',
+      'Olá! Gostaria de marcar minha primeira consulta na ' + clinic + '.',
+      'Como funciona a disponibilidade pela manhã?',
     ],
   },
   {
-    label: '[HML Agenda] Bento',
+    label: 'Bento Rio de Papel',
     mobile: '12025550101',
     intent: 'follow_up',
     messages: [
-      'Olá! Quero agendar um retorno de demonstração.',
-      'Posso escolher um horário pela manhã.',
+      'Olá! Já passei pela clínica e gostaria de combinar o horário do meu retorno odontológico.',
+      'Se houver vaga, consigo ir pela manhã.',
     ],
   },
 ].map((entry, index) => {
@@ -46,13 +47,15 @@ const cases = [
 const professionals = [
   {
     id: fixtureId(200),
-    name: '[HML Agenda] Profissional A',
+    name: team.dentists[0],
+    serviceName: 'Consulta odontológica',
     service: fixtureId(201),
     duration: 30,
   },
   {
     id: fixtureId(202),
-    name: '[HML Agenda] Profissional B',
+    name: team.dentists[1],
+    serviceName: 'Avaliação odontológica estendida',
     service: fixtureId(203),
     duration: 45,
   },
@@ -261,12 +264,7 @@ async function insertAgenda(conn, slots, bookingActor) {
     await query(
       conn,
       'INSERT INTO app_agenda_services (id,professional_id,display_name,duration_minutes) VALUES (?,?,?,?)',
-      [
-        professional.service,
-        professional.id,
-        '[HML Agenda] Serviço ' + professional.duration + ' min',
-        professional.duration,
-      ],
+      [professional.service, professional.id, professional.serviceName, professional.duration],
     );
     const hours = [1, 2, 3, 4, 5].map((weekday) => [professional.id, weekday, 540, 720]);
     await query(
