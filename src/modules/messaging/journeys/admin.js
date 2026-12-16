@@ -143,6 +143,7 @@ function createIntent(db, actor, { revision, name: input }) {
   requireManager(actor);
   const name = label(input, 60, 'o nome da intenção');
   const key = normalize(name);
+  if (!key) throw fail('VALIDATION', 'Confira o nome da intenção.');
   return change(db, actor, revision, 'edit', async (conn, scope) => {
     const customIntents = await listIntents(conn, scope);
     if (

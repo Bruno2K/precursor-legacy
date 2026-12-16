@@ -817,7 +817,7 @@
   async function reviewConflict(error, route) {
     if (route === 'publish' || route === 'draft') showPane('edit-pane', false);
     else if (decision) closeDecision();
-    if (route === 'draft' || route === 'publish') dirty = true;
+    dirty = true;
     syncDraftState();
     try {
       const latest = await api('');
@@ -831,6 +831,7 @@
       });
       renderChannel();
       renderIntents();
+      if (route === 'intents') renderDraft();
       if (route === 'publish' || route === 'draft') {
         const current = model.publishedVersion
           ? 'Versão ' + model.publishedVersion + ' em vigor.'
