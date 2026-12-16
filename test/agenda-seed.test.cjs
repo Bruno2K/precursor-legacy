@@ -82,7 +82,7 @@ test(
       await assert.rejects(cli([], flags), /exige LOCAL_TEST_MODE/);
     await assert.rejects(cli([], { DB_DATABASE: 'outra_base' }), /igual a DB_DATABASE/);
     await assert.rejects(cli([], {}, 'incorreta'), /Informe --confirm/);
-    await assert.rejects(cli(), /Esquema incompatível/);
+    await assert.rejects(cli(), /Migrações pendentes:/);
     assert.equal(await total('tab_atendein'), 0);
     assert.equal(await total('app_audit'), 0);
     await runner.migrate(db, migrations);
