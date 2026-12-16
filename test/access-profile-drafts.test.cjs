@@ -99,7 +99,10 @@ test(
         assertCompatible(conn),
         /Migrações pendentes: 023_access_profile_drafts/,
       );
-      assert.deepEqual(await runner.migrate(conn, migrations), ['023_access_profile_drafts.sql']);
+      assert.deepEqual(await runner.migrate(conn, migrations), [
+        '023_access_profile_drafts.sql',
+        '024_effective_access.sql',
+      ]);
       assert.deepEqual((await runner.history(conn)).slice(0, previous.length), previous);
       assert.deepEqual(await runner.migrate(conn, migrations), []);
       assert.ok((await assertCompatible(conn)).compatible);

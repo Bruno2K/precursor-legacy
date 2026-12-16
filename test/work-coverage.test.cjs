@@ -75,6 +75,7 @@ test(
         '021_work_coverage.sql',
         '022_team_retirement.sql',
         '023_access_profile_drafts.sql',
+        '024_effective_access.sql',
       ]);
       assert.deepEqual((await runner.history(conn)).slice(0, before.length), before);
       assert.deepEqual(await runner.migrate(conn, all), []);

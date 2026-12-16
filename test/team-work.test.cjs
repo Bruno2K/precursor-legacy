@@ -71,6 +71,7 @@ test(
       assert.deepEqual(await runner.migrate(ddl, migrations), [
         '022_team_retirement.sql',
         '023_access_profile_drafts.sql',
+        '024_effective_access.sql',
       ]);
       assert.deepEqual((await runner.history(ddl)).slice(0, journal.length), journal);
       assert.deepEqual(await runner.migrate(ddl, migrations), []);

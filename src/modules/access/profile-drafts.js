@@ -350,4 +350,4 @@ function project(value, teams, users, memberships) {
   };
 }
 
-module.exports = { overview, create, save, preview };
+module.exports = { overview, create, save, preview, validateDraft: proposal };

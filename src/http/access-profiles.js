@@ -1,6 +1,6 @@
 'use strict';
 const { csrf } = require('../platform/security');
-const { profiles: drafts, requireLegacyAccess } = require('../modules/access');
+const { profiles: drafts, publication, requireLegacyAccess } = require('../modules/access');
 
 const statuses = {
   UNAUTHENTICATED: 401,
@@ -48,6 +48,24 @@ function mount(app, { auth, db }) {
       }
     };
   }
+  app.get(
+    root + '/changes',
+    endpoint((actor) => publication.overview(db, actor)),
+  );
+  app.post(
+    root + '/changes/preview',
+    csrf,
+    endpoint((actor, req) => publication.preview(db, actor, req.body)),
+  );
+  app.post(
+    root + '/changes/confirm',
+    csrf,
+    endpoint((actor, req) => publication.confirm(db, actor, req.body)),
+  );
+  app.get(
+    root + '/changes/:id',
+    endpoint((actor, req) => publication.outcome(db, actor, req.params.id)),
+  );
   app.get(
     root,
     endpoint((actor) => drafts.overview(db, actor)),

@@ -59,6 +59,10 @@ const requiredTables = Object.freeze([
   'app_work_contingency',
   'app_work_coverage',
   'app_access_profile_drafts',
+  'app_access_policy_state',
+  'app_access_profile_revisions',
+  'app_access_subjects',
+  'app_access_operations',
 ]);
 async function assertCompatible(
   database,
