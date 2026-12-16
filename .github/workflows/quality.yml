@@ -46,6 +46,32 @@ jobs:
       - run: node --test test/agenda-indicators.test.cjs
         env:
           PREC5_MARIADB_PORT: ${{ job.services.metrics-database.ports[3306] }}
+      - name: Test journey in Chromium with an isolated database
+        env:
+          TR_MARIADB_PORT: ${{ job.services.metrics-database.ports[3306] }}
+          TR_DATABASE_CONTAINER: ${{ job.services.metrics-database.id }}
+          LOCAL_TEST_MODE: 'true'
+          ENABLE_PROVIDER_SENDS: 'false'
+          COOKIE_SECURE: 'false'
+          MESSAGING_PROVIDER: otima
+          PROVIDER_ACCOUNT: journey-ci
+          OTIMA_TEXT_URL: http://127.0.0.1:9/disabled
+          TR_CAPTURE_DIR: journey-browser-evidence
+        run: |
+          docker exec -i "$TR_DATABASE_CONTAINER" sh -c 'exec mariadb -uroot -p"$MARIADB_ROOT_PASSWORD"' <<'SQL'
+          CREATE DATABASE pa04_a_fixture;
+          CREATE USER 'pa04_a_fixture'@'%' IDENTIFIED BY 'pa04_a-local-test';
+          GRANT ALL ON pa04_a_fixture.* TO 'pa04_a_fixture'@'%';
+          SQL
+          npm install --prefix "$RUNNER_TEMP/journey-browser" playwright@1.58.2
+          "$RUNNER_TEMP/journey-browser/node_modules/.bin/playwright" install --with-deps chromium
+          TR_PLAYWRIGHT_MODULE="$RUNNER_TEMP/journey-browser/node_modules/playwright" node --test test/journey-triage.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: journey-browser-evidence
+          path: journey-browser-evidence/*.png
+          if-no-files-found: ignore
       - run: node scripts/prepare-docker.cjs
       - run: sudo chown 1000:1000 .local/docker-access
       - run: docker compose build app
