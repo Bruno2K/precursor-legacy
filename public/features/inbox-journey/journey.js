@@ -769,25 +769,40 @@
     await loadIndicators();
   }
 
+  async function reviewConflict(error, route) {
+    if (route === 'publish' || route === 'draft') showPane('edit-pane', false);
+    else if (decision) closeDecision();
+    dirty = true;
+    syncDraftState();
+    try {
+      const latest = await api('');
+      Object.assign(model, {
+        revision: latest.revision,
+        publishedVersion: latest.publishedVersion,
+        versions: latest.versions,
+        paused: latest.paused,
+        teams: latest.teams,
+      });
+      renderChannel();
+      if (route === 'publish' || route === 'draft') {
+        const current = model.publishedVersion
+          ? 'Versão ' + model.publishedVersion + ' em vigor.'
+          : 'Ainda não há uma versão em vigor.';
+        error.message =
+          current + ' Sua edição foi mantida. Revise e salve novamente antes de publicar.';
+      }
+    } catch {
+      error.message =
+        'Não foi possível carregar a versão atual. Sua edição foi mantida. Tente salvar novamente para revisar.';
+    }
+  }
+
   async function change(route, input) {
     try {
       const next = await api('/' + route, { revision: model.revision, ...input });
       Object.assign(model, next);
     } catch (error) {
-      if (error.currentRevision !== undefined) {
-        const latest = await api('');
-        Object.assign(model, {
-          revision: latest.revision,
-          publishedVersion: latest.publishedVersion,
-          versions: latest.versions,
-          paused: latest.paused,
-          teams: latest.teams,
-        });
-        dirty = true;
-        renderChannel();
-        syncDraftState();
-        error.message += ' Sua edição foi mantida. Revise e salve novamente antes de publicar.';
-      }
+      if (error.currentRevision !== undefined) await reviewConflict(error, route);
       throw error;
     }
   }
@@ -881,7 +896,8 @@
         try {
           await api('/preflight', { revision: model.revision, draft: model.draft });
         } catch (error) {
-          if (error.status !== 409) throw error;
+          if (error.status === 409) await reviewConflict(error, 'publish');
+          throw error;
         }
         reviewChange(
           trigger,
