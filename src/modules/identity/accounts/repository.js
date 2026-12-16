@@ -1,6 +1,7 @@
 'use strict';
 const { query, transaction } = require('../../../platform/database');
 const { insertProfessional } = require('../../agenda');
+const { recoverRevoked } = require('../../teams');
 const { randomUUID } = require('node:crypto');
 const { fail } = require('../../../platform/security');
 async function linkProfessional(conn, userId, link) {
@@ -96,8 +97,17 @@ function createRepository(database) {
       ),
     updatePassword: (id, password) =>
       change(id, 'UPDATE tab_usuarios SET senha=? WHERE id=?', [password, id]),
-    deactivate: (id) =>
+    deactivate: (id, actor) =>
       change(id, 'UPDATE tab_usuarios SET status=0 WHERE id=?', [id], async (conn, account) => {
+        if (id === actor.id)
+          throw fail('FORBIDDEN', 'Outro gestor deve confirmar o desligamento desta conta.');
+        const [manager] = await query(
+          conn,
+          "SELECT id FROM tab_usuarios WHERE id=? AND perfil=1 AND status=1 AND LOWER(bloqueado)<>'sim' FOR UPDATE",
+          [actor.id],
+        );
+        if (!manager) throw fail('FORBIDDEN', 'A conta gestora não está habilitada.');
+        await recoverRevoked(conn, actor, id);
         if (Number(account.perfil) === 4)
           await query(conn, 'DELETE FROM app_professional_access WHERE user_id=?', [id]);
       }),

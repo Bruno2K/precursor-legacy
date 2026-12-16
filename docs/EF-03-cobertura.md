@@ -23,7 +23,7 @@ No atendimento, a confirmação do repasse revalida titularidade, capacidade e c
 | Fila e tomada por equipe | Atendente liberado, filiação vigente e capacidade. Entrada pronta para a mesma equipe, com revisão verificada. Espera global e recuperação pertencem ao gestor |
 | Repasse, recibo e eventos | Regra de titularidade de EF-02, com destino e alternativa revalidados. Recibos mantêm os IDs da intenção e do destino confirmado. Invalidações de fila não carregam conteúdo |
 
-A eventual delegação de Supervisor faz parte de PA. Supervisor legado mantém os direitos legados vigentes e recebe recusa nas rotas novas de configuração e recuperação. EF-04 recebe desativação e resolução de dependências. Uma fila que perde cobertura depois de ter sido direcionada conserva o destino já gravado. O ciclo não faz uma segunda passagem automática.
+A eventual delegação de Supervisor faz parte de PA. Supervisor legado mantém os direitos legados vigentes e recebe recusa nas rotas novas de configuração e recuperação. O [EF-04](EF-04-desativacao.md) acrescenta desativação com revisão de impacto e recuperação após desligamento. Uma fila que perde cobertura depois de ter sido direcionada conserva o destino já gravado. O ciclo não faz uma segunda passagem automática.
 
 ## Implantação e recuo
 

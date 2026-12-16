@@ -28,6 +28,7 @@ function createRuntime({
   const server = require('node:http').createServer(app);
   const io = new (require('socket.io').Server)(server, { maxHttpBufferSize: config.socketLimit });
   const auth = createAuth(database);
+  const workDelivery = require('./realtime/work-delivery').createWorkDelivery(database, io);
   const provider = require('./integrations/messaging-requests').provider();
   const channelState = require('./integrations/channel-state');
   const channelDirectory = path.resolve(
@@ -69,6 +70,7 @@ function createRuntime({
   require('./realtime/authenticate')(io, auth);
   require('./http/application')({
     app,
+    workDelivery,
     io,
     auth,
     database,
@@ -87,6 +89,7 @@ function createRuntime({
   });
   const processIncoming = require('./workers/incoming-processor')({
     messaging,
+    workDelivery,
     database,
     io,
     readLegacyHoliday: modules.legacyAvailability.holiday,
@@ -122,6 +125,7 @@ function createRuntime({
   // Socket Events
   require('./realtime/register-handlers')({
     io,
+    workDelivery,
     auth,
     database,
     exportDirectory,

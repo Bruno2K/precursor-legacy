@@ -10,7 +10,7 @@ const status = {
   CONFLICT: 409,
 };
 
-function mount(app, { auth, db }) {
+function mount(app, { auth, db, notify = async () => {} }) {
   function endpoint(run) {
     return async (req, res) => {
       res.setHeader('Cache-Control', 'no-store');
@@ -25,6 +25,7 @@ function mount(app, { auth, db }) {
           );
         res.status(status[code] || 500).json({
           error: code,
+          ...(error.impact && { impact: error.impact }),
           message:
             code === 'INTERNAL' ? 'Não foi possível concluir. Tente novamente.' : error.message,
         });
@@ -49,6 +50,19 @@ function mount(app, { auth, db }) {
     base + '/:id',
     csrf,
     endpoint((actor, req) => teams.save(db, actor, req.body, req.params.id)),
+  );
+  app.get(
+    base + '/:id/retirement',
+    endpoint((actor, req) => teams.retirementPreview(db, actor, req.params.id)),
+  );
+  app.post(
+    base + '/:id/retirement',
+    csrf,
+    endpoint(async (actor, req) => {
+      const result = await teams.retire(db, actor, req.params.id, req.body);
+      await notify();
+      return result;
+    }),
   );
   app.post(
     base + '/journey-mappings',

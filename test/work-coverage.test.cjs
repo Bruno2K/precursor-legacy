@@ -66,10 +66,13 @@ test(
       db.getConnection((error, value) => (error ? reject(error) : resolve(value))),
     );
     try {
-      await runner.migrate(conn, all.slice(0, -1));
+      await runner.migrate(conn, all.slice(0, -2));
       const before = await runner.history(conn);
-      assert.deepEqual(await runner.migrate(conn, all), ['021_work_coverage.sql']);
-      assert.deepEqual((await runner.history(conn)).slice(0, -1), before);
+      assert.deepEqual(await runner.migrate(conn, all), [
+        '021_work_coverage.sql',
+        '022_team_retirement.sql',
+      ]);
+      assert.deepEqual((await runner.history(conn)).slice(0, -2), before);
       assert.deepEqual(await runner.migrate(conn, all), []);
     } finally {
       conn.release();

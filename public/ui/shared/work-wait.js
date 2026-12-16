@@ -17,6 +17,8 @@
     if (!document.hidden) document.querySelectorAll('time[data-work-entered]').forEach(draw);
   }, 1000);
   const reason = {
+    owner_revoked: 'Conta do titular desligada',
+    team_retired: 'Equipe desativada pelo gestor',
     no_coverage: 'Equipe original sem cobertura na chegada',
     contingency_unavailable: 'Sem cobertura no destino e na contingência',
   };

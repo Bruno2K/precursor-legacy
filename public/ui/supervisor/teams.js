@@ -98,6 +98,11 @@
     for (const team of data.teams) {
       const item = el('li');
       const title = el('h3', team.name);
+      if (team.retiredAt) {
+        item.append(title, el('p', 'Equipe desativada'));
+        list.append(item);
+        continue;
+      }
       const kinds = [team.conversations && 'Conversas', team.requests && 'Solicitações'].filter(
         Boolean,
       );
@@ -108,11 +113,22 @@
       edit.dataset.team = team.id;
       edit.setAttribute('aria-label', 'Editar equipe: ' + team.name);
       edit.addEventListener('click', () => open(team));
+      const retire = el('button', 'Desativar');
+      retire.type = 'button';
+      retire.className = 'btn sup-secondary';
+      retire.setAttribute('aria-label', 'Desativar equipe: ' + team.name);
+      retire.addEventListener('click', () =>
+        window.LMTeamRetirement.open(team.id, retire, async () => {
+          await load('Equipe desativada.');
+          add.focus();
+        }),
+      );
       item.append(
         title,
         el('p', kinds.join(' · ') || 'Sem capacidade de recebimento'),
         el('p', members.length ? members.join(', ') : 'Sem integrantes'),
         edit,
+        retire,
       );
       list.append(item);
     }

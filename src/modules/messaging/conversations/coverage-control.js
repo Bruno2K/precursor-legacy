@@ -1,7 +1,8 @@
 'use strict';
 const { query, transaction } = require('../../../platform/database');
 const { fail } = require('../../../platform/security');
-const { requireDestination } = require('../../teams');
+const { requireDestination, auditWork } = require('../../teams');
+const { createReadModel } = require('./read-model');
 const { available, contingency, coveredTeam, mappedQueueStatus } = require('./coverage');
 
 function manager(actor) {
@@ -30,9 +31,9 @@ async function overview(db, actor, online) {
       const waiting = await query(
         conn,
         `SELECT c.kind,c.work_id AS id,c.revision,c.entered_ms AS entered,c.reason,
-        c.original_team_id AS originalTeamId,t.name AS originalTeam,
+        c.original_team_id AS originalTeamId,c.team_id AS plannedTeamId,t.name AS originalTeam,
         COALESCE(q.protocolo,a.protocolo) AS protocol,COALESCE(q.name,a.name) AS name
-       FROM app_work_coverage c JOIN app_teams t ON t.id=c.original_team_id
+       FROM app_work_coverage c LEFT JOIN app_teams t ON t.id=c.original_team_id
        LEFT JOIN tab_filain q ON c.kind='intake' AND q.sessionBotCcs=c.work_id AND q.status=?
        LEFT JOIN tab_atendein a ON c.kind='handoff' AND a.sessionid=c.work_id AND a.fkto=''
        WHERE c.state='waiting' AND (q.mobile IS NOT NULL OR a.sessionid IS NOT NULL)
@@ -84,8 +85,12 @@ async function recover(db, actor, { kind, id, teamId, revision } = {}, online) {
     if (!entry || entry.state !== 'waiting' || entry.revision !== revision)
       throw fail('CONFLICT', 'A fila mudou. Atualize antes de recuperar.');
     const settings = await contingency(conn);
-    if (!teamId || ![entry.original_team_id, settings.teamId].includes(teamId))
-      throw fail('CONFLICT', 'Escolha o destino original ou a contingência vigente.');
+    if (
+      !teamId ||
+      (entry.original_team_id &&
+        ![entry.original_team_id, entry.team_id, settings.teamId].includes(teamId))
+    )
+      throw fail('CONFLICT', 'Escolha um dos destinos autorizados para a recuperação.');
     if (!(await coveredTeam(conn, teamId, online)))
       throw fail('CONFLICT', 'A equipe escolhida continua sem cobertura.');
     if (kind === 'handoff') {
@@ -108,13 +113,37 @@ async function recover(db, actor, { kind, id, teamId, revision } = {}, online) {
       "UPDATE app_work_coverage SET state='ready',team_id=?,revision=revision+1 WHERE kind=? AND work_id=?",
       [teamId, kind, id],
     );
-    await query(
-      conn,
-      "INSERT INTO app_audit (actor_id,action,resource_id) VALUES (?,'work.coverage_recovered',?)",
-      [actor.id, id],
-    );
+    await auditWork(conn, actor, 'work.coverage_recovered', id, {
+      from: entry.original_team_id,
+      to: teamId,
+    });
     return { recovered: true };
   });
 }
 
-module.exports = { overview, save, recover };
+async function details(db, actor, session) {
+  manager(actor);
+  if (typeof session !== 'string' || !/^[a-f0-9-]{36}$/.test(session))
+    throw fail('VALIDATION', 'Escolha um atendimento em espera.');
+  const [row] = await query(
+    db,
+    `SELECT a.protocolo AS protocol,a.name FROM tab_atendein a JOIN app_work_coverage c
+     ON c.kind='handoff' AND c.work_id=a.sessionid
+     WHERE a.sessionid=? AND a.fkto='' AND c.state='waiting'`,
+    [session],
+  );
+  if (!row) throw fail('CONFLICT', 'O atendimento saiu da espera.');
+  const { logs } = await createReadModel(db).history(actor, session, { live: true });
+  const audit = await query(
+    db,
+    `SELECT u.nome AS actor,r.action,r.created_at AS at,previous.nome AS previousOwner
+     FROM app_audit r LEFT JOIN tab_usuarios u ON u.id=r.actor_id COLLATE utf8mb4_general_ci
+     LEFT JOIN tab_usuarios previous ON previous.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(r.details,'$.previousOwner')) AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_general_ci
+     WHERE r.resource_id=? AND r.action IN ('work.owner_revoked','work.team_retired','work.coverage_recovered')
+     ORDER BY r.id`,
+    [session],
+  );
+  return { ...row, logs, audit };
+}
+
+module.exports = { overview, save, recover, details };

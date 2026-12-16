@@ -68,7 +68,7 @@ async function mappedArrival(conn, row, route, online) {
   const [mapping] = await query(
     conn,
     `SELECT team_id FROM app_team_journey_mappings
-     WHERE scope=? AND journey_version=? AND node_id=?`,
+     WHERE scope=? AND journey_version=? AND node_id=? FOR UPDATE`,
     [row.scope, row.version, route],
   );
   if (!mapping) return false;

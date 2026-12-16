@@ -5,7 +5,7 @@ const { onlineOperatorIds } = require('../realtime/presence');
 
 const statuses = { UNAUTHENTICATED: 401, FORBIDDEN: 403, VALIDATION: 400, CONFLICT: 409 };
 
-function mount(app, { auth, db, io }) {
+function mount(app, { auth, db, io, workDelivery }) {
   const root = '/api/team-work';
   const online = () => onlineOperatorIds(io);
   function endpoint(run) {
@@ -13,7 +13,9 @@ function mount(app, { auth, db, io }) {
       res.setHeader('Cache-Control', 'no-store');
       try {
         const actor = await auth.authenticate(req.headers);
-        res.json(await run(actor, req));
+        const result = await run(actor, req);
+        await auth.authenticate(req.headers);
+        res.json(result);
       } catch (error) {
         const code = Object.hasOwn(statuses, error.code) ? error.code : 'INTERNAL';
         if (code === 'INTERNAL')
@@ -30,7 +32,9 @@ function mount(app, { auth, db, io }) {
     };
   }
   function invalidate(users) {
-    for (const id of new Set(users)) io.to('user:' + id).emit('team-work-changed');
+    return Promise.all(
+      [...new Set(users)].map((id) => workDelivery.user(id, ['team-work-changed'])),
+    );
   }
   app.get(
     root,
@@ -41,7 +45,7 @@ function mount(app, { auth, db, io }) {
     csrf,
     endpoint(async (actor, req) => {
       const result = await teamWork.setAbsence(db, actor, req.body?.absent);
-      invalidate([actor.id]);
+      await invalidate([actor.id]);
       return result;
     }),
   );
@@ -54,12 +58,16 @@ function mount(app, { auth, db, io }) {
     csrf,
     endpoint((actor, req) => teamWork.coverageControl.save(db, actor, req.body)),
   );
+  app.get(
+    root + '/coverage/handoff/:session',
+    endpoint((actor, req) => teamWork.coverageControl.details(db, actor, req.params.session)),
+  );
   app.post(
     root + '/coverage/recover',
     csrf,
     endpoint(async (actor, req) => {
       const result = await teamWork.coverageControl.recover(db, actor, req.body, online);
-      io.emit('team-intake-changed');
+      await workDelivery.queue('team-intake-changed');
       return result;
     }),
   );
@@ -68,8 +76,8 @@ function mount(app, { auth, db, io }) {
     csrf,
     endpoint(async (actor, req) => {
       const { notify, ...result } = await teamWork.claimEntry(db, actor, req.body);
-      if (req.body.teamId) invalidate(notify);
-      else io.emit('team-intake-changed');
+      if (req.body.teamId) await invalidate(notify);
+      else await workDelivery.queue('team-intake-changed');
       return result;
     }),
   );
@@ -93,11 +101,11 @@ function mount(app, { auth, db, io }) {
         online,
       );
       if (!result.replayed) {
-        io.to('user:' + actor.id).emit('bi-transferRemove', {
-          mobile,
-          sessionid: req.params.session,
-        });
-        invalidate(notify);
+        await workDelivery.user(actor.id, [
+          'bi-transferRemove',
+          { mobile, sessionid: req.params.session },
+        ]);
+        await invalidate(notify);
       }
       return result;
     }),

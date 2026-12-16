@@ -65,7 +65,7 @@ test(
     try {
       await runner.migrate(ddl, migrations.slice(0, -1));
       const journal = await runner.history(ddl);
-      assert.deepEqual(await runner.migrate(ddl, migrations), ['021_work_coverage.sql']);
+      assert.deepEqual(await runner.migrate(ddl, migrations), ['022_team_retirement.sql']);
       assert.deepEqual((await runner.history(ddl)).slice(0, -1), journal);
       assert.deepEqual(await runner.migrate(ddl, migrations), []);
     } finally {

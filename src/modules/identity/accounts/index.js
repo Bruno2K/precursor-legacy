@@ -102,7 +102,8 @@ function createAccounts({
     async deactivate(actor, input) {
       manager(actor);
       const id = identifier(input.id);
-      if (!(await repository.deactivate(id))) throw fail('CONFLICT', 'Usuário indisponível.');
+      if (!(await repository.deactivate(id, actor)))
+        throw fail('CONFLICT', 'Usuário indisponível.');
       return id;
     },
     async revoke(actor, id) {

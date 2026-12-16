@@ -302,3 +302,31 @@ html[data-theme='dark']
     width: 100%;
   }
 }
+
+#team-retirement-dialog {
+  width: min(42rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.15rem;
+  border: 1px solid var(--lm-line);
+  border-radius: 12px;
+  background: var(--lm-surface);
+  color: var(--lm-ink);
+}
+#team-retirement-dialog::backdrop {
+  background: rgb(8 19 14 / 62%);
+}
+#team-retirement-items fieldset {
+  min-width: 0;
+  margin-block: 0.8rem;
+}
+#team-retirement-items legend,
+#team-retirement-items label {
+  color: var(--lm-ink);
+  overflow-wrap: anywhere;
+}
+#team-retirement-items select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+}

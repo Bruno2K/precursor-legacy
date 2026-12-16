@@ -54,4 +54,14 @@ async function createSession(
     return current;
   });
 }
-module.exports = { createSession, allowsApplication };
+function lockLiveSessions(conn, hashes) {
+  return query(
+    conn,
+    `SELECT s.token_hash,u.id,u.perfil FROM app_sessions s JOIN tab_usuarios u ON u.id=s.user_id
+     WHERE s.token_hash IN (?) AND s.expires_at>UTC_TIMESTAMP() AND u.status=1
+       AND LOWER(u.bloqueado)<>'sim' ORDER BY s.token_hash FOR UPDATE`,
+    [hashes],
+  );
+}
+
+module.exports = { lockLiveSessions, createSession, allowsApplication };

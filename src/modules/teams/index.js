@@ -3,6 +3,7 @@ const { randomUUID } = require('node:crypto');
 const { query, transaction } = require('../../platform/database');
 const { fail } = require('../../platform/security');
 const { inventory, saveMapping } = require('./journey-mappings');
+const { preview, retire, recoverRevoked, auditWork } = require('./retirement');
 
 const capability = Object.freeze({
   conversation: 'receives_conversations',
@@ -10,7 +11,7 @@ const capability = Object.freeze({
 });
 const idPattern = /^[\w-]{1,36}$/;
 const teamFields =
-  'id,name,receives_conversations AS conversations,receives_requests AS requests,revision';
+  'id,name,receives_conversations AS conversations,receives_requests AS requests,revision,retired_at AS retiredAt';
 
 function requireManager(actor) {
   if (!actor?.id || Number(actor.perfil) !== 1)
@@ -110,6 +111,7 @@ async function save(db, actor, input, id) {
         [teamId],
       );
       if (!team) throw fail('NOT_FOUND', 'Equipe não encontrada.');
+      if (team.retiredAt) throw fail('CONFLICT', 'A equipe está desativada.');
       if (team.revision !== next.revision)
         throw fail('CONFLICT', 'Outra pessoa salvou esta equipe. Confira a versão atual.');
       if (team.conversations && !next.conversations) {
@@ -212,4 +214,14 @@ function mapJourney(db, actor, input) {
   return saveMapping(db, actor, input, requireDestination);
 }
 
-module.exports = { overview, save, destinations, requireDestination, mapJourney };
+module.exports = {
+  overview,
+  save,
+  destinations,
+  requireDestination,
+  mapJourney,
+  recoverRevoked,
+  auditWork,
+  retirementPreview: preview,
+  retire: (db, actor, teamId, plan) => retire(db, actor, teamId, plan, requireDestination),
+};

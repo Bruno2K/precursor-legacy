@@ -358,6 +358,15 @@
     openDialog('modalDflt2', this);
   });
 
+  const revokeDialog = document.getElementById('modal-default3');
+  const revokeButton = document.getElementById('confirmaenc');
+  revokeDialog.addEventListener('show.bs.modal', () => {
+    revokeButton.disabled = true;
+  });
+  revokeDialog.addEventListener('shown.bs.modal', () => {
+    revokeButton.disabled = false;
+  });
+
   $('#confirmaenc').on('click', function () {
     window.LMAdmin.run(
       socket,

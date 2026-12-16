@@ -222,6 +222,28 @@
                 <button class="btn sup-secondary" id="teams-cancel" type="button">Cancelar</button>
               </div>
             </form>
+            <dialog id="team-retirement-dialog" aria-labelledby="team-retirement-title">
+              <form id="team-retirement-form">
+                <h3 id="team-retirement-title">Desativar equipe</h3>
+                <p id="team-retirement-status" role="status" tabindex="-1"></p>
+                <ul id="team-retirement-counts"></ul>
+                <p id="team-retirement-members"></p>
+                <div id="team-retirement-items"></div>
+                <div class="teams-actions">
+                  <button id="team-retirement-close" type="button" class="btn sup-secondary">
+                    Voltar
+                  </button>
+                  <button
+                    id="team-retirement-submit"
+                    type="submit"
+                    class="btn btn-primary"
+                    disabled
+                  >
+                    Confirmar desativação
+                  </button>
+                </div>
+              </form>
+            </dialog>
             <ul id="teams-list" class="teams-list"></ul>
             <details class="teams-inventory" id="work-coverage-panel">
               <summary>Contingência e cobertura</summary>
@@ -522,7 +544,8 @@
           <div class="modal-body">
             <p id="sup-delete-agent-context"></p>
             <p>
-              O acesso deste usuário será desativado. O histórico dos atendimentos será preservado.
+              As sessões abertas serão encerradas. Conversas ativas ficam disponíveis para
+              recuperação pelo gestor com o histórico preservado.
             </p>
           </div>
           <div class="modal-footer">
@@ -663,6 +686,7 @@
     <script src="/ui/supervisor/admin-forms.js"></script>
     <script src="/ui/supervisor/team.js"></script>
     <script src="/ui/supervisor/team-controller.js"></script>
+    <script src="/ui/supervisor/team-retirement.js"></script>
     <script src="/ui/supervisor/teams.js"></script>
     <script src="/ui/shared/work-wait.js"></script>
     <script src="/ui/supervisor/work-coverage.js"></script>

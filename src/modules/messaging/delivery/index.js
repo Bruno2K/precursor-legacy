@@ -514,7 +514,7 @@ function withConversationOwner(db, sessionId, deliver) {
     const [row] = await query(conn, 'SELECT fkto FROM tab_atendein WHERE sessionid=? FOR UPDATE', [
       sessionId,
     ]);
-    if (row?.fkto) deliver(row.fkto);
+    if (row?.fkto) await deliver(row.fkto, conn);
   });
 }
 module.exports = {

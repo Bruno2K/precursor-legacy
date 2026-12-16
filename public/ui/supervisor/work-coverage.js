@@ -59,7 +59,50 @@
       const entry = append(list, 'article', '');
       entry.className = 'teams-sector';
       append(entry, 'h4', [item.name, item.protocol].filter(Boolean).join(' · '));
-      append(entry, 'p', 'Destino original: ' + item.originalTeam);
+      if (item.originalTeam) append(entry, 'p', 'Destino original: ' + item.originalTeam);
+      if (item.kind === 'handoff') {
+        const history = append(entry, 'details', '');
+        append(history, 'summary', 'Histórico e trilha');
+        const content = append(history, 'div', '');
+        history.addEventListener('toggle', async () => {
+          if (!history.open) return;
+          content.textContent = 'Consultando histórico…';
+          try {
+            const result = await request('/handoff/' + item.id);
+            content.replaceChildren();
+            for (const log of result.logs)
+              append(
+                content,
+                'p',
+                [log.fromname, log.msgtext || log.msgcaption || log.msgtype]
+                  .filter(Boolean)
+                  .join(' · '),
+              );
+            if (!result.logs.length) append(content, 'p', 'Nenhuma mensagem nesta conversa.');
+            for (const event of result.audit) {
+              const action = {
+                'work.owner_revoked': 'Desligamento',
+                'work.team_retired': 'Desativação de equipe',
+                'work.coverage_recovered': 'Recuperação',
+              }[event.action];
+              append(
+                content,
+                'p',
+                [
+                  action,
+                  event.actor,
+                  event.previousOwner && 'Titular anterior: ' + event.previousOwner,
+                  new Date(event.at).toLocaleString('pt-BR'),
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              );
+            }
+          } catch (error) {
+            content.textContent = error.message;
+          }
+        });
+      }
       append(entry, 'p', wait.reason[item.reason]);
       append(entry, 'p', 'Espera desde a chegada: ').append(wait.clock(item.entered));
       const recovery = append(entry, 'form', '');
@@ -71,7 +114,9 @@
       choices.dataset.entry = item.kind + ':' + item.id;
       choices.append(new Option('Selecione um destino com cobertura', ''));
       const options = current.teams.filter(
-        ({ id }) => id === item.originalTeamId || id === current.teamId,
+        ({ id }) =>
+          !item.originalTeamId ||
+          [item.originalTeamId, item.plannedTeamId, current.teamId].includes(id),
       );
       for (const option of options) {
         const node = new Option(
@@ -100,7 +145,10 @@
   }
 
   function editingRecovery() {
-    return document.activeElement?.closest('#work-coverage-list form');
+    return (
+      document.activeElement?.closest('#work-coverage-list form, #work-coverage-list details') ||
+      list.querySelector('details[open]')
+    );
   }
 
   async function load(message) {
