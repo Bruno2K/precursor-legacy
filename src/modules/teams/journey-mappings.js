@@ -69,7 +69,7 @@ async function inventory(conn) {
   });
 }
 
-async function saveMapping(db, actor, input, requireDestination) {
+async function saveMapping(db, actor, input, requireDestination, authorize = async () => {}) {
   const { scope, version, node, teamId, expectedTeamId } = input ?? {};
   if (
     typeof scope !== 'string' ||
@@ -82,6 +82,7 @@ async function saveMapping(db, actor, input, requireDestination) {
   )
     throw fail('VALIDATION', 'Selecione uma etapa publicada e uma equipe.');
   return transaction(db, async (conn) => {
+    await authorize(conn);
     const [channel] = await query(
       conn,
       'SELECT published_version FROM app_journey_channels WHERE scope=? FOR UPDATE',

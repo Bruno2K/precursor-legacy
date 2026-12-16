@@ -77,7 +77,7 @@ async function snapshot(conn, lock) {
   const fence = lock ? ' FOR UPDATE' : '';
   const users = await query(
     conn,
-    `SELECT id,nome AS name,perfil FROM tab_usuarios WHERE status=1 AND LOWER(bloqueado)<>'sim' ORDER BY id` +
+    `SELECT id,nome AS name,perfil,status=1 AND LOWER(bloqueado)<>'sim' AS eligible FROM tab_usuarios ORDER BY id` +
       fence,
   );
   const teams = await query(
@@ -214,7 +214,11 @@ async function plan(conn, actor, cmd, revision, lock) {
   for (const id of ids) {
     const user = data.users.find((entry) => entry.id === id);
     if (!user && cmd.kind === 'publish') continue;
-    if (!user || (model && Number(user.perfil) !== Number(model.baseRole)))
+    if (
+      !user ||
+      (cmd.kind !== 'publish' && !user.eligible) ||
+      (model && Number(user.perfil) !== Number(model.baseRole))
+    )
       throw fail('FORBIDDEN', 'A conta ou o perfil-base não é elegível.');
     const old = data.effective.get(id) ?? empty;
     const next = { ...old };
@@ -269,7 +273,7 @@ async function plan(conn, actor, cmd, revision, lock) {
     if (id === actor.id && delta.gain.length)
       throw fail('FORBIDDEN', 'A mudança elevaria seu próprio acesso.');
     next.denials = fenceRights(next.denials, delta.loss);
-    updates.push({ id, next, ...delta });
+    updates.push({ id, next, eligible: !!user.eligible, ...delta });
   }
   const remaining = data.managers.filter(({ id }) => {
     const user = data.users.find((entry) => entry.id === id);
@@ -294,8 +298,12 @@ async function plan(conn, actor, cmd, revision, lock) {
     result: {
       revision,
       token,
-      affected: updates.filter(({ gain, loss }) => gain.length || loss.length).length,
-      changes: updates.map(({ id, gain, loss }) => ({ id, gain, loss })),
+      affected: updates.filter(
+        ({ eligible, gain, loss }) => eligible && (gain.length || loss.length),
+      ).length,
+      changes: updates
+        .filter(({ eligible }) => eligible)
+        .map(({ id, gain, loss }) => ({ id, gain, loss })),
     },
   };
 }
@@ -315,19 +323,21 @@ async function overview(db, actor) {
           baseRole,
           name,
         })),
-        accounts: users.map(({ id, name, perfil }) => {
-          const state = effective.get(id) ?? empty;
-          return {
-            id,
-            name,
-            role: perfil,
-            profileId: state.profileId,
-            revision: state.revision,
-            label: state.label,
-            delegations: state.delegations,
-            teams: [...(memberships.get(id) ?? [])],
-          };
-        }),
+        accounts: users
+          .filter(({ eligible }) => eligible)
+          .map(({ id, name, perfil }) => {
+            const state = effective.get(id) ?? empty;
+            return {
+              id,
+              name,
+              role: perfil,
+              profileId: state.profileId,
+              revision: state.revision,
+              label: state.label,
+              delegations: state.delegations,
+              teams: [...(memberships.get(id) ?? [])],
+            };
+          }),
       };
     },
     { repeatableRead: true },
@@ -406,7 +416,7 @@ async function confirm(db, actor, input) {
     const result = {
       revision: revision + 1,
       accounts: next.updates
-        .filter(({ gain, loss }) => gain.length || loss.length)
+        .filter(({ eligible, gain, loss }) => eligible && (gain.length || loss.length))
         .map(({ id }) => id),
       operationId: input.operationId,
     };
@@ -426,13 +436,44 @@ async function confirm(db, actor, input) {
         JSON.stringify({
           command,
           revision: result.revision,
-          changes: next.result.changes,
+          changes: next.updates.map(({ id, next, eligible, gain, loss }) => ({
+            id,
+            modelRevision: next.revision,
+            eligible,
+            gain,
+            loss,
+          })),
           operationId: input.operationId,
         }),
       ],
     );
     return result;
   });
+}
+
+async function protectRecoverer(conn, userId) {
+  await policyRevision(conn, true);
+  const [target] = await query(conn, 'SELECT id,perfil FROM tab_usuarios WHERE id=? AND status=1', [
+    userId,
+  ]);
+  if (
+    !target ||
+    Number(target.perfil) !== 1 ||
+    !canRecover(target, (await subjects(conn, [userId])).get(userId))
+  )
+    return;
+  const { users, managers, effective } = await snapshot(conn, true);
+  if (
+    !managers.some(
+      ({ id }) =>
+        id !== userId &&
+        canRecover(
+          users.find((entry) => entry.id === id),
+          effective.get(id),
+        ),
+    )
+  )
+    throw fail('FORBIDDEN', 'Esta mudança retiraria o último gestor validado com recuperação.');
 }
 
 async function outcome(db, actor, id) {
@@ -447,4 +488,4 @@ async function outcome(db, actor, id) {
   return JSON.parse(receipt.result);
 }
 
-module.exports = { overview, preview, confirm, outcome };
+module.exports = { overview, preview, confirm, outcome, protectRecoverer };

@@ -195,6 +195,15 @@
     load();
   }
   const socket = window.LMTransport.getSocket();
+  socket.on('access-policy-changed', () => {
+    reading++;
+    current = null;
+    settingsDirty = false;
+    list.replaceChildren();
+    select.replaceChildren();
+    save.disabled = true;
+    if (details.open) load('Acesso atualizado.');
+  });
   socket.on('receive_queue', refreshVisible);
   socket.on('team-intake-changed', refreshVisible);
   window.setInterval(refreshVisible, 15000);

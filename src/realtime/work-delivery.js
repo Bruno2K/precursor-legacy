@@ -2,10 +2,13 @@
 const { transaction } = require('../platform/database');
 const { lockLiveSessions } = require('../modules/identity');
 const { teamWork } = require('../modules/messaging');
+const { policyRevision, getEffective, permits } = require('../modules/access');
 
 // Lock live session records through emission. Revocation changes the same records.
 function createWorkDelivery(db, io) {
-  async function emit(conn, peers, events, teamId) {
+  async function emit(conn, peers, events, teamId, expectedRevision, capability) {
+    if (expectedRevision !== undefined && expectedRevision !== (await policyRevision(conn, true)))
+      return;
     const hashes = [...new Set(peers.map((peer) => peer.user?.token_hash).filter(Boolean))];
     if (!hashes.length) return;
     const rows = await lockLiveSessions(conn, hashes);
@@ -30,13 +33,16 @@ function createWorkDelivery(db, io) {
         Number(user.perfil) === Number(peer.user.perfil) &&
         (!teamId || (peer.data.teamWorkTeam === teamId && subscribers?.has(user.id)))
       )
-        for (const event of events) peer.emit(...event);
+        if (!capability || permits(user, capability, await getEffective(conn, user.id)))
+          for (const event of events) peer.emit(...event);
     }
   }
 
-  function to(peers, events, teamId) {
+  function to(peers, events, teamId, expectedRevision, capability) {
     if (!peers.length) return Promise.resolve();
-    return transaction(db, (conn) => emit(conn, peers, events, teamId)).catch((error) => {
+    return transaction(db, (conn) =>
+      emit(conn, peers, events, teamId, expectedRevision, capability),
+    ).catch((error) => {
       console.error(
         JSON.stringify({ event: 'protected_delivery_failed', code: error.code || 'ERROR' }),
       );
@@ -53,6 +59,9 @@ function createWorkDelivery(db, io) {
     to(
       peers().filter((peer) => Number(peer.user?.perfil) === 1),
       [[event, []]],
+      undefined,
+      undefined,
+      'coverage.read',
     );
   const team = (teamId) =>
     to(
@@ -70,6 +79,13 @@ function createWorkDelivery(db, io) {
 
   return {
     socket: (peer, ...events) => to([peer], events),
+    count: (peer, total, revision) =>
+      to([peer], [['sentinel_clients_queue', [{ tabela: 'filain', total }]]], undefined, revision),
+    policyChanged: (ids, revision) => {
+      const affected = peers().filter((peer) => ids.includes(peer.user?.id));
+      for (const peer of affected) peer.data.teamWorkTeam = null;
+      return to(affected, [['access-policy-changed', { revision }]]);
+    },
     user: (id, ...events) => to(userPeers(id), events),
     owner: (conn, id, ...events) => emit(conn, userPeers(id), events),
     queue,

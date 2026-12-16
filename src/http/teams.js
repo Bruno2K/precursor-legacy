@@ -1,6 +1,7 @@
 'use strict';
 const { csrf } = require('../platform/security');
 const teams = require('../modules/teams');
+const { policyRevision, atPolicyRevision } = require('../modules/access');
 
 const status = {
   UNAUTHENTICATED: 401,
@@ -16,7 +17,10 @@ function mount(app, { auth, db, workDelivery }) {
       res.setHeader('Cache-Control', 'no-store');
       try {
         const actor = await auth.authenticate(req.headers);
-        res.json(await run(actor, req));
+        const revision = req.method === 'GET' ? await policyRevision(db) : null;
+        const result = await run(actor, req);
+        if (revision !== null) await atPolicyRevision(db, revision, () => res.json(result));
+        else res.json(result);
       } catch (error) {
         const code = Object.hasOwn(status, error.code) ? error.code : 'INTERNAL';
         if (code === 'INTERNAL')

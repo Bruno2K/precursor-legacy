@@ -1,7 +1,8 @@
 'use strict';
-const { query } = require('../../platform/database');
+const { query, transaction } = require('../../platform/database');
 const { fail } = require('../../platform/errors');
 const { allowsAccess, modelScope } = require('./decision');
+const { prerequisite } = require('./profile-catalog');
 
 const operationId = 'local-deployment';
 const selectSubjects = `SELECT s.user_id AS id,s.profile_id AS profileId,s.profile_revision AS revision,
@@ -36,6 +37,8 @@ function permits(actor, action, state, resource = {}) {
   if (!allowsAccess(actor, action)) return false;
   const scope = modelScope(actor.perfil, action);
   if (!state || !scope) return true;
+  const required = prerequisite(action);
+  if (required && !permits(actor, required, state, resource)) return false;
   const teamId = scope === 'team' ? (resource.teamId ?? null) : null;
   if (state.denials.some((entry) => entry.action === action && entry.teamId === teamId))
     return false;
@@ -60,6 +63,10 @@ function requireEffective(actor, action, state, resource, message) {
   if (!permits(actor, action, state, resource)) throw fail('FORBIDDEN', message);
 }
 
+async function checkEffective(db, actor, action, resource, message) {
+  return requireEffective(actor, action, await getEffective(db, actor.id), resource, message);
+}
+
 async function policyRevision(db, lock = false) {
   const [state] = await query(
     db,
@@ -68,4 +75,20 @@ async function policyRevision(db, lock = false) {
   return state.revision;
 }
 
-module.exports = { subjects, getEffective, permits, requireEffective, policyRevision };
+function atPolicyRevision(db, expected, emit) {
+  return transaction(db, async (conn) => {
+    if (expected !== (await policyRevision(conn, true)))
+      throw fail('CONFLICT', 'O acesso mudou. Atualize a visualização.');
+    emit();
+  });
+}
+
+module.exports = {
+  subjects,
+  getEffective,
+  permits,
+  requireEffective,
+  checkEffective,
+  policyRevision,
+  atPolicyRevision,
+};

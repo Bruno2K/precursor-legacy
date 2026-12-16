@@ -97,14 +97,18 @@ module.exports = function registerConversations({
     const request = ++workWatch;
     // Rejected attempts replace the previous watch. A new watch never grants access.
     socket.data.teamWorkTeam = null;
-    const { total } = await teamWork.queue(database, socket.user, teamId ?? undefined);
+    const { total, accessRevision } = await teamWork.queue(
+      database,
+      socket.user,
+      teamId ?? undefined,
+    );
     if (request === workWatch) socket.data.teamWorkTeam = teamId ?? null;
-    return { total };
+    return { total, accessRevision };
   });
   socket.on('sentinel_clients_queue', async () => {
     if (Number(socket.user.perfil) === 3) {
-      const { total } = await teamWork.queue(database, socket.user);
-      return emit('sentinel_clients_queue', [{ tabela: 'filain', total }]);
+      const { total, accessRevision } = await teamWork.queue(database, socket.user);
+      return workDelivery.count(socket, total, accessRevision);
     }
     requireLegacyAccess(socket.user, 'work.dashboard');
     const metrics = await reporting.dashboard(database, onlineOperatorIds(io));

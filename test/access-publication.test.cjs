@@ -4,6 +4,7 @@ const { randomUUID } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const test = require('node:test');
 const mysql = require('mysql');
+const { io } = require('socket.io-client');
 const { query } = require('../src/platform/database');
 const { hashPassword } = require('../src/platform/security');
 const access = require('../src/modules/access');
@@ -31,7 +32,9 @@ test(
     const q = (sql, params) => query(db, sql, params);
     const oldOrigins = process.env.ALLOWED_ORIGINS;
     let runtime;
+    const sockets = [];
     t.after(async () => {
+      for (const socket of sockets) socket.close();
       if (runtime) await runtime.stop();
       await new Promise((resolve) => db.end(resolve));
       if (oldOrigins === undefined) delete process.env.ALLOWED_ORIGINS;
@@ -99,7 +102,7 @@ test(
       });
       assert.equal(response.status, 200);
       const cookie = response.headers.get('set-cookie').split(';')[0];
-      return async (route, body, method = body ? 'POST' : 'GET') => {
+      const call = async (route, body, method = body ? 'POST' : 'GET') => {
         const response = await fetch(origin + route, {
           method,
           headers: { Origin: origin, Cookie: cookie, 'Content-Type': 'application/json' },
@@ -107,11 +110,48 @@ test(
         });
         return { status: response.status, body: await response.json() };
       };
+      call.cookie = cookie;
+      return call;
     }
     const one = await login('gestora1');
     const two = await login('gestora2');
     const supervisor = await login('legado');
     const operator = await login('bia', 3);
+    async function connect() {
+      const socket = io(origin, {
+        transports: ['websocket'],
+        reconnection: false,
+        extraHeaders: { Origin: origin, Cookie: operator.cookie },
+      });
+      sockets.push(socket);
+      await new Promise((resolve, reject) => {
+        socket.once('connect', resolve);
+        socket.once('connect_error', reject);
+      });
+      return socket;
+    }
+    const socket = await connect();
+    const work = '/api/team-work';
+    const financeView = work + '?team=' + finance;
+    const receptionView = work + '?team=' + reception;
+    const [fin, rec, waiting] = Array.from({ length: 3 }, randomUUID);
+    await q(
+      'INSERT INTO tab_atendein (sessionid,mobile,name,protocolo,work_team_id,fkto,fkname) VALUES ?',
+      [
+        [
+          [fin, '550000094001', 'Financeiro sintético', 'FIN-01', finance, '', ''],
+          [rec, '550000094002', 'Recepção sintética', 'REC-01', reception, '', ''],
+        ],
+      ],
+    );
+    await q(
+      'INSERT INTO tab_filain (mobile,name,sessionBotCcs,protocolo,status) VALUES (?,?,?,?,10)',
+      ['550000094003', 'Espera sintética', waiting, 'REC-02'],
+    );
+    await q(
+      "INSERT INTO app_work_coverage (kind,work_id,state,original_team_id,team_id,reason,entered_ms) VALUES ('intake',?,'waiting',?,NULL,'no_coverage',1)",
+      [waiting, reception],
+    );
     const command = (kind, fields) => ({ kind, reason: 'Ensaio sintético PA-03', ...fields });
     async function draft(manager, role, grants) {
       const value = { id: randomUUID(), name: 'Modelo QA', baseRole: role, grants };
@@ -188,11 +228,53 @@ test(
         'PUT',
       )
     ).body;
+    await q('UPDATE tab_usuarios SET bloqueado=? WHERE id=?', ['sim', bia]);
     await apply(one, { ...publish, revision: next.revision });
+    assert.equal((await access.getEffective(db, bia)).revision, next.revision);
+    await q('UPDATE tab_usuarios SET bloqueado=? WHERE id=?', ['1', bia]);
+    assert.equal((await operator(financeView)).body.entries[0].protocol, 'FIN-01');
+    assert.deepEqual(
+      await socket.timeout(2500).emitWithAck('team-work-watch', { teamId: finance }),
+      { ok: true, total: 1 },
+    );
+    const invalidated = new Promise((resolve) => socket.once('access-policy-changed', resolve));
     await apply(one, command('delegate', { userId: bia, teamIds: [] }));
     await apply(one, command('rollback', { userId: bia, profileId: model.id, revision: 2 }));
     assert.equal(await allowed('work.queue', finance), false);
     assert.ok(await allowed('work.queue', reception));
+    assert.ok((await invalidated).revision > 1);
+    assert.equal((await operator(financeView + '&q=FIN')).status, 403);
+    assert.equal((await operator(financeView + '&entry=' + fin)).status, 403);
+    assert.equal(
+      (await operator(work + '/claim', { teamId: finance, id: fin, revision: 0 })).status,
+      403,
+    );
+    assert.equal(
+      (await socket.timeout(2500).emitWithAck('team-work-watch', { teamId: finance })).code,
+      'FORBIDDEN',
+    );
+    assert.equal((await operator(receptionView)).body.entries[0].protocol, 'REC-01');
+    const reconnected = await connect();
+    assert.equal(
+      (await reconnected.timeout(2500).emitWithAck('team-work-watch', { teamId: finance })).code,
+      'FORBIDDEN',
+    );
+    assert.deepEqual(
+      await reconnected.timeout(2500).emitWithAck('team-work-watch', { teamId: reception }),
+      { ok: true, total: 1 },
+    );
+
+    const previousAccess = await access.getEffective(db, bia);
+    const rename = await one(
+      root + '/' + model.id,
+      { ...model, revision: next.revision, name: 'Recepção renomeada' },
+      'PUT',
+    );
+    assert.equal(rename.status, 200);
+    assert.deepEqual(await access.getEffective(db, bia), previousAccess);
+    assert.ok(
+      (await one(changes)).body.publications.some(({ name }) => name === 'Recepção renomeada'),
+    );
     const before = await access.getEffective(db, bia);
     await apply(one, command('label', { userId: bia, label: 'Referência de atendimento' }));
     await apply(one, command('label', { userId: legacy, label: 'Supervisor de atendimento' }));
@@ -208,6 +290,19 @@ test(
     assert.equal(
       (await one(changes + '/preview', command('publish', { profileId: cannot.id, revision: 1 })))
         .status,
+      403,
+    );
+    await q(
+      'INSERT INTO app_access_profile_revisions (profile_id,revision,base_role,grants) VALUES (?,?,?,?)',
+      [cannot.id, 1, 1, JSON.stringify(cannot.grants)],
+    );
+    assert.equal(
+      (
+        await one(
+          changes + '/preview',
+          command('assign', { userId: b, profileId: cannot.id, revision: 1 }),
+        )
+      ).status,
       403,
     );
     const reduced = await draft(one, 1, ['teams.read', 'teams.write'].map(manageGrant));
@@ -236,6 +331,20 @@ test(
       403,
     );
     assert.equal((await winner(changes)).status, 200);
+    assert.equal((await loser(work + '/coverage')).status, 403);
+    assert.equal((await winner(work + '/coverage')).status, 200);
+    assert.equal(
+      (
+        await winner(work + '/coverage/recover', {
+          kind: 'intake',
+          id: waiting,
+          teamId: reception,
+          revision: 0,
+        })
+      ).status,
+      200,
+    );
+
     const draft2 = (
       await winner(
         root + '/' + reduced.id,

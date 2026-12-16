@@ -306,6 +306,66 @@
               Tentar novamente
             </button>
             <ul id="profiles-list" class="teams-list"></ul>
+            <details id="access-change-panel" class="teams-inventory">
+              <summary>Acesso vigente</summary>
+              <form id="access-change-form" class="teams-editor">
+                <fieldset id="access-change-fields">
+                  <legend>Mudança de acesso</legend>
+                  <label for="access-change-kind">Ação</label>
+                  <select id="access-change-kind" class="form-control">
+                    <option value="publish">Publicar revisão</option>
+                    <option value="assign">Atribuir ou substituir modelo</option>
+                    <option value="delegate">Editar supervisão por equipe</option>
+                    <option value="rollback">Recuar revisão atribuída</option>
+                    <option value="label">Renomear rótulo operacional</option>
+                  </select>
+                  <div id="access-change-target">
+                    <label for="access-change-user">Conta</label>
+                    <select id="access-change-user" class="form-control"></select>
+                    <p id="access-change-account"></p>
+                  </div>
+                  <div id="access-change-model-field">
+                    <label for="access-change-model">Modelo e revisão</label>
+                    <select id="access-change-model" class="form-control"></select>
+                  </div>
+                  <fieldset id="access-change-delegation" hidden>
+                    <legend>Equipes para supervisão da fila</legend>
+                    <p>
+                      A supervisão permite consultar a fila nas equipes selecionadas. A filiação
+                      continua obrigatória.
+                    </p>
+                    <div id="access-change-teams" class="profiles-teams"></div>
+                  </fieldset>
+                  <label id="access-change-restore-field" hidden>
+                    <input id="access-change-restore" type="checkbox" />
+                    Reautorizar os escopos revogados presentes no modelo
+                  </label>
+                  <div id="access-change-label-field" hidden>
+                    <label for="access-change-label">Rótulo operacional</label>
+                    <input id="access-change-label" class="form-control" maxlength="100" />
+                  </div>
+                  <label for="access-change-reason">Motivo</label>
+                  <input id="access-change-reason" class="form-control" maxlength="300" required />
+                </fieldset>
+                <p id="access-change-status" role="status" tabindex="-1"></p>
+                <section id="access-change-review" aria-labelledby="access-change-title" hidden>
+                  <h3 id="access-change-title" tabindex="-1">Prévia para confirmação</h3>
+                  <p id="access-change-totals"></p>
+                  <ul id="access-change-delta"></ul>
+                </section>
+                <div class="teams-actions">
+                  <button type="submit" id="access-change-preview" class="btn sup-secondary">
+                    Gerar prévia
+                  </button>
+                  <button type="button" id="access-change-confirm" class="btn btn-primary" disabled>
+                    Confirmar mudança
+                  </button>
+                  <button type="button" id="access-change-query" class="btn sup-secondary" hidden>
+                    Consultar confirmação
+                  </button>
+                </div>
+              </form>
+            </details>
             <form id="profiles-editor" class="teams-editor" hidden novalidate>
               <h3 id="profiles-heading" tabindex="-1">Editar rascunho</h3>
               <p>
@@ -782,6 +842,7 @@
     <script src="/ui/shared/work-wait.js"></script>
     <script src="/ui/supervisor/work-coverage.js"></script>
     <script src="/ui/supervisor/access-profiles.js"></script>
+    <script src="/ui/supervisor/access-publication.js"></script>
     <script src="/ui/supervisor/availability.js"></script>
     <script src="/ui/supervisor/audit.js"></script>
     <script src="/runtime-config.js"></script>

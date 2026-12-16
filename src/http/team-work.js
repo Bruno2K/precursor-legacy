@@ -1,6 +1,7 @@
 'use strict';
 const { csrf } = require('../platform/security');
 const { teamWork } = require('../modules/messaging');
+const { policyRevision, atPolicyRevision } = require('../modules/access');
 const { onlineOperatorIds } = require('../realtime/presence');
 
 const statuses = { UNAUTHENTICATED: 401, FORBIDDEN: 403, VALIDATION: 400, CONFLICT: 409 };
@@ -13,9 +14,11 @@ function mount(app, { auth, db, io, workDelivery }) {
       res.setHeader('Cache-Control', 'no-store');
       try {
         const actor = await auth.authenticate(req.headers);
+        const revision = req.method === 'GET' ? await policyRevision(db) : null;
         const result = await run(actor, req);
         await auth.authenticate(req.headers);
-        res.json(result);
+        if (revision !== null) await atPolicyRevision(db, revision, () => res.json(result));
+        else res.json(result);
       } catch (error) {
         const code = Object.hasOwn(statuses, error.code) ? error.code : 'INTERNAL';
         if (code === 'INTERNAL')

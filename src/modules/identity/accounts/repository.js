@@ -2,6 +2,7 @@
 const { query, transaction } = require('../../../platform/database');
 const { insertProfessional } = require('../../agenda');
 const { recoverRevoked } = require('../../teams');
+const { publication } = require('../../access');
 const { randomUUID } = require('node:crypto');
 const { fail } = require('../../../platform/security');
 async function linkProfessional(conn, userId, link) {
@@ -90,6 +91,8 @@ function createRepository(database) {
           }
           if (values[0] === 2 && Number(account.perfil) !== 2)
             throw fail('VALIDATION', 'Supervisor é um perfil legado.');
+          if (Number(account.perfil) === 1 && Number(values[0]) !== 1)
+            await publication.protectRecoverer(conn, id);
           if (Number(account.perfil) === 4)
             await query(conn, 'DELETE FROM app_professional_access WHERE user_id=?', [id]);
           if (link) await linkProfessional(conn, id, link);
@@ -107,6 +110,7 @@ function createRepository(database) {
           [actor.id],
         );
         if (!manager) throw fail('FORBIDDEN', 'A conta gestora não está habilitada.');
+        if (Number(account.perfil) === 1) await publication.protectRecoverer(conn, id);
         await recoverRevoked(conn, actor, id);
         if (Number(account.perfil) === 4)
           await query(conn, 'DELETE FROM app_professional_access WHERE user_id=?', [id]);

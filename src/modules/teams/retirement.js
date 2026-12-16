@@ -1,7 +1,7 @@
 'use strict';
 const { createHash } = require('node:crypto');
 const { query, transaction } = require('../../platform/database');
-const { requireLegacyAccess } = require('../access');
+const { requireLegacyAccess, checkEffective, policyRevision } = require('../access');
 const { fail } = require('../../platform/security');
 
 async function auditWork(conn, actor, action, resource, details) {
@@ -109,6 +109,7 @@ const managerRequired = 'A desativação de equipes exige acesso de gestor.';
 
 async function preview(db, actor, teamId) {
   requireLegacyAccess(actor, 'teams.previewRetirement', managerRequired);
+  await checkEffective(db, actor, 'teams.previewRetirement', {}, managerRequired);
   return transaction(db, (conn) => impact(conn, teamId), { repeatableRead: true });
 }
 
@@ -187,6 +188,8 @@ async function retire(db, actor, teamId, input, requireDestination) {
   return transaction(
     db,
     async (conn) => {
+      await policyRevision(conn, true);
+      await checkEffective(conn, actor, 'teams.retire', {}, managerRequired);
       const current = await impact(conn, teamId, true);
       if (current.team.retired_at || current.revision !== input?.revision)
         throw conflict(current, 'O impacto mudou. Revise os itens atuais antes de confirmar.');

@@ -48,4 +48,10 @@ function actions(role) {
   );
 }
 
-module.exports = { actions, roles };
+const prerequisites = new Map(
+  groups.flatMap(([, entries]) =>
+    entries.flatMap(([id, , requires]) => (requires ? [[id, requires]] : [])),
+  ),
+);
+
+module.exports = { actions, roles, prerequisite: (action) => prerequisites.get(action) };

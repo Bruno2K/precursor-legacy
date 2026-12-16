@@ -10,7 +10,7 @@ const statuses = {
   CONFLICT: 409,
 };
 
-function mount(app, { auth, db }) {
+function mount(app, { auth, db, workDelivery }) {
   const root = '/api/access-profiles';
   async function assureCurrentManager(req) {
     requireLegacyAccess(await auth.authenticate(req.headers), 'profiles.drafts');
@@ -60,7 +60,12 @@ function mount(app, { auth, db }) {
   app.post(
     root + '/changes/confirm',
     csrf,
-    endpoint((actor, req) => publication.confirm(db, actor, req.body)),
+    endpoint(async (actor, req) => {
+      const result = await publication.confirm(db, actor, req.body);
+      if (result.accounts.length)
+        await workDelivery.policyChanged(result.accounts, result.revision);
+      return result;
+    }),
   );
   app.get(
     root + '/changes/:id',

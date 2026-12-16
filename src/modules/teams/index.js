@@ -1,7 +1,7 @@
 'use strict';
 const { randomUUID } = require('node:crypto');
 const { query, transaction } = require('../../platform/database');
-const { requireLegacyAccess } = require('../access');
+const { requireLegacyAccess, checkEffective, policyRevision } = require('../access');
 const { fail } = require('../../platform/security');
 const { inventory, saveMapping } = require('./journey-mappings');
 const { preview, retire, recoverRevoked, auditWork } = require('./retirement');
@@ -45,6 +45,7 @@ async function requireDestination(conn, kind, id) {
 
 async function overview(db, actor) {
   requireLegacyAccess(actor, 'teams.read', managerRequired);
+  await checkEffective(db, actor, 'teams.read', {}, managerRequired);
   return transaction(
     db,
     async (conn) => {
@@ -102,6 +103,8 @@ async function save(db, actor, input, id) {
   const next = teamInput(input, editing);
   const teamId = id ?? randomUUID();
   return transaction(db, async (conn) => {
+    await policyRevision(conn, true);
+    await checkEffective(conn, actor, 'teams.write', {}, managerRequired);
     if (editing) {
       const [team] = await query(
         conn,
@@ -214,9 +217,12 @@ function destinations(db, actor, kind) {
   return listDestinations(db, kind);
 }
 
-function mapJourney(db, actor, input) {
+async function mapJourney(db, actor, input) {
   requireLegacyAccess(actor, 'teams.mapJourney', managerRequired);
-  return saveMapping(db, actor, input, requireDestination);
+  return saveMapping(db, actor, input, requireDestination, async (conn) => {
+    await policyRevision(conn, true);
+    await checkEffective(conn, actor, 'teams.mapJourney', {}, managerRequired);
+  });
 }
 
 module.exports = {

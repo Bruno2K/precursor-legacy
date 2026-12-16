@@ -302,6 +302,7 @@
     overview.models = [...overview.models.filter(({ id }) => id !== saved.id), saved];
     drawList();
     open(saved, get('list').querySelector('[data-profile-id="' + saved.id + '"] button'));
+    document.dispatchEvent(new Event('lm:profile-drafts-saved'));
     get('status').textContent = 'Rascunho salvo · revisão ' + saved.revision + '.';
     get('status').focus();
   }

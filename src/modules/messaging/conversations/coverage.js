@@ -1,9 +1,36 @@
 'use strict';
 const { query } = require('../../../platform/database');
+const { subjects, permits } = require('../../access');
 
 const mappedQueueStatus = 10;
 const operatorScope = "u.perfil=3 AND u.status=1 AND LOWER(u.bloqueado)<>'sim'";
 const available = operatorScope + ' AND u.userLock=1 AND u.work_absent=0';
+
+async function coveredTeams(conn, onlineIds) {
+  if (!onlineIds.length) return new Set();
+  const candidates = await query(
+    conn,
+    `SELECT u.id,m.team_id AS teamId FROM app_team_members m JOIN tab_usuarios u ON u.id=m.user_id
+     WHERE ${available} AND u.id IN (?)`,
+    [onlineIds],
+  );
+  return coveredCandidates(conn, candidates);
+}
+
+async function coveredCandidates(conn, candidates) {
+  const states = await subjects(conn, [...new Set(candidates.map(({ id }) => id))]);
+  return new Set(
+    candidates
+      .filter(({ id, teamId }) =>
+        permits({ id, perfil: 3 }, 'work.claim', states.get(id), {
+          teamId,
+          member: true,
+          acceptsConversations: true,
+        }),
+      )
+      .map(({ teamId }) => teamId),
+  );
+}
 
 async function coveredTeam(conn, teamId, online, exclude = '') {
   if (!teamId) return null;
@@ -15,12 +42,19 @@ async function coveredTeam(conn, teamId, online, exclude = '') {
   if (!team?.receives_conversations) return null;
   const candidates = await query(
     conn,
-    `SELECT u.id FROM app_team_members m JOIN tab_usuarios u ON u.id=m.user_id
+    `SELECT u.id,m.team_id AS teamId FROM app_team_members m JOIN tab_usuarios u ON u.id=m.user_id
      WHERE m.team_id=? AND ${available} AND u.id<>? ORDER BY u.id FOR UPDATE`,
     [teamId, exclude],
   );
   const connected = new Set(online());
-  return candidates.some(({ id }) => connected.has(id)) ? team : null;
+  return (
+    await coveredCandidates(
+      conn,
+      candidates.filter(({ id }) => connected.has(id)),
+    )
+  ).has(teamId)
+    ? team
+    : null;
 }
 
 async function contingency(conn) {
@@ -96,6 +130,7 @@ module.exports = {
   operatorScope,
   available,
   coveredTeam,
+  coveredTeams,
   contingency,
   placement,
   saveCoverage,
