@@ -102,7 +102,7 @@
       get('model').value = selected;
     get('teams').replaceChildren();
     for (const team of state.teams.filter(
-      ({ id }) => user?.role === 3 && user.teams.includes(id),
+      ({ id }) => user?.canSupervise && user.teams.includes(id),
     )) {
       const input = document.createElement('input');
       input.type = 'checkbox';

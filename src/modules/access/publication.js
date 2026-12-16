@@ -5,7 +5,7 @@ const { fail } = require('../../platform/errors');
 const { requireLegacyAccess } = require('./decision');
 const { actions } = require('./profile-catalog');
 const { validateDraft } = require('./profile-drafts');
-const { permits, subjects, policyRevision } = require('./effective');
+const { permits, subjects, policyRevision, delegatedTeams, delegationFor } = require('./effective');
 
 const models = ['publish', 'assign', 'rollback'];
 const accountActions = ['assign', 'rollback', 'delegate', 'label'];
@@ -77,8 +77,9 @@ async function snapshot(conn, lock) {
   const fence = lock ? ' FOR UPDATE' : '';
   const users = await query(
     conn,
-    `SELECT id,nome AS name,perfil,status=1 AND LOWER(bloqueado)<>'sim' AS eligible FROM tab_usuarios ORDER BY id` +
-      fence,
+    `SELECT u.id,u.nome AS name,u.perfil,u.status=1 AND LOWER(u.bloqueado)<>'sim' AS eligible,
+       l.professional_id FROM tab_usuarios u
+       LEFT JOIN app_professional_access l ON l.user_id=u.id ORDER BY u.id` + fence,
   );
   const teams = await query(
     conn,
@@ -112,6 +113,10 @@ async function snapshot(conn, lock) {
 function capabilities(user, data) {
   const member = data.memberships.get(user.id);
   const eligible = data.teams.filter(({ id }) => member?.has(id));
+  if (Number(user.perfil) === 4)
+    return user.professional_id
+      ? eligible.map(({ id }) => ({ action: 'work.queue', teamId: id }))
+      : [];
   return actions(user.perfil).flatMap(({ id: action, scope }) =>
     scope === 'team'
       ? [{ action, teamId: null }, ...eligible.map((team) => ({ action, teamId: team.id }))]
@@ -250,20 +255,21 @@ async function plan(conn, actor, cmd, revision, lock) {
       }
     } else if (cmd.kind === 'delegate') {
       if (
-        Number(user.perfil) !== 3 ||
+        !(Number(user.perfil) === 3 || (Number(user.perfil) === 4 && user.professional_id)) ||
         cmd.teamIds.some(
           (teamId) =>
             !data.teams.some(({ id }) => id === teamId) || !data.memberships.get(id)?.has(teamId),
         )
       )
         throw fail('FORBIDDEN', 'A delegação exige perfil e filiação vigentes, dentro do teto.');
-      next.delegations = cmd.teamIds;
+      const previouslyDelegated = delegatedTeams(user, old);
+      next.delegations = delegationFor(user, cmd.teamIds);
       next.denials = old.denials.filter(
         (entry) =>
           !(
             entry.action === 'work.queue' &&
             cmd.teamIds.includes(entry.teamId) &&
-            !old.delegations.includes(entry.teamId)
+            !previouslyDelegated.includes(entry.teamId)
           ),
       );
     } else next.label = cmd.label;
@@ -325,7 +331,8 @@ async function overview(db, actor) {
         })),
         accounts: users
           .filter(({ eligible }) => eligible)
-          .map(({ id, name, perfil }) => {
+          .map((account) => {
+            const { id, name, perfil, professional_id } = account;
             const state = effective.get(id) ?? empty;
             return {
               id,
@@ -334,7 +341,9 @@ async function overview(db, actor) {
               profileId: state.profileId,
               revision: state.revision,
               label: state.label,
-              delegations: state.delegations,
+              delegations: delegatedTeams(account, state),
+              canSupervise:
+                Number(perfil) === 3 || (Number(perfil) === 4 && Boolean(professional_id)),
               teams: [...(memberships.get(id) ?? [])],
             };
           }),

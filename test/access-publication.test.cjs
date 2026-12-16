@@ -217,6 +217,85 @@ test(
       ).status,
       403,
     );
+    const professionalId = randomUUID();
+    await q('INSERT INTO app_agenda_professionals (id,display_name) VALUES (?,?)', [
+      professionalId,
+      'Lia',
+    ]);
+    await q('INSERT INTO app_professional_access (user_id,professional_id) VALUES (?,?)', [
+      professional,
+      professionalId,
+    ]);
+    const lia = await login('lia', 4);
+    const supervision = '/api/professional/supervision';
+    assert.deepEqual((await lia(supervision)).body.entries, []);
+    const isolated = io(origin + '/professional-supervision', {
+      forceNew: true,
+      transports: ['websocket'],
+      reconnection: false,
+      extraHeaders: { Origin: origin, Cookie: lia.cookie },
+    });
+    sockets.push(isolated);
+    await new Promise((resolve, reject) => {
+      isolated.once('connect', resolve);
+      isolated.once('connect_error', reject);
+    });
+    const granted = new Promise((resolve) => isolated.once('supervision-changed', resolve));
+    await apply(one, command('delegate', { userId: professional, teamIds: [finance] }));
+    await granted;
+    const visible = await lia(supervision + '?team=' + finance);
+    assert.deepEqual(
+      visible.body.teams.map(({ id }) => id),
+      [finance],
+    );
+    assert.deepEqual(
+      visible.body.entries.map(({ protocol }) => protocol),
+      ['FIN-01'],
+    );
+    assert.deepEqual(Object.keys(visible.body.entries[0]).sort(), ['entered', 'protocol']);
+    assert.equal((await lia(supervision + '?team=' + reception)).status, 403);
+    assert.equal(
+      (await lia(work + '/claim', { teamId: finance, id: fin, revision: 0 })).status,
+      401,
+    );
+    assert.equal((await lia(work + '/coverage')).status, 401);
+    assert.equal(
+      (
+        await lia(work + '/coverage/recover', {
+          kind: 'intake',
+          id: waiting,
+          teamId: finance,
+          revision: 0,
+        })
+      ).status,
+      401,
+    );
+    const supervisionRemoved = new Promise((resolve) =>
+      isolated.once('supervision-changed', resolve),
+    );
+    await apply(one, command('delegate', { userId: professional, teamIds: [] }));
+    await supervisionRemoved;
+    assert.equal((await lia(supervision + '?team=' + finance)).status, 403);
+    assert.deepEqual((await lia(supervision)).body.teams, []);
+    await apply(one, command('delegate', { userId: professional, teamIds: [finance] }));
+    const professionalClosed = new Promise((resolve) => isolated.once('disconnect', resolve));
+    assert.equal(
+      (
+        await one(
+          '/api/team/professionals/' + professionalId + '/accounts/' + professional,
+          {},
+          'DELETE',
+        )
+      ).status,
+      200,
+    );
+    await professionalClosed;
+    await q('INSERT INTO app_professional_access (user_id,professional_id) VALUES (?,?)', [
+      professional,
+      professionalId,
+    ]);
+    const relinked = await login('lia', 4);
+    assert.deepEqual((await relinked(supervision)).body.teams, []);
     await apply(one, command('delegate', { userId: bia, teamIds: [finance] }));
     assert.ok(await allowed('work.queue', finance));
     assert.equal(await allowed('work.claim', finance), false);

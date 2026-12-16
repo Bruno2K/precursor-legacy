@@ -33,24 +33,44 @@ async function getEffective(db, id) {
   return (await subjects(db, [id])).get(id);
 }
 
+function delegatedTeams(actor, state) {
+  const entries = state?.delegations ?? [];
+  if (Number(actor.perfil) === 3) return entries.filter((entry) => typeof entry === 'string');
+  if (Number(actor.perfil) !== 4 || !actor.professional_id) return [];
+  return entries
+    .filter((entry) => entry?.professionalId === actor.professional_id)
+    .map(({ teamId }) => teamId);
+}
+
+function delegationFor(actor, teamIds) {
+  return Number(actor.perfil) === 4
+    ? teamIds.map((teamId) => ({ teamId, professionalId: actor.professional_id }))
+    : teamIds;
+}
+
+function clearDelegation(conn, userId) {
+  return query(conn, "UPDATE app_access_subjects SET delegations='[]' WHERE user_id=?", [userId]);
+}
+
 function permits(actor, action, state, resource = {}) {
-  if (!allowsAccess(actor, action)) return false;
-  const scope = modelScope(actor.perfil, action);
+  const role = Number(actor?.perfil);
+  const delegated =
+    actor?.id &&
+    (role === 3 || role === 4) &&
+    action === 'work.queue' &&
+    resource.teamId &&
+    resource.member === true &&
+    resource.acceptsConversations === true &&
+    delegatedTeams(actor, state).includes(resource.teamId);
+  if (!allowsAccess(actor, action) && !delegated) return false;
+  const scope = delegated ? 'team' : modelScope(actor.perfil, action);
   if (!state || !scope) return true;
   const required = prerequisite(action);
   if (required && !permits(actor, required, state, resource)) return false;
   const teamId = scope === 'team' ? (resource.teamId ?? null) : null;
   if (state.denials.some((entry) => entry.action === action && entry.teamId === teamId))
     return false;
-  if (
-    scope === 'team' &&
-    teamId &&
-    resource.member &&
-    resource.acceptsConversations &&
-    action === 'work.queue' &&
-    state.delegations.includes(teamId)
-  )
-    return true;
+  if (delegated) return true;
   if (!state.profileId) return true;
   if (!state.grants || Number(state.modelRole) !== Number(actor.perfil)) return false;
   return allowsAccess({ ...actor, operationId }, action, {
@@ -85,6 +105,9 @@ function atPolicyRevision(db, expected, emit) {
 
 module.exports = {
   subjects,
+  delegatedTeams,
+  delegationFor,
+  clearDelegation,
   getEffective,
   permits,
   requireEffective,

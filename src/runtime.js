@@ -28,7 +28,13 @@ function createRuntime({
   const server = require('node:http').createServer(app);
   const io = new (require('socket.io').Server)(server, { maxHttpBufferSize: config.socketLimit });
   const auth = createAuth(database);
-  const workDelivery = require('./realtime/work-delivery').createWorkDelivery(database, io);
+  const professionalSupervision = io.of('/professional-supervision');
+  require('./realtime/authenticate').professional(professionalSupervision, auth);
+  const workDelivery = require('./realtime/work-delivery').createWorkDelivery(
+    database,
+    io,
+    professionalSupervision,
+  );
   const provider = require('./integrations/messaging-requests').provider();
   const channelState = require('./integrations/channel-state');
   const channelDirectory = path.resolve(

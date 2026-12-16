@@ -27,6 +27,7 @@ module.exports = function mountApplication({
     auth,
     bodyParser: express.json({ limit: '4kb' }),
     onRevoke: (hash) => {
+      workDelivery.disconnectProfessional({ hash });
       for (const peer of [...io.sockets.sockets.values()])
         if (peer.user && peer.user.token_hash === hash) peer.disconnect(true);
     },
@@ -75,7 +76,7 @@ module.exports = function mountApplication({
   require('./access-profiles').mount(app, { auth, db: database, workDelivery });
   require('./team-work').mount(app, { auth, db: database, io, workDelivery });
   require('./agenda').mount(app, { auth, db: database });
-  require('./professional').mount(app, { auth, db: database });
+  require('./professional').mount(app, { auth, db: database, workDelivery });
   app.use('/exports/', exportReqs);
   app.use('/api/', ubcApi);
 

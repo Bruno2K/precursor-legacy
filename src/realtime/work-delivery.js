@@ -5,7 +5,7 @@ const { teamWork } = require('../modules/messaging');
 const { policyRevision, getEffective, permits } = require('../modules/access');
 
 // Lock live session records through emission. Revocation changes the same records.
-function createWorkDelivery(db, io) {
+function createWorkDelivery(db, io, supervision) {
   async function emit(conn, peers, events, teamId, expectedRevision, capability) {
     if (expectedRevision !== undefined && expectedRevision !== (await policyRevision(conn, true)))
       return;
@@ -54,6 +54,12 @@ function createWorkDelivery(db, io) {
   }
 
   const peers = () => [...io.sockets.sockets.values()];
+  const professionalPeers = () => [...(supervision?.sockets.values() ?? [])];
+  const notifyProfessionals = (ids) =>
+    to(
+      professionalPeers().filter((peer) => ids.includes(peer.user?.id)),
+      [['supervision-changed']],
+    );
   const queue = (event = 'receive_queue') => to(peers(), [[event, []]]);
   const coverage = (event = 'team-intake-changed') =>
     to(
@@ -84,7 +90,10 @@ function createWorkDelivery(db, io) {
     policyChanged: (ids, revision) => {
       const affected = peers().filter((peer) => ids.includes(peer.user?.id));
       for (const peer of affected) peer.data.teamWorkTeam = null;
-      return to(affected, [['access-policy-changed', { revision }]]);
+      return Promise.all([
+        to(affected, [['access-policy-changed', { revision }]]),
+        notifyProfessionals(ids),
+      ]);
     },
     user: (id, ...events) => to(userPeers(id), events),
     owner: (conn, id, ...events) => emit(conn, userPeers(id), events),
@@ -92,11 +101,20 @@ function createWorkDelivery(db, io) {
     team,
     intake,
     coverage,
+    disconnectProfessional: ({ id, hash }) => {
+      for (const peer of professionalPeers()) {
+        if ((id && peer.user?.id === id) || (hash && peer.user?.token_hash === hash))
+          peer.disconnect(true);
+      }
+    },
     accessChanged: (ids) =>
-      to(
-        peers().filter((peer) => ids.includes(peer.user?.id)),
-        [['team-work-changed']],
-      ),
+      Promise.all([
+        to(
+          peers().filter((peer) => ids.includes(peer.user?.id)),
+          [['team-work-changed']],
+        ),
+        notifyProfessionals(ids),
+      ]),
   };
 }
 module.exports = { createWorkDelivery };

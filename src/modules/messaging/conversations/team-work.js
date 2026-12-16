@@ -93,6 +93,53 @@ function searchPattern(search) {
   return '%' + search.trim().replace(/[!%_]/g, '!$&') + '%';
 }
 
+function teamQueue(conn, teamId, pattern = '%', entry) {
+  return query(
+    conn,
+    `SELECT work.*,COUNT(*) OVER () AS total FROM (
+            SELECT a.sessionid AS id,'handoff' AS kind,a.name,a.protocolo AS protocol,
+              a.work_revision AS revision,COALESCE(c.entered_ms,UNIX_TIMESTAMP(a.dtin)*1000) AS entered,c.reason,t.name AS originalTeam
+            FROM tab_atendein a LEFT JOIN app_work_coverage c ON c.kind='handoff' AND c.work_id=a.sessionid
+            LEFT JOIN app_teams t ON t.id=COALESCE(c.original_team_id,a.work_team_id)
+            WHERE a.work_team_id=? AND a.fkto=''
+            UNION ALL
+            SELECT c.work_id,'intake',q.name,q.protocolo,c.revision,c.entered_ms,c.reason,t.name
+            FROM app_work_coverage c JOIN tab_filain q ON q.sessionBotCcs=c.work_id AND q.status=?
+            JOIN app_teams t ON t.id=c.original_team_id
+            WHERE c.kind='intake' AND c.state='ready' AND c.team_id=?
+           ) AS work
+           WHERE (COALESCE(name,'') LIKE ? ESCAPE '!' OR COALESCE(protocol,'') LIKE ? ESCAPE '!')
+           AND (? IS NULL OR id=?)
+           ORDER BY entered,id LIMIT 50`,
+    [teamId, mappedQueueStatus, teamId, pattern, pattern, entry ?? null, entry ?? null],
+  );
+}
+
+async function supervision(conn, actor, teamId) {
+  if (Number(actor.perfil) !== 4 || !actor.professional_id)
+    throw fail('FORBIDDEN', 'A supervisão exige um cadastro profissional vigente.');
+  if (teamId !== undefined) id(teamId);
+  const state = await getEffective(conn, actor.id);
+  const groups = await query(
+    conn,
+    `SELECT t.id,t.name ${queueTeamJoin}
+     WHERE m.user_id=? AND u.perfil=4 AND u.status=1 AND LOWER(u.bloqueado)<>'sim'
+       AND t.receives_conversations=1 AND t.retired_at IS NULL ORDER BY t.name,t.id`,
+    [actor.id],
+  );
+  const teams = groups.filter(({ id }) => permits(actor, 'work.queue', state, teamResource(id)));
+  const team = teamId ? teams.find(({ id }) => id === teamId) : teams[0];
+  if (teamId && !team) throw fail('FORBIDDEN', 'Esta equipe está fora da sua supervisão.');
+  if (!team) return { teams, teamId: null, total: 0, entries: [] };
+  const rows = await teamQueue(conn, team.id);
+  return {
+    teams,
+    teamId: team.id,
+    total: Number(rows[0]?.total ?? 0),
+    entries: rows.map(({ protocol, entered }) => ({ protocol, entered })),
+  };
+}
+
 async function queue(db, actor, teamId, { search, entry } = {}) {
   requireLegacyAccess(actor, 'work.queue', operatorRequired);
   if (teamId !== undefined) id(teamId);
@@ -130,25 +177,7 @@ async function queue(db, actor, teamId, { search, entry } = {}) {
       ]);
       const absent = !!user?.work_absent;
       if (team) {
-        const rows = await query(
-          conn,
-          `SELECT work.*,COUNT(*) OVER () AS total FROM (
-            SELECT a.sessionid AS id,'handoff' AS kind,a.name,a.protocolo AS protocol,
-              a.work_revision AS revision,COALESCE(c.entered_ms,UNIX_TIMESTAMP(a.dtin)*1000) AS entered,c.reason,t.name AS originalTeam
-            FROM tab_atendein a LEFT JOIN app_work_coverage c ON c.kind='handoff' AND c.work_id=a.sessionid
-            LEFT JOIN app_teams t ON t.id=COALESCE(c.original_team_id,a.work_team_id)
-            WHERE a.work_team_id=? AND a.fkto=''
-            UNION ALL
-            SELECT c.work_id,'intake',q.name,q.protocolo,c.revision,c.entered_ms,c.reason,t.name
-            FROM app_work_coverage c JOIN tab_filain q ON q.sessionBotCcs=c.work_id AND q.status=?
-            JOIN app_teams t ON t.id=c.original_team_id
-            WHERE c.kind='intake' AND c.state='ready' AND c.team_id=?
-           ) AS work
-           WHERE (COALESCE(name,'') LIKE ? ESCAPE '!' OR COALESCE(protocol,'') LIKE ? ESCAPE '!')
-           AND (? IS NULL OR id=?)
-           ORDER BY entered,id LIMIT 50`,
-          [team.id, mappedQueueStatus, team.id, pattern, pattern, entry ?? null, entry ?? null],
-        );
+        const rows = await teamQueue(conn, team.id, pattern, entry);
         if (entry && rows.length !== 1) throw fail('FORBIDDEN', 'Entrada indisponível nesta fila.');
         return {
           accessRevision,
@@ -420,6 +449,7 @@ async function handoff(db, actor, session, input, online) {
 
 module.exports = {
   queue,
+  supervision,
   queueSubscribers,
   intakeNotice,
   claimEntry,

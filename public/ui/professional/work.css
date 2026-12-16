@@ -95,3 +95,20 @@ a {
   color: inherit;
   font: inherit;
 }
+
+#professional-supervision:not([hidden]) {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--lm-line);
+  border-radius: 10px;
+}
+
+#professional-supervision select,
+#professional-supervision button {
+  max-inline-size: 100%;
+  margin-block: 0.25rem;
+}
+
+#supervision-queue li {
+  overflow-wrap: anywhere;
+}
