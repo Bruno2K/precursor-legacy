@@ -30,10 +30,12 @@
       accountMenu.setAttribute('aria-label', 'Menu da conta: ' + account.textContent.trim());
       accountMenu.title = 'Opções da conta';
     }
-    window.LMTabs?.mount(document, '[data-sup-tab]');
+    window.LMTabs?.mount(document, '[data-sup-tab]:not([hidden])');
     document.addEventListener('lm:tabchange', (event) => {
       if (event.detail.panel.startsWith('sup-team-'))
-        document.getElementById('sup-team-count').hidden = event.detail.panel === 'sup-team-2';
+        document.getElementById('sup-team-count').hidden = !['sup-team-0', 'sup-team-1'].includes(
+          event.detail.panel,
+        );
     });
     document
       .querySelectorAll(

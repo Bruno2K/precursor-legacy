@@ -90,6 +90,19 @@
           >
             Consultar auditoria
           </button>
+          <button
+            type="button"
+            id="sup-team-tab-3"
+            data-sup-tab="sup-team-3"
+            role="tab"
+            aria-selected="false"
+            aria-controls="sup-team-3"
+            tabindex="-1"
+            hidden
+            data-manager-only
+          >
+            Gerenciar equipes
+          </button>
         </div>
         <div class="team-work-pane">
           <p id="sup-team-count" class="sup-team-count" role="status">Carregando equipe…</p>
@@ -166,6 +179,59 @@
               </div>
             </div>
           </div>
+          <section
+            id="sup-team-3"
+            class="decision-record teams-panel"
+            role="tabpanel"
+            aria-labelledby="sup-team-tab-3"
+            hidden
+          >
+            <div class="team-toolbar">
+              <h2>Equipes</h2>
+              <button type="button" class="btn btn-primary" id="teams-add" disabled>
+                Adicionar equipe
+              </button>
+            </div>
+            <p id="teams-status" role="status"></p>
+            <button type="button" class="btn sup-secondary" id="teams-refresh" hidden>
+              Atualizar equipes e referências
+            </button>
+            <form id="teams-editor" class="teams-editor" hidden>
+              <h3 id="teams-editor-title">Nova equipe</h3>
+              <label class="sup-field" for="teams-name"
+                >Nome da equipe
+                <input class="form-control" id="teams-name" required maxlength="100" />
+              </label>
+              <fieldset>
+                <legend>Pode receber</legend>
+                <label><input type="checkbox" id="teams-conversations" /> Conversas</label>
+                <label><input type="checkbox" id="teams-requests" /> Solicitações</label>
+              </fieldset>
+              <fieldset>
+                <legend>Integrantes</legend>
+                <label class="sup-field" for="teams-search"
+                  >Buscar pessoa por nome
+                  <input class="form-control" type="search" id="teams-search" />
+                </label>
+                <p id="teams-member-status" role="status"></p>
+                <div id="teams-people" class="teams-people"></div>
+              </fieldset>
+              <p id="teams-editor-error" role="alert"></p>
+              <div class="teams-actions">
+                <button class="btn btn-primary" id="teams-save" type="submit">Salvar equipe</button>
+                <button class="btn sup-secondary" id="teams-cancel" type="button">Cancelar</button>
+              </div>
+            </form>
+            <ul id="teams-list" class="teams-list"></ul>
+            <details class="teams-inventory" id="teams-inventory" hidden>
+              <summary>Setores e referências da Jornada</summary>
+              <p>
+                Prepare a correspondência de cada etapa publicada. A Jornada continua usando os
+                setores atuais.
+              </p>
+              <div id="teams-journeys"></div>
+            </details>
+          </section>
           <section id="sup-team-2" role="tabpanel" aria-labelledby="sup-team-tab-2" hidden>
             <section class="sup-audit-exports audit-workspace" aria-label="Exportar auditoria">
               <h2>Auditoria de acessos e bloqueios</h2>
@@ -577,6 +643,7 @@
     <script src="/ui/supervisor/admin-forms.js"></script>
     <script src="/ui/supervisor/team.js"></script>
     <script src="/ui/supervisor/team-controller.js"></script>
+    <script src="/ui/supervisor/teams.js"></script>
     <script src="/ui/supervisor/availability.js"></script>
     <script src="/ui/supervisor/audit.js"></script>
     <script src="/runtime-config.js"></script>

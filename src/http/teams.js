@@ -1,0 +1,60 @@
+'use strict';
+const { csrf } = require('../platform/security');
+const teams = require('../modules/teams');
+
+const status = {
+  UNAUTHENTICATED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  VALIDATION: 400,
+  CONFLICT: 409,
+};
+
+function mount(app, { auth, db }) {
+  function endpoint(run) {
+    return async (req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      try {
+        const actor = await auth.authenticate(req.headers);
+        res.json(await run(actor, req));
+      } catch (error) {
+        const code = Object.hasOwn(status, error.code) ? error.code : 'INTERNAL';
+        if (code === 'INTERNAL')
+          console.error(
+            JSON.stringify({ event: 'teams_request_failed', code: error.code || 'ERROR' }),
+          );
+        res.status(status[code] || 500).json({
+          error: code,
+          message:
+            code === 'INTERNAL' ? 'Não foi possível concluir. Tente novamente.' : error.message,
+        });
+      }
+    };
+  }
+  const base = '/api/teams';
+  app.get(
+    base,
+    endpoint((actor) => teams.overview(db, actor)),
+  );
+  app.get(
+    base + '/destinations/:kind',
+    endpoint((actor, req) => teams.destinations(db, actor, req.params.kind)),
+  );
+  app.post(
+    base,
+    csrf,
+    endpoint((actor, req) => teams.save(db, actor, req.body)),
+  );
+  app.put(
+    base + '/:id',
+    csrf,
+    endpoint((actor, req) => teams.save(db, actor, req.body, req.params.id)),
+  );
+  app.post(
+    base + '/journey-mappings',
+    csrf,
+    endpoint((actor, req) => teams.mapJourney(db, actor, req.body)),
+  );
+}
+
+module.exports = { mount };

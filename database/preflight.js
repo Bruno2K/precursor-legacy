@@ -52,6 +52,9 @@ const requiredTables = Object.freeze([
   'app_journey_sectors',
   'app_journey_sessions',
   'app_journey_metrics',
+  'app_teams',
+  'app_team_members',
+  'app_team_journey_mappings',
 ]);
 async function assertCompatible(
   database,
