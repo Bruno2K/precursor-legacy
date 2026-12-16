@@ -84,12 +84,21 @@ test('uma intenção personalizada precisa constar no catálogo para ser usada n
   assert.equal(result.reason, 'routed');
 });
 
+test('uma pergunta preserva linhas sem aceitar outros caracteres de controle', () => {
+  const draft = graph(randomUUID(), randomUUID());
+  draft.nodes[0].text = 'Qual serviço?\r\nEscolha uma opção.';
+  const prepared = validate(prepare(draft), []);
+  assert.equal(prepared.nodes[0].text, 'Qual serviço?\nEscolha uma opção.');
+  draft.nodes[0].text = 'Qual serviço?\tEscolha.';
+  assert.throws(() => prepare(draft), { code: 'VALIDATION' });
+});
+
 const port = Number(process.env.TR_MARIADB_PORT || 0);
 test(
   'TR-01 a TR-04: jornada, contingência, tomada, recibos e métricas no fluxo HTTP',
   {
     skip: !port && 'Use MariaDB descartável sem provedor.',
-    timeout: 90000,
+    timeout: process.env.TR_PLAYWRIGHT_MODULE ? 180000 : 90000,
   },
   async (t) => {
     assert.equal(process.env.LOCAL_TEST_MODE, 'true');
@@ -558,6 +567,48 @@ test(
       scope,
     ]);
     assert.equal(versions.total, 3);
+    if (process.env.TR_PLAYWRIGHT_MODULE) {
+      await q('UPDATE tab_usuarios SET work_absent=0 WHERE id IN (?)', [[bia, rui]]);
+      await change('draft', {
+        draft: {
+          ...draft,
+          nodes: [
+            {
+              ...draft.nodes[0],
+              options: draft.nodes[0].options.map((option) =>
+                option.to === 'agenda' ? { ...option, to: 'servico' } : option,
+              ),
+            },
+            ...draft.nodes.slice(1),
+            {
+              id: 'servico',
+              type: 'menu',
+              name: 'Qual serviço?',
+              text: 'Qual serviço?',
+              options: [{ label: 'Consulta inicial', aliases: ['consulta'], to: 'unidade' }],
+            },
+            {
+              id: 'unidade',
+              type: 'menu',
+              name: 'Qual unidade?',
+              text: 'Qual unidade?',
+              options: [{ label: 'Centro', aliases: [], to: 'agenda' }],
+            },
+          ],
+        },
+      });
+      const counts = () =>
+        q(`SELECT
+        (SELECT COUNT(*) FROM app_journey_sessions) AS sessions,
+        (SELECT COUNT(*) FROM app_work_coverage WHERE kind='intake') AS queued,
+        (SELECT COUNT(*) FROM app_outbox WHERE endpoint='INBOX_JOURNEY') AS outbox`);
+      const initialCounts = await counts();
+      const { exerciseJourney } = require('../scripts/test-journey-studio-browser.cjs');
+      const { chromium } = require(process.env.TR_PLAYWRIGHT_MODULE);
+      await exerciseJourney({ origin, password, chromium, capture: process.env.TR_CAPTURE_DIR });
+      assert.deepEqual(await counts(), initialCounts);
+      assert.equal((await queued(1, 'human')).version, v1);
+    }
     console.log(
       'TR: publicação, 5 cenários sem envio, duas ordens tomada/correção, replay e indicadores verificados.',
     );

@@ -18,6 +18,7 @@
     <script defer src="/ui/shared/sidebar.js"></script>
     <script defer src="/application-shell.js"></script>
     <script defer src="/features/inbox-journey/canvas.js"></script>
+    <script defer src="/features/inbox-journey/simulation.js"></script>
     <script defer src="/features/inbox-journey/journey.js"></script>
     <link rel="stylesheet" href="/ui/shared/product.css" />
     <link rel="stylesheet" href="/features/inbox-journey/studio.css" />
@@ -29,7 +30,6 @@
     <main class="lm-journey-main" id="main-content">
       <header class="journey-page-heading">
         <div class="journey-heading-line">
-          <a id="journey-back" href="/atendente/chat.html">Voltar a Meu trabalho</a>
           <h1 id="journey-title">Repasses da jornada</h1>
           <p id="notice" role="status" tabindex="-1">Carregando jornada…</p>
         </div>
@@ -44,17 +44,6 @@
         <div id="assigned"></div>
       </section>
       <div id="management" hidden>
-        <div class="journey-context-bar">
-          <div class="journey-overview">
-            <strong id="channel-state"></strong>
-            <span id="channel-context"></span>
-          </div>
-          <nav id="journey-other-work" class="actions" aria-label="Áreas da jornada" hidden>
-            <a href="/jornada?modo=fila" data-pane-link="queue-pane">Acompanhar entradas</a>
-            <a href="/jornada" data-pane-link="assignment">Ver meus repasses</a>
-            <a href="/jornada?modo=edicao" data-pane-link="edit-pane">Editar fluxo de entrada</a>
-          </nav>
-        </div>
         <div id="journey-editor-bar" hidden>
           <nav id="journey-nav" class="actions" aria-label="Etapas da edição">
             <button data-target="edit-pane" aria-pressed="true" type="button">Editor</button>
@@ -65,39 +54,44 @@
           </nav>
           <div id="journey-draft-actions" class="actions" hidden>
             <p id="draft-state"></p>
-            <button form="draft" type="submit" class="primary">Salvar rascunho</button>
+            <button id="load-latest-draft" type="button" hidden>Carregar rascunho salvo</button>
+            <button id="save-draft" form="draft" type="submit" class="primary">
+              Salvar rascunho
+            </button>
           </div>
         </div>
         <section id="channel-pane" data-pane aria-labelledby="channel-title" hidden>
           <header class="flow-phase-heading">
-            <div>
-              <h2 id="channel-title" tabindex="-1">Publicação no canal</h2>
-              <p id="publication-note"></p>
-            </div>
+            <h2 id="channel-title" tabindex="-1">Publicação</h2>
           </header>
           <div class="flow-publish-workbench">
-            <section aria-labelledby="flow-publish-heading">
-              <h3 id="flow-publish-heading">Mudança para próximas entradas</h3>
+            <div class="flow-publication-draft">
+              <h3>Rascunho</h3>
+              <p id="publication-note"></p>
               <div class="actions">
                 <button id="publish" class="primary" type="button">Publicar rascunho salvo</button>
                 <button id="pause" type="button">Pausar jornada</button>
               </div>
-            </section>
-            <details id="previous-versions" open>
-              <summary>Versões anteriores</summary>
-              <div class="actions">
-                <label>Versão publicada anteriormente<select id="versions"></select></label>
-                <button id="restore" type="button">Restaurar para novas entradas</button>
-              </div>
-            </details>
-          </div>
-          <div id="channel-decision" class="journey-overview" hidden>
-            <p id="channel-decision-text" tabindex="-1"></p>
-            <div class="actions">
-              <button id="confirm-channel" type="button" class="primary"></button>
-              <button id="cancel-channel" type="button">Voltar sem alterar</button>
+            </div>
+            <div class="flow-version-history" aria-labelledby="version-heading">
+              <h3 id="version-heading">Versões publicadas</h3>
+              <p>As versões são imutáveis. A data indica quando cada versão foi publicada.</p>
+              <p id="version-empty" hidden>Nenhuma versão publicada.</p>
+              <ol id="version-history"></ol>
             </div>
           </div>
+          <dialog
+            id="channel-decision"
+            aria-labelledby="channel-decision-title"
+            aria-describedby="channel-decision-text"
+          >
+            <h3 id="channel-decision-title">Revisar alteração</h3>
+            <p id="channel-decision-text"></p>
+            <div class="actions">
+              <button id="cancel-channel" type="button" autofocus>Cancelar</button>
+              <button id="confirm-channel" type="button" class="primary"></button>
+            </div>
+          </dialog>
         </section>
         <section id="edit-pane" data-pane aria-labelledby="draft-title" hidden>
           <h2 id="draft-title" class="journey-visually-hidden">Rascunho da jornada</h2>
@@ -217,55 +211,64 @@
           </form>
         </section>
         <section id="test-pane" data-pane aria-labelledby="simulate-title" hidden>
-          <header class="flow-phase-heading">
-            <div>
-              <h2 id="simulate-title" tabindex="-1">Simular sem envio</h2>
-              <p id="simulation-source"></p>
+          <div class="flow-chat">
+            <header class="flow-chat-header">
+              <div>
+                <h2 id="simulate-title" tabindex="-1">Conversa simulada</h2>
+                <p>Teste sem envio, sem entrar na fila e sem alterar a publicação.</p>
+              </div>
+              <div class="flow-chat-settings">
+                <label
+                  >Modelo
+                  <select id="simulation-version"></select
+                ></label>
+                <label
+                  >Cenário
+                  <select id="simulation-scenario">
+                    <option value="normal">Entrada administrativa</option>
+                    <option value="media">Mídia fictícia</option>
+                    <option value="timeout">Silêncio até o prazo</option>
+                    <option value="active_human">Conversa humana ativa</option>
+                    <option value="shared_phone">Telefone compartilhado</option>
+                    <option value="off_hours">Fora do expediente</option>
+                    <option value="send_failure">Falha no envio</option>
+                    <option value="sector_unavailable">Setor indisponível</option>
+                    <option value="reminder_reply">Resposta a lembrete</option>
+                  </select>
+                </label>
+                <button id="simulation-reset" type="button">Reiniciar conversa</button>
+              </div>
+            </header>
+            <div
+              class="flow-chat-content"
+              id="simulation-scroll"
+              tabindex="0"
+              aria-label="Histórico do teste"
+            >
+              <ol id="simulation-turns" role="log" aria-label="Mensagens da conversa"></ol>
+              <p id="simulation-result" hidden></p>
             </div>
-          </header>
-          <div class="flow-sim-workbench">
-            <div>
-              <div
-                id="simulation-options"
-                class="actions"
-                aria-label="Respostas da primeira pergunta"
-              ></div>
-              <form id="simulate">
-                <div class="fields">
-                  <label
-                    >Modelo
-                    <select id="simulation-version" name="version"></select
-                  ></label>
-                  <label
-                    >Cenário
-                    <select name="scenario">
-                      <option value="normal">Entrada administrativa</option>
-                      <option value="media">Mídia fictícia</option>
-                      <option value="timeout">Silêncio até o prazo</option>
-                      <option value="active_human">Conversa humana ativa</option>
-                      <option value="shared_phone">Telefone compartilhado</option>
-                      <option value="off_hours">Fora do expediente</option>
-                      <option value="send_failure">Falha no envio</option>
-                      <option value="sector_unavailable">Setor indisponível</option>
-                      <option value="reminder_reply">Resposta a lembrete</option>
-                    </select></label
-                  >
-                  <label
-                    >Respostas fictícias, uma por linha
-                    <textarea name="answers" rows="3"></textarea>
-                  </label>
-                </div>
-                <button type="submit" class="primary">Simular</button>
-              </form>
-            </div>
-            <div id="simulation" class="flow-transcript" aria-live="polite">
-              <h3>Conversa simulada</h3>
-              <p>Escolha um cenário para acompanhar o resultado aqui.</p>
-            </div>
+            <div
+              id="simulation-options"
+              class="flow-quick-replies"
+              aria-label="Respostas rápidas"
+              hidden
+            ></div>
+            <form id="simulate" class="flow-chat-composer">
+              <label class="journey-visually-hidden" for="simulation-answer"
+                >Responder como paciente</label
+              >
+              <textarea
+                id="simulation-answer"
+                rows="1"
+                maxlength="80"
+                placeholder="Digite uma resposta"
+                aria-describedby="simulation-status"
+              ></textarea>
+              <button type="submit" class="primary">Enviar</button>
+            </form>
+            <p id="simulation-status" role="status"></p>
           </div>
-          <button class="flow-publication-link" data-target="channel-pane" type="button">
-            Ir para publicação
-          </button>
         </section>
         <section id="queue-pane" data-pane aria-labelledby="queue-title" hidden>
           <header class="flow-phase-heading">

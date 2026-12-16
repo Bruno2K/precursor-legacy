@@ -323,6 +323,95 @@ html[data-theme='dark'] .flow-studio {
   list-style: none;
 }
 
+.flow-inspector-content .journey-step {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.flow-inspector-content .journey-step > summary {
+  padding: 0 0 0.45rem;
+  border-bottom: 1px solid var(--journey-line);
+  color: var(--journey-text);
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.flow-inspector-content :is(input, select, textarea) {
+  width: 100%;
+  border-radius: 0.55rem;
+}
+
+.flow-inspector-content textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.flow-inspector-content label {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.flow-inspector-content :is(.flow-option-fields, .flow-sector-fields) {
+  min-width: 0;
+  margin: 0.3rem 0;
+  padding: 0.7rem;
+  border: 1px solid var(--journey-line);
+  border-radius: 0.65rem;
+  background: var(--journey-canvas);
+}
+
+.flow-inspector-content .flow-option-fields .fields {
+  gap: 0.55rem;
+  margin-block: 0 0.6rem;
+}
+
+.flow-inspector-content .flow-option-fields .actions {
+  gap: 0.35rem;
+}
+
+.flow-inspector-content .flow-option-fields button {
+  font-size: 0.8rem;
+}
+
+.lm-journey-main .flow-remove {
+  color: var(--journey-error);
+}
+
+.flow-inspector-content .flow-add-option {
+  border-color: var(--journey-link);
+  color: var(--journey-link);
+}
+
+.flow-inspector-content .flow-sector-member {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2rem;
+}
+
+.flow-inspector-content .flow-sector-member input {
+  width: auto;
+  accent-color: var(--journey-link);
+}
+
+.flow-inspector-empty {
+  padding: 0.65rem;
+  border: 1px dashed var(--journey-control);
+  border-radius: 0.55rem;
+}
+
+#intent-list {
+  display: grid;
+  gap: 0.35rem;
+}
+
+#intent-list > li {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--journey-line);
+  border-radius: 0.55rem;
+  background: var(--journey-canvas);
+}
+
 @media (max-width: 740px) {
   .flow-edit-workbench #flow-inspector {
     position: absolute;

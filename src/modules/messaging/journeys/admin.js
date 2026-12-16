@@ -70,7 +70,7 @@ async function overview(db, actor) {
       const settings = await channel(conn, scope);
       const versions = await query(
         conn,
-        'SELECT version,published_at AS publishedAt FROM app_journey_versions WHERE scope=? ORDER BY version DESC LIMIT 100',
+        'SELECT version,published_at AS publishedAt FROM app_journey_versions WHERE scope=? ORDER BY version DESC',
         [scope],
       );
       return {
@@ -130,6 +130,7 @@ function saveDraft(db, actor, { revision, draft }) {
       scope,
     ]);
     await recordAudit(conn, actor.id, 'draft_saved', scope);
+    return { savedDraft: graph };
   });
 }
 
@@ -398,6 +399,11 @@ async function simulate(
       );
       const linked = new Map(mappings.map(({ node_id, team_id }) => [node_id, team_id]));
       const transcript = [];
+      const turns = [];
+      function say(text) {
+        transcript.push(text);
+        turns.push({ role: 'bot', text });
+      }
       async function result(reason, intent = 'human_handoff', sector = null, teamId = null) {
         let queue = sector ?? 'Recepção geral';
         let placement;
@@ -413,6 +419,8 @@ async function simulate(
         }
         return {
           transcript,
+          turns,
+          quickReplies: [],
           status: 'human',
           reason,
           intent,
@@ -433,10 +441,13 @@ async function simulate(
       if (scenario === 'send_failure') return result('send_failed');
       if (scenario === 'media') return result('media');
       let state = { node_key: graph.start, attempts: 0, steps: 0 };
-      transcript.push(
-        graph.greeting + '\n' + prompt(graph.nodes.find(({ id }) => id === graph.start)),
-      );
+      say(graph.greeting);
+      const first = prompt(graph.nodes.find(({ id }) => id === graph.start));
+      // Keep the legacy transcript as a list of bot messages.
+      transcript[0] += '\n' + first;
+      turns.push({ role: 'bot', text: first });
       for (const answer of answers) {
+        turns.push({ role: 'patient', text: answer });
         const next = advance(graph, state, answer);
         if (!next.text) {
           const teamId = linked.get(next.route) ?? next.teamId;
@@ -449,11 +460,15 @@ async function simulate(
           return result(next.reason, next.intent, next.sector, teamId);
         }
         state = { node_key: next.node, attempts: next.attempts, steps: next.steps };
-        transcript.push(next.text);
+        say(next.text);
       }
       if (scenario === 'timeout') return result('timeout');
       return {
         transcript,
+        turns,
+        quickReplies: graph.nodes
+          .find(({ id }) => id === state.node_key)
+          .options.map(({ label }, index) => ({ label, answer: String(index + 1) })),
         status: 'waiting',
         identity: 'manual_review',
         version: selected ?? null,

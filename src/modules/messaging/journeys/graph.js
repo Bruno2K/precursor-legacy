@@ -44,18 +44,19 @@ function explicit(value) {
     .trim();
   return /^[a-z0-9]+(?:[ -][a-z0-9]+)*$/.test(key) ? key : null;
 }
-function label(value, max, what) {
+function label(value, max, what, multiline = false) {
   if (
     typeof value !== 'string' ||
     !value.trim() ||
     value.trim().length > max ||
-    /[\p{Cc}<>]/u.test(value)
+    /[\p{Cc}<>]/u.test(multiline ? value.replaceAll('\n', '') : value)
   )
     throw fail('VALIDATION', 'Confira ' + what + '.');
   return value.trim();
 }
-function message(value, what) {
-  const result = label(value, 320, what);
+function message(value, what, multiline = false) {
+  const source = multiline && typeof value === 'string' ? value.replace(/\r\n?/g, '\n') : value;
+  const result = label(source, 320, what, multiline);
   if (
     /\b(?:sintoma\w*|diagnostic\w*|medicamento\w*|remedio\w*|receita\w*|dosagem\w*|cpf|senha|prontuario\w*|laudo\w*|dor|febre)\b/.test(
       normalize(result),
@@ -122,7 +123,7 @@ function prepare(input, { draft = false, customIntents = [] } = {}) {
         to: option.to === '' ? '' : target(option.to),
       };
     });
-    return { id, name, type: 'menu', text: field(message, node.text, 'a pergunta'), options };
+    return { id, name, type: 'menu', text: field(message, node.text, 'a pergunta', true), options };
   });
   return {
     ...(input.triage === true ? { triage: true } : {}),
