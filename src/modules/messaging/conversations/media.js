@@ -46,7 +46,11 @@ function createMediaService({ database, enqueue, cdn, channel, mediaStore }) {
         [phone],
       );
       if (!conversation) throw fail('CONFLICT', 'Atendimento não está ativo');
-      if (!isSupervisor(actor) && conversation.fkto !== actor.id) throw fail('FORBIDDEN');
+      if (
+        (conversation.work_revision > 0 && !conversation.fkto) ||
+        (!isSupervisor(actor) && conversation.fkto !== actor.id)
+      )
+        throw fail('FORBIDDEN');
       require('../../../integrations/messaging-requests').assertConversationChannel(conversation);
       await assertIntakeChannel(connection, conversation.sessionBotCcs, currentAccount());
       const key = createHash('sha256')

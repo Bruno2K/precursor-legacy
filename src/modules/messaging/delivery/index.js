@@ -508,12 +508,22 @@ async function deliverOutbox(
     0,
   );
 }
+// Order live delivery against commits which change the conversation's owner.
+function withConversationOwner(db, sessionId, deliver) {
+  return transaction(db, async (conn) => {
+    const [row] = await query(conn, 'SELECT fkto FROM tab_atendein WHERE sessionid=? FOR UPDATE', [
+      sessionId,
+    ]);
+    if (row?.fkto) await deliver(row.fkto, conn);
+  });
+}
 module.exports = {
   normalizeBatch,
   webhookAuth,
   receiveBatch,
   applyInbox,
   processIncoming,
+  withConversationOwner,
   enqueue,
   enqueueAgendaReminder,
   enqueueJourneyReply,

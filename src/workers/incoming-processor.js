@@ -1,6 +1,7 @@
 'use strict';
 module.exports = function createIncomingProcessor({
   messaging,
+  workDelivery,
   database,
   io,
   readLegacyHoliday,
@@ -12,19 +13,26 @@ module.exports = function createIncomingProcessor({
     return messaging.processIncoming(
       database,
       async (result) => {
-        if (result.active)
-          io.to('user:' + result.active.fkto).emit('receive_chat', {
-            ...result,
-            fkto: result.active.fkto,
-          });
-        if (result.absence?.newReply && result.active)
-          io.to('user:' + result.active.fkto).emit('receive_queue', []);
+        const queueChanged = () =>
+          workDelivery ? workDelivery.queue() : io.emit('receive_queue', []);
+        if (result.active) {
+          const deliver = (owner, conn) => {
+            if (!owner) return;
+            const events = [['receive_chat', { ...result, fkto: owner }]];
+            if (result.absence?.newReply) events.push(['receive_queue', []]);
+            if (workDelivery) return workDelivery.owner(conn, owner, ...events);
+            for (const event of events) io.to('user:' + owner).emit(...event);
+          };
+          if (messaging.withConversationOwner) {
+            await messaging.withConversationOwner(database, result.sessionid, deliver);
+          } else deliver(result.active.fkto);
+        }
         if (result.guidance?.handled || result.queueChanged) {
-          if (result.guidance?.queueChanged || result.queueChanged) io.emit('receive_queue', []);
+          if (result.guidance?.queueChanged || result.queueChanged) await queueChanged();
           return;
         }
         if (!result.created) return;
-        io.emit('receive_queue', []);
+        await queueChanged();
         if (result.absence?.closed) return;
         const closed = result.absence?.configured ? [] : await readLegacyHoliday();
         if (closed.length)

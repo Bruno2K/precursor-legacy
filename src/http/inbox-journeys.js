@@ -10,7 +10,7 @@ const status = {
   CONFLICT: 409,
 };
 
-function mount(app, { auth, db, publicDirectory, io }) {
+function mount(app, { auth, db, publicDirectory, workDelivery }) {
   const base = '/api/inbox-journey';
   const endpoint =
     (operation, queueChanged = false) =>
@@ -19,7 +19,7 @@ function mount(app, { auth, db, publicDirectory, io }) {
       try {
         const actor = await auth.authenticate(req.headers);
         const result = await operation(actor, req);
-        if (queueChanged) io.emit('receive_queue', []);
+        if (queueChanged) await workDelivery.queue();
         res.json(result);
       } catch (error) {
         const code = Object.hasOwn(status, error.code) ? error.code : 'INTERNAL';

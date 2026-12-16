@@ -7,6 +7,7 @@ const { errorHandler, apiNotFound } = require('./errors');
 module.exports = function mountApplication({
   app,
   io,
+  workDelivery,
   auth,
   database,
   ready,
@@ -69,7 +70,13 @@ module.exports = function mountApplication({
   require('./availability').mount(app, { auth, db: database });
   require('./customers').mount(app, { auth, db: database });
   require('./attendance-requests').mount(app, { auth, db: database });
-  require('./inbox-journeys').mount(app, { auth, db: database, publicDirectory, io });
+  require('./inbox-journeys').mount(app, { auth, db: database, publicDirectory, io, workDelivery });
+  require('./teams').mount(app, {
+    auth,
+    db: database,
+    notify: () => workDelivery.queue('team-intake-changed'),
+  });
+  require('./team-work').mount(app, { auth, db: database, io, workDelivery });
   require('./agenda').mount(app, { auth, db: database });
   require('./professional').mount(app, { auth, db: database });
   app.use('/exports/', exportReqs);

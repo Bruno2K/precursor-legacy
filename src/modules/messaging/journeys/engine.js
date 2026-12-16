@@ -14,6 +14,8 @@ const {
   recordAudit,
 } = require('./repository');
 
+const { mappedQueueStatus } = require('../conversations/coverage');
+
 const automationQueueStatus = 8;
 const mode = () =>
   process.env.LOCAL_TEST_MODE === 'true' && process.env.ENABLE_PROVIDER_SENDS === 'false'
@@ -26,8 +28,12 @@ const requestReason = (reason, intent) =>
       ? 'human_handoff'
       : 'identity_unconfirmed';
 
-async function handoff(conn, row, { reason, intent = 'human_handoff', sector = null }) {
-  if (sector && !(await sectorReady(conn, row.scope, sector))) {
+async function handoff(
+  conn,
+  row,
+  { reason, intent = 'human_handoff', sector = null, mapped = false },
+) {
+  if (!mapped && sector && !(await sectorReady(conn, row.scope, sector))) {
     sector = null;
     reason = 'sector_unavailable';
   } else if (reason === 'routed') {
@@ -45,9 +51,15 @@ async function handoff(conn, row, { reason, intent = 'human_handoff', sector = n
   );
   await query(
     conn,
-    `UPDATE tab_filain SET status=IF(status=?,1,status),intent=?,optValue=?
+    `UPDATE tab_filain SET status=IF(status=?, ?,status),intent=?,optValue=?
     WHERE sessionBotCcs=?`,
-    [automationQueueStatus, intent, sector ?? 'Recepção geral', row.queue_id],
+    [
+      automationQueueStatus,
+      mapped ? mappedQueueStatus : 1,
+      intent,
+      sector ?? 'Recepção geral',
+      row.queue_id,
+    ],
   );
   return { handled: true, queueChanged: true, reason, intent, sector };
 }
@@ -90,7 +102,7 @@ async function simulatedReply(conn, enqueueReply, message) {
   }
 }
 
-function createEngine({ enqueueReply, classifyReminder, channelNumber }) {
+function createEngine({ enqueueReply, classifyReminder, channelNumber, routeCoverage }) {
   async function respond(conn, { msg, active, sessionid, created, number }) {
     const account = msg.uid;
     if (typeof account !== 'string' || !account) return null;
@@ -196,7 +208,10 @@ function createEngine({ enqueueReply, classifyReminder, channelNumber }) {
       };
     } else {
       next = advance(graph, row, msg.message_type === 'chat' ? msg.body_text : null);
-      if (!next.text) return handoff(conn, row, next);
+      if (!next.text) {
+        const mapped = next.route && routeCoverage && (await routeCoverage(conn, row, next.route));
+        return handoff(conn, row, { ...next, mapped });
+      }
     }
     const result = await simulatedReply(conn, enqueueReply, {
       text: next.text,

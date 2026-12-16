@@ -5,6 +5,8 @@ module.exports = {
   catalogValidation: require('./catalog/validation'),
   delivery: require('./delivery'),
   conversations: require('./conversations'),
+  mappedArrival: require('./conversations/coverage').mappedArrival,
+  teamWork: require('./conversations/team-work'),
   access: require('./conversations/access'),
   ...require('./conversations/read-model'),
   ...require('./conversations/media'),

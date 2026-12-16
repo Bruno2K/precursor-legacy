@@ -29,6 +29,11 @@ function database(patch = {}) {
             COLUMN_NAME,
           })),
           { TABLE_NAME: 'tab_ativo', COLUMN_NAME: 'codigo_template' },
+          { TABLE_NAME: 'tab_atendein', COLUMN_NAME: 'work_team_id' },
+          { TABLE_NAME: 'tab_usuarios', COLUMN_NAME: 'work_absent' },
+          { TABLE_NAME: 'app_teams', COLUMN_NAME: 'retired_at' },
+          { TABLE_NAME: 'app_audit', COLUMN_NAME: 'details' },
+          { TABLE_NAME: 'tab_atendein', COLUMN_NAME: 'work_revision' },
         ].filter((entry) => entry.COLUMN_NAME !== patch.missingColumn);
       else if (sql.includes('information_schema.STATISTICS'))
         rows = patch.indexes ?? [{ COLUMN_NAME: 'usuario', NON_UNIQUE: 0 }];
@@ -46,6 +51,7 @@ test('pré-publicação recusa schema parcialmente migrado, journal divergente e
   for (const patch of [
     { missingTable: 'app_quick_replies' },
     { missingColumn: 'message' },
+    { missingColumn: 'work_revision' },
     { history: [] },
     { history: [{ filename: '001_fixture.sql', checksum: 'other', state: 'applied' }] },
     { history: [{ filename: '001_fixture.sql', checksum: 'a', state: 'failed' }] },

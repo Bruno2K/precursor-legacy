@@ -54,6 +54,7 @@
     window.LMAttendanceWorkspace.mount({ openChat: commands.openChat });
     window.LMAttendanceActions.mount({ ...dependencies, commands });
     window.LMAttendanceEvents.mount({ ...dependencies, commands, view });
+    window.LMTeamWork?.mount({ socket, state });
     window.LMAttendanceRecording.mount({ state, commands, recorder: window.LMAudioRecorder });
   }
   window.LMAttendanceApplication = Object.freeze({ start });

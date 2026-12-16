@@ -197,3 +197,136 @@ html[data-theme='dark']
   .sup-form-status[data-error='true'] {
   color: #ffbac3;
 }
+
+.teams-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.teams-panel .team-toolbar {
+  justify-content: space-between;
+  align-items: center;
+}
+.teams-panel h2,
+.teams-panel h3,
+.teams-panel h4 {
+  margin: 0;
+  color: var(--lm-ink);
+}
+.teams-panel :is(button, summary, label:has(input[type='checkbox'])) {
+  min-height: 44px;
+}
+.teams-panel :is(input, select):not([type='checkbox']) {
+  width: 100%;
+  min-height: 44px;
+}
+.teams-panel :is(.teams-editor, .teams-list > li, .teams-sector) {
+  min-width: 0;
+  border: 1px solid var(--lm-line);
+  border-radius: 12px;
+  padding: 1rem;
+  background: var(--lm-surface);
+  color: var(--lm-ink);
+}
+.teams-editor:not([hidden]),
+.teams-list {
+  display: grid;
+  gap: 0.75rem;
+}
+.teams-list {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+.teams-editor fieldset {
+  min-width: 0;
+}
+.teams-editor fieldset label:has(input[type='checkbox']) {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+}
+.teams-editor input[type='checkbox'] {
+  flex: 0 0 auto;
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--retorna-action);
+}
+.teams-panel :focus-visible {
+  outline: 2px solid var(--retorna-focus);
+  outline-offset: 2px;
+}
+.teams-people {
+  max-height: 16rem;
+  overflow: auto;
+  padding: 0.25rem;
+}
+.teams-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.teams-inventory summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.teams-sector + .teams-sector {
+  margin-top: 0.75rem;
+}
+.teams-mapping {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem;
+  margin-block: 0.65rem;
+}
+.teams-mapping > :is(label, p),
+.teams-panel p:last-child {
+  margin: 0;
+}
+.teams-mapping p {
+  grid-column: 1/-1;
+}
+.teams-panel p:empty {
+  margin: 0;
+}
+@media (max-width: 570px) {
+  body[data-product-shell][data-supervisor-page='agentes']
+    .team-destinations:has(#sup-team-tab-3:not([hidden])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .teams-mapping {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .teams-mapping label {
+    width: 100%;
+  }
+}
+
+#team-retirement-dialog {
+  width: min(42rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.15rem;
+  border: 1px solid var(--lm-line);
+  border-radius: 12px;
+  background: var(--lm-surface);
+  color: var(--lm-ink);
+}
+#team-retirement-dialog::backdrop {
+  background: rgb(8 19 14 / 62%);
+}
+#team-retirement-items fieldset {
+  min-width: 0;
+  margin-block: 0.8rem;
+}
+#team-retirement-items legend,
+#team-retirement-items label {
+  color: var(--lm-ink);
+  overflow-wrap: anywhere;
+}
+#team-retirement-items select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+}

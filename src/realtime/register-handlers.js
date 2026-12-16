@@ -1,6 +1,7 @@
 'use strict';
 module.exports = function registerHandlers({
   io,
+  workDelivery,
   auth,
   database,
   channel,
@@ -52,6 +53,7 @@ module.exports = function registerHandlers({
     const context = {
       socket,
       io,
+      workDelivery,
       auth,
       database,
       channel,

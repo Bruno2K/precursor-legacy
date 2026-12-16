@@ -52,6 +52,12 @@ const requiredTables = Object.freeze([
   'app_journey_sectors',
   'app_journey_sessions',
   'app_journey_metrics',
+  'app_teams',
+  'app_team_members',
+  'app_team_journey_mappings',
+  'app_team_work_events',
+  'app_work_contingency',
+  'app_work_coverage',
 ]);
 async function assertCompatible(
   database,
@@ -73,7 +79,7 @@ async function assertCompatible(
     );
   const columns = await query(
     database,
-    "SELECT TABLE_NAME,COLUMN_NAME,CHARACTER_MAXIMUM_LENGTH FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('tab_usuarios','tab_ativo','app_quick_replies')",
+    "SELECT TABLE_NAME,COLUMN_NAME,CHARACTER_MAXIMUM_LENGTH FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('tab_usuarios','tab_ativo','tab_atendein','app_teams','app_audit','app_quick_replies')",
   );
   const password = columns.find(
     (column) => column.TABLE_NAME === 'tab_usuarios' && column.COLUMN_NAME === 'senha',
@@ -82,6 +88,11 @@ async function assertCompatible(
     throw Error('Coluna de senha incompatível. Nenhuma alteração automática foi executada.');
   for (const [table, column] of [
     ['tab_ativo', 'codigo_template'],
+    ['tab_atendein', 'work_team_id'],
+    ['tab_usuarios', 'work_absent'],
+    ['app_teams', 'retired_at'],
+    ['app_audit', 'details'],
+    ['tab_atendein', 'work_revision'],
     ['app_quick_replies', 'user_id'],
     ['app_quick_replies', 'position'],
     ['app_quick_replies', 'message'],

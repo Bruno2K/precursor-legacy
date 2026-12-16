@@ -1,8 +1,12 @@
 'use strict';
-function disconnectUser(io, id) {
-  for (const peer of io.sockets.sockets.values()) if (peer.user?.id === id) peer.disconnect(true);
+function disconnectUser(io, id, terminated = false) {
+  for (const peer of io.sockets.sockets.values()) {
+    if (peer.user?.id !== id) continue;
+    if (terminated) peer.emit('force_disconnect');
+    peer.disconnect(true);
+  }
 }
-module.exports = function registerAccounts({ socket, io, modules }) {
+module.exports = function registerAccounts({ socket, io, modules, workDelivery }) {
   const { accounts } = modules;
   const refresh = async () =>
     socket.emit('bi-listagents', JSON.stringify(await accounts.list(socket.user)));
@@ -25,7 +29,8 @@ module.exports = function registerAccounts({ socket, io, modules }) {
   });
   socket.on('del_agent', async (input) => {
     const id = await accounts.deactivate(socket.user, input);
-    disconnectUser(io, id);
+    disconnectUser(io, id, true);
+    await workDelivery.queue('team-intake-changed');
     await refresh();
   });
   socket.on('upd_agent_tracking', (input) => accounts.track(socket.user, input));

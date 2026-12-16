@@ -103,6 +103,15 @@
     });
 
     on('bi-atendein', async function (payload) {
+      if (payload.full && Number(sessionStorage.getItem('perfil')) === 3) {
+        const owned = new Set(decodeRows(payload.contacts).map(({ mobile }) => String(mobile)));
+        document
+          .querySelectorAll('.calls-list-group .user-list-item[id^="list"]')
+          .forEach((card) => {
+            const mobile = card.id.slice(4);
+            if (!owned.has(mobile)) removeConversation(mobile);
+          });
+      }
       if (payload.contacts.length > 0) {
         const logs = decodeRows(payload.logs);
         const contacts = decodeRows(payload.contacts);
@@ -124,6 +133,7 @@
       window.LMStaffRequests?.revoke(mobile);
       removeFromList(mobile);
       if (String(state.selectedMobile) !== String(mobile)) return;
+      window.LMComposer?.select('', '');
       state.selectedMobile = '';
       document.getElementById('userChatAvatar').classList.add('closedChat');
       document.getElementById('userMobileSpan').textContent = '';
@@ -467,6 +477,8 @@
 
     on('bi-transferRemove', async function (payload) {
       const mobile = payload.mobile;
+      const session = document.getElementById('chat' + mobile)?.dataset.sessionId;
+      if (payload.sessionid && session && payload.sessionid !== session) return;
       removeConversation(mobile);
     });
 
