@@ -506,7 +506,7 @@
   }
   const publicationDate = new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'short',
-    timeStyle: 'short',
+    timeStyle: 'medium',
   });
   const publicationImpact = () =>
     model.paused

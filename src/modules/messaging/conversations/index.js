@@ -1,6 +1,7 @@
 'use strict';
 const { createFromIntake } = require('../../attendance-requests');
 const { requestReason } = require('../journeys/engine');
+const { intents: journeyIntents } = require('../journeys/graph');
 const { metric, nowMs, assertIntakeChannel } = require('../journeys/repository');
 const { claimIntake, observeMessage } = require('../response-observation');
 const crypto = require('crypto');
@@ -125,7 +126,8 @@ async function promoteIntake(conn, user, row, audit, teamId = null) {
       { sessionid, fkto: user.id, closed: false },
       {
         operationId: journey.queue_id,
-        intent: journey.intent,
+        // The journey keeps its custom intent; requests use the existing administrative categories.
+        intent: journeyIntents.includes(journey.intent) ? journey.intent : 'question',
         reviewReason: requestReason(journey.reason, journey.intent),
       },
     );

@@ -468,7 +468,7 @@ async function simulate(
         turns,
         quickReplies: graph.nodes
           .find(({ id }) => id === state.node_key)
-          .options.map(({ label }, index) => ({ label, answer: String(index + 1) })),
+          .options.map(({ label }) => ({ label, answer: label })),
         status: 'waiting',
         identity: 'manual_review',
         version: selected ?? null,

@@ -426,6 +426,11 @@ test(
     const current = await queued(1, 'human');
     assert.equal(current.team_id, reception);
     const firstClaim = await claim(attendant, current, reception, 200);
+    const [request] = await q(
+      'SELECT intent,review_reason FROM app_attendance_requests WHERE session_id=?',
+      [firstClaim.sessionid],
+    );
+    assert.deepEqual({ ...request }, { intent: 'question', review_reason: 'identity_unconfirmed' });
     await claim(attendant, fourth, finance, 200);
     await q(
       `UPDATE app_journey_sessions j JOIN app_response_intakes i ON i.queue_id=j.queue_id
