@@ -71,6 +71,7 @@ module.exports = function mountApplication({
   require('./attendance-requests').mount(app, { auth, db: database });
   require('./inbox-journeys').mount(app, { auth, db: database, publicDirectory, io });
   require('./teams').mount(app, { auth, db: database });
+  require('./team-work').mount(app, { auth, db: database, io });
   require('./agenda').mount(app, { auth, db: database });
   require('./professional').mount(app, { auth, db: database });
   app.use('/exports/', exportReqs);

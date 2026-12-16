@@ -21,12 +21,7 @@ module.exports = function registerConversations({
   socket.on('send_chat', (input) => conversations.sendText(database, socket.user, input));
   socket.on('send_media', (input) => modules.sendMedia(socket.user, input));
   socket.on('send_welcome', (input) =>
-    modules.sender.text({
-      id: input.mobile + '@c.us',
-      msg: '',
-      media: 'chat',
-      clientMessageId: input.clientMessageId,
-    }),
+    conversations.sendWelcome(database, socket.user, input, modules.sender.text),
   );
   socket.on('send_register', async (input) => {
     await conversations.renameContact(database, socket.user, input);
@@ -44,14 +39,16 @@ module.exports = function registerConversations({
   socket.on('bi-close_chat', (input) => close(input, false));
   socket.on('bi-close_chat_super', (input) => close(input, true));
   socket.on('bi-atendein', async () =>
-    socket.emit('bi-atendein', historyPayload(await reads.assigned(socket.user), { limit: false })),
+    socket.emit(
+      'bi-atendein',
+      historyPayload(await reads.assigned(socket.user), { limit: false, full: true }),
+    ),
   );
-  socket.on('bi-answer_new_queue', async (input) =>
-    socket.emit('bi-answer_new_queue', {
-      ...input,
-      ...(await conversations.claim(database, socket.user, false)),
-    }),
-  );
+  socket.on('bi-answer_new_queue', async (input) => {
+    const result = await conversations.claim(database, socket.user, false);
+    socket.emit('bi-answer_new_queue', { ...input, ...result });
+    if (result.sessionid) io.emit('team-intake-changed');
+  });
   socket.on('bi-answer_new_prior', async (input) =>
     socket.emit('bi-answer_new_prior', {
       ...input,

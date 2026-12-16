@@ -453,6 +453,7 @@
         'sendMessageButton',
         'historyButton',
         'buttonTransfer',
+        'team-work-open',
         'buttonSignUp',
       ].forEach((id) => {
         document.getElementById(id).disabled = !mobile;

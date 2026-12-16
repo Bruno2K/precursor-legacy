@@ -36,6 +36,7 @@
     <link rel="stylesheet" href="/ui/operator/my-work.css" />
     <link rel="stylesheet" href="/ui/shared/product.css" />
     <link rel="stylesheet" href="/features/attendance/paged-work.css" />
+    <link rel="stylesheet" href="/features/attendance/team-work.css" />
   </head>
 
   <body class="lm-operator lm-chat" data-work-view="work">
@@ -87,6 +88,25 @@
                     <div></div>
                   </span>
                 </button>
+              </section>
+              <section id="team-work-panel" aria-labelledby="team-work-heading" hidden>
+                <h2 id="team-work-heading">Filas da equipe</h2>
+                <div class="team-work-controls">
+                  <label for="team-work-filter"
+                    >Equipe da fila
+                    <select id="team-work-filter">
+                      <option value="">Fila de entrada</option>
+                    </select>
+                  </label>
+                  <button type="button" id="team-work-refresh" class="op-button">
+                    Atualizar fila
+                  </button>
+                  <button type="button" id="team-work-resume" class="op-button" hidden>
+                    Consultar encaminhamento
+                  </button>
+                </div>
+                <p id="team-work-status" role="status"></p>
+                <div id="team-work-list"></div>
               </section>
               <div class="reception-assigned">
                 <div class="work-queue-tools">
@@ -197,6 +217,7 @@
                 <i class="fas fa-clipboard-list" aria-hidden="true"></i>
                 <span class="op-command-label">Solicitações</span>
               </button>
+              <button type="button" class="op-button" id="team-work-open" hidden>Encaminhar</button>
               <details class="conversation-more">
                 <summary>Mais ações</summary>
                 <div>
@@ -643,6 +664,25 @@
       </div>
     </div>
     <!-- Modal Encerramento End -->
+
+    <dialog id="team-work-dialog" aria-labelledby="team-work-title">
+      <form>
+        <h2 id="team-work-title">Encaminhar atendimento</h2>
+        <p>O texto não enviado fica no seu rascunho. A equipe recebe a conversa e seu histórico.</p>
+        <label for="team-work-destination">Equipe de destino</label>
+        <select id="team-work-destination"></select>
+        <p id="team-work-feedback" role="status"></p>
+        <div class="team-work-controls">
+          <button type="button" id="team-work-close" class="op-button">Voltar</button>
+          <button type="button" id="team-work-check" class="op-button" hidden>
+            Consultar confirmação
+          </button>
+          <button type="submit" id="team-work-confirm" class="op-button op-primary" disabled>
+            Confirmar encaminhamento
+          </button>
+        </div>
+      </form>
+    </dialog>
 
     <!-- Modal Transfer -->
     <div id="transferModal" class="modal">
@@ -1099,6 +1139,7 @@
     <script src="/features/attendance/staff-requests.js"></script>
     <script src="/features/attendance/conversation-booking.js"></script>
     <script src="/features/attendance/workspace.js"></script>
+    <script src="/features/attendance/team-work.js"></script>
     <script src="/features/attendance/application.js"></script>
   </body>
 </html>

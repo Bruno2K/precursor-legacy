@@ -1,0 +1,70 @@
+#team-work-panel {
+  padding-block: 0.85rem;
+  border-bottom: 1px solid var(--op-border);
+}
+#team-work-panel h2,
+#team-work-dialog h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+}
+.team-work-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+.team-work-controls label {
+  flex: 1 1 9rem;
+  min-width: 0;
+  margin: 0;
+}
+:is(#team-work-panel, #team-work-dialog) select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-block-start: 0.25rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--op-border);
+  border-radius: 8px;
+  color: var(--lm-ink);
+  background: var(--lm-surface);
+}
+:is(#team-work-panel, #team-work-dialog) :is(button, summary) {
+  min-height: 44px;
+  white-space: normal;
+}
+#team-work-list {
+  max-height: min(42vh, 20rem);
+  overflow: auto;
+  padding-inline: 3px;
+}
+#team-work-list details {
+  margin-block-start: 0.4rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--op-border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+#team-work-list summary {
+  cursor: pointer;
+  padding-block: 0.6rem;
+}
+#team-work-list details button {
+  margin-block-end: 0.5rem;
+}
+#team-work-dialog {
+  width: min(29rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.1rem;
+  border: 1px solid var(--op-border);
+  border-radius: 12px;
+  color: var(--lm-ink);
+  background: var(--lm-surface);
+}
+#team-work-dialog::backdrop {
+  background: rgb(8 19 14 / 62%);
+}
+:is(#team-work-panel, #team-work-dialog) :focus-visible {
+  outline: 2px solid var(--retorna-focus);
+  outline-offset: 2px;
+}

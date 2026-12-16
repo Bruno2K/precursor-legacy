@@ -113,6 +113,13 @@ async function save(db, actor, input, id) {
       if (team.revision !== next.revision)
         throw fail('CONFLICT', 'Outra pessoa salvou esta equipe. Confira a versão atual.');
       if (team.conversations && !next.conversations) {
+        const [waiting] = await query(
+          conn,
+          "SELECT 1 FROM tab_atendein WHERE work_team_id=? AND fkto='' LIMIT 1 FOR UPDATE",
+          [teamId],
+        );
+        if (waiting)
+          throw fail('CONFLICT', 'Resolva as conversas que aguardam atendimento nesta equipe.');
         const [mapping] = await query(
           conn,
           'SELECT 1 FROM app_team_journey_mappings WHERE team_id=? LIMIT 1 FOR UPDATE',

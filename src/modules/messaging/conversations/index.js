@@ -1,19 +1,25 @@
 'use strict';
 const { createFromIntake } = require('../../attendance-requests');
 const { requestReason } = require('../journeys/engine');
-const { eligible, sectorMatch, metric, assertIntakeChannel } = require('../journeys/repository');
+const { metric, assertIntakeChannel } = require('../journeys/repository');
 const { claimIntake, observeMessage } = require('../response-observation');
 const crypto = require('crypto');
 const { transaction, query } = require('../../../platform/database');
 const { fail, isSupervisor } = require('../../../platform/security');
-async function claim(db, user, priority = false) {
+const { intakeScope, intakeKey } = require('./intake');
+async function claim(db, user, priority = false, selection) {
   return transaction(db, async (conn) => {
     const [operator] = await query(
       conn,
-      'SELECT id,userLock,bloqueado FROM tab_usuarios WHERE id=? AND status=1 FOR UPDATE',
+      'SELECT id,perfil,userLock,bloqueado FROM tab_usuarios WHERE id=? AND status=1 FOR UPDATE',
       [user.id],
     );
-    if (!operator || !Number(operator.userLock) || operator.bloqueado === 'sim')
+    if (
+      !operator ||
+      !Number(operator.userLock) ||
+      String(operator.bloqueado).toLowerCase() === 'sim' ||
+      (selection && Number(operator.perfil) !== 3)
+    )
       throw fail('FORBIDDEN', 'Fila bloqueada para este usuário');
     const [capacity] = await query(
       conn,
@@ -24,14 +30,17 @@ async function claim(db, user, priority = false) {
       return { limit: true };
     const [row] = await query(
       conn,
-      `SELECT q.* FROM tab_filain q WHERE q.status=? AND NOT EXISTS (
-        SELECT 1 FROM app_journey_sessions j WHERE j.queue_id=q.sessionBotCcs AND j.sector IS NOT NULL
-          AND NOT EXISTS (SELECT 1 FROM app_journey_sectors s WHERE ${sectorMatch} AND s.operator_id=?)
-          AND EXISTS (SELECT 1 FROM app_journey_sectors s JOIN tab_usuarios u ON u.id=s.operator_id AND ${eligible}
-            WHERE ${sectorMatch} AND (SELECT COUNT(*) FROM tab_atendein a WHERE a.fkto=u.id) < ?)
-      ) ORDER BY q.dtin,q.mobile LIMIT 1 FOR UPDATE SKIP LOCKED`,
-      [priority ? 7 : 1, user.id, Number(process.env.MAX_ACTIVE_CONVERSATIONS || 40)],
+      `SELECT q.* FROM tab_filain q WHERE q.status=? AND ${intakeScope}
+         ${selection ? 'AND q.mobile=?' : ''} ORDER BY q.dtin,q.mobile LIMIT 1 FOR UPDATE SKIP LOCKED`,
+      [
+        priority ? 7 : 1,
+        user.id,
+        Number(process.env.MAX_ACTIVE_CONVERSATIONS || 40),
+        ...(selection ? [selection.mobile] : []),
+      ],
     );
+    if (selection && (!row || intakeKey(row) !== selection.key))
+      throw fail('CONFLICT', 'Esta entrada já foi assumida ou saiu da fila.');
     if (!row) return { empty: true };
     const [existing] = await query(
       conn,
@@ -107,6 +116,12 @@ async function claim(db, user, priority = false) {
       ]);
     }
     await query(conn, 'DELETE FROM tab_filain WHERE mobile=?', [row.mobile]);
+    if (selection)
+      await query(
+        conn,
+        "INSERT INTO app_team_work_events (actor_id,operation_id,session_id,action) VALUES (?,?,?,'claim')",
+        [user.id, crypto.randomUUID(), sessionid],
+      );
     return {
       limit: false,
       sessionid,
@@ -127,6 +142,8 @@ async function close(db, user, payload, supervisor = false) {
       [bySession ? payload.sessionid : payload.mobile],
     );
     if (!row) throw fail('CONFLICT', 'Atendimento não está mais ativo');
+    if (row.work_team_id && !row.fkto)
+      throw fail('CONFLICT', 'O atendimento aguarda tomada pela equipe.');
     if (!supervisor && row.fkto !== user.id) throw fail('FORBIDDEN');
     const [status] = await query(conn, 'SELECT id FROM tab_statusen WHERE id=? AND status=1', [
       payload.status,
@@ -172,6 +189,22 @@ async function close(db, user, payload, supervisor = false) {
     return row;
   });
 }
+async function sendWelcome(db, user, input, send) {
+  return transaction(db, async (conn) => {
+    const [row] = await query(conn, 'SELECT * FROM tab_atendein WHERE mobile=? FOR UPDATE', [
+      input.mobile,
+    ]);
+    if ((row?.work_team_id && !row.fkto) || (!isSupervisor(user) && row?.fkto !== user.id))
+      throw fail('FORBIDDEN');
+    return send({
+      dbConn: conn,
+      id: input.mobile + '@c.us',
+      msg: '',
+      media: 'chat',
+      clientMessageId: input.clientMessageId,
+    });
+  });
+}
 async function sendText(db, user, payload) {
   const { enqueue } = require('../delivery/index');
   const { isSupervisor, text, mobile } = require('../../../platform/security');
@@ -184,7 +217,8 @@ async function sendText(db, user, payload) {
       number,
     ]);
     if (!row) throw fail('CONFLICT', 'Atendimento não está mais ativo');
-    if (!isSupervisor(user) && row.fkto !== user.id) throw fail('FORBIDDEN');
+    if ((row.work_team_id && !row.fkto) || (!isSupervisor(user) && row.fkto !== user.id))
+      throw fail('FORBIDDEN');
     require('../../../integrations/messaging-requests').assertConversationChannel(row);
     await assertIntakeChannel(
       conn,
@@ -237,6 +271,8 @@ async function transfer(db, user, { mobile: phone, sessionid, targetId }, superv
       [sessionid || phone],
     );
     if (!row) throw fail('CONFLICT', 'Atendimento não está ativo');
+    if (row.work_team_id && !row.fkto)
+      throw fail('CONFLICT', 'O atendimento aguarda tomada pela equipe.');
     if (!supervisor && row.fkto !== user.id) throw fail('FORBIDDEN');
     if (row.fkto === target.id) return { ...row, newOwner: target };
     const [capacity] = await query(
@@ -246,11 +282,13 @@ async function transfer(db, user, { mobile: phone, sessionid, targetId }, superv
     );
     if (Number(capacity.total) >= Number(process.env.MAX_ACTIVE_CONVERSATIONS || 40))
       throw fail('CONFLICT', 'Destino atingiu o limite de atendimentos');
-    await query(conn, 'UPDATE tab_atendein SET transfer=1,fkto=?,fkname=? WHERE sessionid=?', [
-      target.id,
-      target.nome,
-      row.sessionid,
-    ]);
+    const workFields =
+      row.work_revision === undefined ? '' : ',work_team_id=NULL,work_revision=work_revision+1';
+    await query(
+      conn,
+      'UPDATE tab_atendein SET transfer=1,fkto=?,fkname=?' + workFields + ' WHERE sessionid=?',
+      [target.id, target.nome, row.sessionid],
+    );
     await query(conn, 'INSERT INTO app_audit (actor_id,action,resource_id) VALUES (?,?,?)', [
       user.id,
       'conversation.transferred',
@@ -272,7 +310,8 @@ async function editContact(db, user, payload) {
       [phone],
     );
     if (!row) throw fail('CONFLICT', 'Atendimento não está mais ativo.');
-    if (!isSupervisor(user) && row.fkto !== user.id) throw fail('FORBIDDEN');
+    if ((row.work_team_id && !row.fkto) || (!isSupervisor(user) && row.fkto !== user.id))
+      throw fail('FORBIDDEN');
     await query(conn, 'UPDATE tab_atendein SET name=?,codigoDoador=? WHERE sessionid=?', [
       name,
       donor,
@@ -281,7 +320,7 @@ async function editContact(db, user, payload) {
     return { mobile: phone, name, codigoDoador: donor };
   });
 }
-module.exports = { claim, close, sendText, transfer, editContact };
+module.exports = { claim, close, sendText, sendWelcome, transfer, editContact };
 
 async function renameContact(database, actor, input) {
   const { mobile, text, isSupervisor } = require('../../../platform/security');

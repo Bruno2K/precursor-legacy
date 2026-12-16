@@ -12,13 +12,16 @@ module.exports = function createIncomingProcessor({
     return messaging.processIncoming(
       database,
       async (result) => {
-        if (result.active)
-          io.to('user:' + result.active.fkto).emit('receive_chat', {
-            ...result,
-            fkto: result.active.fkto,
-          });
-        if (result.absence?.newReply && result.active)
-          io.to('user:' + result.active.fkto).emit('receive_queue', []);
+        if (result.active) {
+          const deliver = (owner) => {
+            if (!owner) return;
+            io.to('user:' + owner).emit('receive_chat', { ...result, fkto: owner });
+            if (result.absence?.newReply) io.to('user:' + owner).emit('receive_queue', []);
+          };
+          if (messaging.withConversationOwner) {
+            await messaging.withConversationOwner(database, result.sessionid, deliver);
+          } else deliver(result.active.fkto);
+        }
         if (result.guidance?.handled || result.queueChanged) {
           if (result.guidance?.queueChanged || result.queueChanged) io.emit('receive_queue', []);
           return;

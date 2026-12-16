@@ -44,3 +44,27 @@ test('novo contato recebe fechamento ou boas-vindas, com aviso da fila sem dados
     assert.equal(sent[0][0], closed ? 'closed' : 'welcome');
   }
 });
+
+test('a entrega ao vivo consulta novamente o dono e aguarda tomada se o repasse está na fila', async () => {
+  const emitted = [];
+  let current = '';
+  const run = create({
+    database: {},
+    messaging: {
+      processIncoming: async (_db, apply) =>
+        apply({ active: { fkto: 'previous-owner' }, sessionid: 'conversation', created: false }),
+      withConversationOwner: async (_db, session, deliver) => {
+        assert.equal(session, 'conversation');
+        if (current) deliver(current);
+      },
+    },
+    io: { to: (room) => ({ emit: (...event) => emitted.push([room, ...event]) }) },
+  });
+  await run();
+  assert.deepEqual(emitted, []);
+  current = 'current-owner';
+  await run();
+  assert.equal(emitted.length, 1);
+  assert.equal(emitted[0][0], 'user:current-owner');
+  assert.equal(emitted[0][2].fkto, 'current-owner');
+});
