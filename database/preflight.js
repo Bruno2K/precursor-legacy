@@ -58,6 +58,7 @@ const requiredTables = Object.freeze([
   'app_team_work_events',
   'app_work_contingency',
   'app_work_coverage',
+  'app_access_profile_drafts',
 ]);
 async function assertCompatible(
   database,
@@ -68,14 +69,14 @@ async function assertCompatible(
     'SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()',
   );
   const tables = new Map(rows.map((row) => [row.TABLE_NAME, row.ENGINE]));
-  if (requiredTables.some((name) => tables.get(name) !== 'InnoDB'))
-    throw Error(
-      'Esquema incompatível ou tabelas não transacionais. Ensaiar as migrações numa cópia restaurada.',
-    );
   const pending = runner.planMigrations(migrations, await runner.history(database));
   if (pending.length)
     throw Error(
       'Migrações pendentes: ' + pending.map((migration) => migration.filename).join(', '),
+    );
+  if (requiredTables.some((name) => tables.get(name) !== 'InnoDB'))
+    throw Error(
+      'Esquema incompatível ou tabelas não transacionais. Ensaiar as migrações numa cópia restaurada.',
     );
   const columns = await query(
     database,

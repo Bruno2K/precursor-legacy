@@ -63,10 +63,16 @@ test(
       db.getConnection((error, conn) => (error ? reject(error) : ok(conn))),
     );
     try {
-      await runner.migrate(ddl, migrations.slice(0, -1));
+      await runner.migrate(
+        ddl,
+        migrations.filter(({ filename }) => filename < '022'),
+      );
       const journal = await runner.history(ddl);
-      assert.deepEqual(await runner.migrate(ddl, migrations), ['022_team_retirement.sql']);
-      assert.deepEqual((await runner.history(ddl)).slice(0, -1), journal);
+      assert.deepEqual(await runner.migrate(ddl, migrations), [
+        '022_team_retirement.sql',
+        '023_access_profile_drafts.sql',
+      ]);
+      assert.deepEqual((await runner.history(ddl)).slice(0, journal.length), journal);
       assert.deepEqual(await runner.migrate(ddl, migrations), []);
     } finally {
       ddl.release();
