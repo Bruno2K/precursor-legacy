@@ -73,6 +73,17 @@ test('TR-01 e TR-02: opções explícitas normalizam, ambiguidade e ramos quebra
   assert.throws(() => validate(prepare(sample), []), { nodeId: 'entrada' });
 });
 
+test('uma intenção personalizada precisa constar no catálogo para ser usada no encaminhamento', () => {
+  const draft = graph(randomUUID(), randomUUID());
+  const intent = { id: 'custom_0123456789abcdef', name: 'Segunda via' };
+  draft.nodes.find(({ id }) => id === 'segunda-via').intent = intent.id;
+  assert.throws(() => prepare(draft, { draft: true }), { nodeId: 'segunda-via' });
+  const model = validate(prepare(draft, { customIntents: [intent] }), []);
+  const result = advance(model, { node_key: 'entrada', attempts: 0, steps: 0 }, '2');
+  assert.equal(result.intent, intent.id);
+  assert.equal(result.reason, 'routed');
+});
+
 const port = Number(process.env.TR_MARIADB_PORT || 0);
 test(
   'TR-01 a TR-04: jornada, contingência, tomada, recibos e métricas no fluxo HTTP',
@@ -113,7 +124,10 @@ test(
         migrations.filter(({ filename }) => filename < '025'),
       );
       const history = await runner.history(conn);
-      assert.deepEqual(await runner.migrate(conn, migrations), ['025_journey_triage.sql']);
+      assert.deepEqual(await runner.migrate(conn, migrations), [
+        '025_journey_triage.sql',
+        '026_journey_intents.sql',
+      ]);
       assert.deepEqual((await runner.history(conn)).slice(0, history.length), history);
       assert.deepEqual(await runner.migrate(conn, migrations), []);
     } finally {
@@ -238,6 +252,14 @@ test(
     }
 
     const draft = graph(finance, reception);
+    await attendant(journey + '/intents', { revision, name: 'Segunda via' }, 403);
+    await change('intents', { name: '  DUVIDAS  ' }, 409);
+    const registered = await change('intents', { name: 'Segunda via' });
+    const [intent] = registered.customIntents;
+    assert.equal(intent.name, 'Segunda via');
+    assert.deepEqual((await manage(journey)).customIntents, [intent]);
+    await change('intents', { name: 'SEGUNDA  VÍA' }, 409);
+    draft.nodes.find(({ id }) => id === 'segunda-via').intent = intent.id;
     const incomplete = structuredClone(draft);
     incomplete.nodes[0].options[0].aliases.push('segunda via');
     await change('draft', { draft: incomplete });
@@ -286,9 +308,15 @@ test(
     assert.equal(fin.queue_id, old.queue_id);
     assert.equal(fin.team_id, finance);
     assert.equal(fin.selected_option, 'Segunda via');
+    assert.equal(fin.intent, intent.id);
+    assert.equal(
+      (await manage(journey + '/queue')).find(({ id }) => id === fin.queue_id).intentLabel,
+      intent.name,
+    );
     for (const answer of ['2', 'segunda via', '  SEGUNDA VIA  ']) {
       const data = await change('simulate', { draft, answers: [answer] });
       assert.equal(data.queue, 'Financeiro');
+      assert.equal(data.intentLabel, intent.name);
     }
     const alternative = await change('simulate', {
       draft,

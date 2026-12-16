@@ -1,8 +1,19 @@
 'use strict';
+const { randomBytes } = require('node:crypto');
 const { query, transaction, withLock } = require('../../../platform/database');
 const { fail } = require('../../../platform/security');
 const channelState = require('../../../integrations/channel-state');
-const { advance, defaults, invalidNode, label, prepare, prompt, validate } = require('./graph');
+const {
+  advance,
+  defaults,
+  intentNames,
+  invalidNode,
+  label,
+  normalize,
+  prepare,
+  prompt,
+  validate,
+} = require('./graph');
 const {
   channelScope,
   channel,
@@ -75,6 +86,7 @@ async function overview(db, actor) {
         sectors: await sectors(conn, scope),
         operators: await operators(conn),
         teams: await listDestinations(conn, 'conversation'),
+        customIntents: await listIntents(conn, scope),
         hasDraft: !!settings?.draft,
       };
     },
@@ -111,14 +123,43 @@ function change(db, actor, revision, action, execute) {
 }
 
 function saveDraft(db, actor, { revision, draft }) {
-  requireManager(actor);
-  const graph = prepare(draft, { draft: true });
   return change(db, actor, revision, 'edit', async (conn, scope) => {
+    const graph = prepare(draft, { draft: true, customIntents: await listIntents(conn, scope) });
     await query(conn, 'UPDATE app_journey_channels SET draft=? WHERE scope=?', [
       JSON.stringify(graph),
       scope,
     ]);
     await recordAudit(conn, actor.id, 'draft_saved', scope);
+  });
+}
+
+function listIntents(conn, scope) {
+  return query(conn, 'SELECT id,name FROM app_journey_intents WHERE scope=? ORDER BY name,id', [
+    scope,
+  ]);
+}
+
+function createIntent(db, actor, { revision, name: input }) {
+  requireManager(actor);
+  const name = label(input, 60, 'o nome da intenção');
+  const key = normalize(name);
+  return change(db, actor, revision, 'edit', async (conn, scope) => {
+    const customIntents = await listIntents(conn, scope);
+    if (
+      [...Object.values(intentNames), ...customIntents.map((item) => item.name)].some(
+        (existing) => normalize(existing) === key,
+      )
+    )
+      throw fail('CONFLICT', 'Já existe uma intenção com esse nome.');
+    const id = 'custom_' + randomBytes(8).toString('hex');
+    await query(conn, 'INSERT INTO app_journey_intents (scope,id,name,name_key) VALUES (?,?,?,?)', [
+      scope,
+      id,
+      name,
+      key,
+    ]);
+    await recordAudit(conn, actor.id, 'intent_created', id);
+    return { customIntents: await listIntents(conn, scope) };
   });
 }
 
@@ -157,8 +198,10 @@ function saveSectors(db, actor, { revision, sectors: input }) {
   });
 }
 
-async function validated(conn, scope, source, mappings = []) {
-  const graph = prepare(source);
+async function validated(conn, scope, source, mappings = [], customIntents) {
+  const graph = prepare(source, {
+    customIntents: customIntents ?? (await listIntents(conn, scope)),
+  });
   const linked = new Map(mappings.map(({ node_id, team_id }) => [node_id, team_id]));
   validate(
     {
@@ -344,11 +387,13 @@ async function simulate(
             [scope, selected],
           )
         : [];
+      const customIntents = await listIntents(conn, scope);
       const graph = await validated(
         conn,
         scope,
         saved || draft,
         saved ? mappings : await inheritedMappings(conn, scope, await channel(conn, scope), draft),
+        customIntents,
       );
       const linked = new Map(mappings.map(({ node_id, team_id }) => [node_id, team_id]));
       const transcript = [];
@@ -370,6 +415,7 @@ async function simulate(
           status: 'human',
           reason,
           intent,
+          intentLabel: customIntents.find(({ id }) => id === intent)?.name,
           queue,
           identity: 'manual_review',
           version: selected ?? null,
@@ -529,10 +575,11 @@ async function queue(db, actor) {
   return query(
     db,
     `SELECT j.queue_id AS id,j.state,j.version,j.reason,j.intent,j.sector,j.selected_option AS option,c.team_id AS teamId,
-    c.revision AS queueRevision,t.name AS team,c.state AS coverage,
+    c.revision AS queueRevision,t.name AS team,c.state AS coverage,i.name AS intentLabel,
     q.protocolo AS protocol FROM app_journey_sessions j JOIN tab_filain q ON q.sessionBotCcs=j.queue_id
     LEFT JOIN app_work_coverage c ON c.kind='intake' AND c.work_id=j.queue_id
     LEFT JOIN app_teams t ON t.id=c.team_id
+    LEFT JOIN app_journey_intents i ON i.scope=j.scope AND i.id=j.intent
     WHERE j.scope=? ORDER BY q.dtin,q.mobile LIMIT 100`,
     [currentScope()],
   );
@@ -591,8 +638,9 @@ async function assigned(db, actor) {
   if (!actor?.id) throw fail('FORBIDDEN');
   return query(
     db,
-    `SELECT a.sessionid AS id,a.protocolo AS protocol,j.intent,j.reason,j.sector,j.selected_option AS option,t.name AS team
+    `SELECT a.sessionid AS id,a.protocolo AS protocol,j.intent,j.reason,j.sector,j.selected_option AS option,t.name AS team,i.name AS intentLabel
     FROM tab_atendein a JOIN app_journey_sessions j ON j.claimed_session=a.sessionid LEFT JOIN app_teams t ON t.id=a.work_team_id
+    LEFT JOIN app_journey_intents i ON i.scope=j.scope AND i.id=j.intent
     WHERE a.fkto=? AND j.state='human' ORDER BY a.dtin LIMIT 100`,
     [actor.id],
   );
@@ -619,6 +667,7 @@ async function releaseAssignment(db, actor, session) {
 module.exports = {
   overview,
   saveDraft,
+  createIntent,
   saveSectors,
   publish,
   preflight,

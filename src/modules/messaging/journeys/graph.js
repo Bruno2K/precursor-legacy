@@ -1,14 +1,15 @@
 'use strict';
 const { fail } = require('../../../platform/errors');
 
-const intents = [
-  'first_appointment',
-  'follow_up',
-  'reschedule',
-  'cancellation',
-  'question',
-  'human_handoff',
-];
+const intentNames = {
+  first_appointment: 'Agendar',
+  follow_up: 'Retorno',
+  reschedule: 'Remarcar',
+  cancellation: 'Cancelar',
+  question: 'Dúvidas',
+  human_handoff: 'Falar com uma pessoa',
+};
+const intents = Object.keys(intentNames);
 const normalize = (value) =>
   value
     .normalize('NFD')
@@ -64,7 +65,7 @@ function message(value, what) {
   return result;
 }
 
-function prepare(input, { draft = false } = {}) {
+function prepare(input, { draft = false, customIntents = [] } = {}) {
   if (
     !input ||
     !Array.isArray(input.nodes) ||
@@ -73,6 +74,7 @@ function prepare(input, { draft = false } = {}) {
   )
     throw fail('VALIDATION', 'Cadastre entre 2 e 24 etapas.');
   const choose = input.triage === true ? explicit : selection;
+  const allowedIntents = new Set([...intents, ...customIntents.map(({ id }) => id)]);
   const key = (value) => {
     if (typeof value !== 'string' || !/^[a-z0-9-]{1,36}$/.test(value))
       throw fail('VALIDATION', 'Selecione uma etapa de destino.');
@@ -90,7 +92,8 @@ function prepare(input, { draft = false } = {}) {
     const id = key(node?.id);
     const name = field(label, node.name, 50, 'o nome da etapa');
     if (node.type === 'route') {
-      if (!intents.includes(node.intent)) throw fail('VALIDATION', 'Selecione uma intenção.');
+      if (!allowedIntents.has(node.intent))
+        throw invalidNode(node, 'Selecione uma intenção cadastrada.');
       if (node.teamId && !/^[\w-]{1,36}$/.test(node.teamId))
         throw fail('VALIDATION', 'Selecione uma equipe.');
       return {
@@ -278,6 +281,8 @@ module.exports = {
   prompt,
   defaults,
   intents,
+  intentNames,
+  normalize,
   label,
   invalidNode,
   explicit,

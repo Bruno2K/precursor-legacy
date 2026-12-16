@@ -28,9 +28,11 @@
     <aside id="sidebar" data-lm-sidebar></aside>
     <main class="lm-journey-main" id="main-content">
       <header class="journey-page-heading">
-        <a id="journey-back" href="/atendente/chat.html">Voltar a Meu trabalho</a>
-        <h1 id="journey-title">Repasses da jornada</h1>
-        <p id="notice" role="status" tabindex="-1">Carregando jornada…</p>
+        <div class="journey-heading-line">
+          <a id="journey-back" href="/atendente/chat.html">Voltar a Meu trabalho</a>
+          <h1 id="journey-title">Repasses da jornada</h1>
+          <p id="notice" role="status" tabindex="-1">Carregando jornada…</p>
+        </div>
         <button type="button" id="journey-retry" hidden>Tentar carregar novamente</button>
       </header>
       <section id="assignment" data-pane aria-labelledby="assigned-title" hidden>
@@ -42,24 +44,30 @@
         <div id="assigned"></div>
       </section>
       <div id="management" hidden>
-        <nav id="journey-other-work" class="actions" aria-label="Áreas da jornada" hidden>
-          <a href="/jornada?modo=fila" data-pane-link="queue-pane">Acompanhar entradas</a>
-          <a href="/jornada" data-pane-link="assignment">Ver meus repasses</a>
-          <a href="/jornada?modo=edicao" data-pane-link="edit-pane">Editar fluxo de entrada</a>
-        </nav>
-        <div class="journey-overview">
-          <strong id="channel-state"></strong>
-          <span id="channel-context"></span>
+        <div class="journey-context-bar">
+          <div class="journey-overview">
+            <strong id="channel-state"></strong>
+            <span id="channel-context"></span>
+          </div>
+          <nav id="journey-other-work" class="actions" aria-label="Áreas da jornada" hidden>
+            <a href="/jornada?modo=fila" data-pane-link="queue-pane">Acompanhar entradas</a>
+            <a href="/jornada" data-pane-link="assignment">Ver meus repasses</a>
+            <a href="/jornada?modo=edicao" data-pane-link="edit-pane">Editar fluxo de entrada</a>
+          </nav>
         </div>
-        <nav id="journey-nav" class="actions" aria-label="Etapas da edição" hidden>
-          <button data-target="edit-pane" aria-pressed="true" type="button">Editar entrada</button>
-          <button data-target="test-pane" aria-pressed="false" type="button">
-            Testar antes de publicar
-          </button>
-          <button data-target="channel-pane" aria-pressed="false" type="button">
-            Publicar ou restaurar
-          </button>
-        </nav>
+        <div id="journey-editor-bar" hidden>
+          <nav id="journey-nav" class="actions" aria-label="Etapas da edição">
+            <button data-target="edit-pane" aria-pressed="true" type="button">Editor</button>
+            <button data-target="test-pane" aria-pressed="false" type="button">Simulação</button>
+            <button data-target="channel-pane" aria-pressed="false" type="button">
+              Publicação
+            </button>
+          </nav>
+          <div id="journey-draft-actions" class="actions" hidden>
+            <p id="draft-state"></p>
+            <button form="draft" type="submit" class="primary">Salvar rascunho</button>
+          </div>
+        </div>
         <section id="channel-pane" data-pane aria-labelledby="channel-title" hidden>
           <header class="flow-phase-heading">
             <div>
@@ -92,17 +100,8 @@
           </div>
         </section>
         <section id="edit-pane" data-pane aria-labelledby="draft-title" hidden>
+          <h2 id="draft-title" class="journey-visually-hidden">Rascunho da jornada</h2>
           <form id="draft">
-            <header class="flow-phase-heading">
-              <div>
-                <h2 id="draft-title" tabindex="-1">Rascunho da jornada</h2>
-                <p id="draft-state"></p>
-              </div>
-              <div class="actions">
-                <button type="submit" class="primary">Salvar rascunho</button>
-                <button data-target="test-pane" type="button">Testar rascunho</button>
-              </div>
-            </header>
             <div class="flow-studio">
               <div class="flow-studio-bar">
                 <div class="actions" aria-label="Adicionar etapas" role="group">
@@ -115,6 +114,22 @@
                     aria-expanded="false"
                   >
                     Regras de entrada
+                  </button>
+                  <button
+                    id="flow-open-intents"
+                    type="button"
+                    aria-controls="flow-inspector"
+                    aria-expanded="false"
+                  >
+                    Intenções
+                  </button>
+                  <button
+                    id="flow-open-sectors"
+                    type="button"
+                    aria-controls="flow-inspector"
+                    aria-expanded="false"
+                  >
+                    Setores
                   </button>
                 </div>
                 <div class="actions flow-view-controls" aria-label="Zoom do fluxo" role="group">
@@ -177,21 +192,29 @@
                         </div>
                       </details>
                     </div>
+                    <div id="flow-intents" hidden>
+                      <label for="intent-name">Nome da intenção</label>
+                      <div class="flow-intent-entry">
+                        <input id="intent-name" maxlength="60" />
+                        <button id="add-intent" class="primary" type="button">Cadastrar</button>
+                      </div>
+                      <p id="intent-status" role="status"></p>
+                      <ul id="intent-list" aria-label="Intenções cadastradas"></ul>
+                    </div>
+                    <div id="flow-sectors" hidden>
+                      <p>A recepção geral assume quando o setor está indisponível.</p>
+                      <div id="sectors"></div>
+                      <div class="actions">
+                        <button id="add-sector" type="button">Adicionar setor</button>
+                        <button id="save-sectors" type="button">Salvar setores</button>
+                      </div>
+                    </div>
                     <div id="nodes"></div>
                   </div>
                 </aside>
               </div>
             </div>
           </form>
-          <details>
-            <summary>Setores da recepção</summary>
-            <p>A recepção geral assume quando o setor está indisponível.</p>
-            <div id="sectors"></div>
-            <div class="actions">
-              <button id="add-sector" type="button">Adicionar setor</button>
-              <button id="save-sectors" type="button">Salvar setores</button>
-            </div>
-          </details>
         </section>
         <section id="test-pane" data-pane aria-labelledby="simulate-title" hidden>
           <header class="flow-phase-heading">

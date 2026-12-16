@@ -39,6 +39,11 @@
   const details = (key) => reasons[key] || intents[key] || 'Aguardando resposta';
   const mode = (key) => (key === 'simulated' ? 'Operação sintética' : 'Envio bloqueado');
   const reception = ['', 'Recepção geral'];
+  const inspectorViews = [
+    ['rules', 'flow-open-rules', 'flow-entry-rules', 'Regras de entrada'],
+    ['intents', 'flow-open-intents', 'flow-intents', 'Intenções da jornada'],
+    ['sectors', 'flow-open-sectors', 'flow-sectors', 'Setores da recepção'],
+  ];
   let model,
     dirty = false,
     busy = false,
@@ -49,6 +54,7 @@
     controlsBound = false,
     selectedNode,
     inspectorMode,
+    inspectorTrigger,
     canvas;
 
   function el(tag, value) {
@@ -176,8 +182,10 @@
       decision = null;
     }
     activePane = id;
+    get('main-content').dataset.journeyPane = id;
     if (id === 'test-pane') renderSimulationOptions();
     for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.id !== id;
+    get('journey-draft-actions').hidden = id !== 'edit-pane';
     if (id === 'edit-pane') canvas?.prepare();
     const area = requestedMode === 'edicao' ? 'edit-pane' : id;
     for (const link of get('journey-other-work').querySelectorAll('a')) {
@@ -186,7 +194,7 @@
     }
     for (const control of get('journey-nav').querySelectorAll('button'))
       control.setAttribute('aria-pressed', String(control.dataset.target === id));
-    if (focus) get(id).querySelector('h2').focus();
+    if (focus) (id === 'edit-pane' ? get('flow-canvas') : get(id).querySelector('h2')).focus();
   }
   function renderSimulationOptions() {
     get('simulation-source').textContent = dirty
@@ -245,16 +253,36 @@
     const previous = inspectorMode;
     inspectorMode = mode;
     get('flow-inspector').hidden = !mode;
+    for (const [key, buttonId, paneId] of inspectorViews) {
+      get(buttonId).setAttribute('aria-expanded', String(key === mode));
+      get(paneId).hidden = key !== mode;
+    }
     get('flow-inspector-title').textContent =
-      mode === 'rules' ? 'Regras de entrada' : 'Detalhes da etapa';
-    get('flow-open-rules').setAttribute('aria-expanded', String(mode === 'rules'));
-    get('flow-entry-rules').hidden = mode !== 'rules';
+      inspectorViews.find(([key]) => key === mode)?.[3] ?? 'Detalhes da etapa';
     get('nodes').hidden = mode !== 'node';
     if (mode !== 'node') canvas.select(undefined);
     if (restoreFocus) {
       if (previous === 'node') canvas.focus(selectedNode);
-      else get('flow-open-rules').focus();
+      else inspectorTrigger?.focus();
     }
+  }
+
+  function openInspector(mode, trigger) {
+    inspectorTrigger = trigger;
+    showInspector(mode);
+    get('flow-inspector').querySelector('.flow-inspector-content').scrollTop = 0;
+    get('flow-inspector-title').focus({ preventScroll: true });
+  }
+
+  function intentChoices() {
+    return [
+      ...Object.entries(intents),
+      ...(model.customIntents || []).map(({ id, name }) => [id, name]),
+    ];
+  }
+
+  function renderIntents() {
+    get('intent-list').replaceChildren(...intentChoices().map(([, name]) => el('li', name)));
   }
 
   function renderCanvas() {
@@ -308,7 +336,7 @@
         });
         box.append(field('Nome da etapa', name));
         if (node.type === 'route') {
-          const intent = select(el('select'), Object.entries(intents), node.intent);
+          const intent = select(el('select'), intentChoices(), node.intent);
           const choices = [
             ['', model.draft.triage ? 'Contingência humana' : 'Recepção geral'],
             ...model.teams.map(({ id, name }) => ['team:' + id, name]),
@@ -431,7 +459,7 @@
     renderCanvas();
     if (inspectorMode === 'node' && graph.nodes.some(({ id }) => id === selectedNode))
       showNode(selectedNode);
-    else showInspector(inspectorMode === 'rules' ? 'rules' : undefined);
+    else showInspector(inspectorMode === 'node' ? undefined : inspectorMode);
     syncDraftState();
   }
   function renderSectors() {
@@ -717,7 +745,7 @@
           el(
             'p',
             [
-              item.option || intents[item.intent],
+              item.option || item.intentLabel || intents[item.intent],
               details(item.reason),
               item.team || item.sector || 'Recepção geral',
             ]
@@ -740,7 +768,7 @@
         if (item.coverage)
           return [
             item.protocol,
-            item.option || intents[item.intent],
+            item.option || item.intentLabel || intents[item.intent],
             details(item.reason),
             row(
               'queue-routing',
@@ -771,7 +799,7 @@
         correct.setAttribute('aria-label', correct.textContent + ' · ' + item.protocol);
         return [
           item.protocol,
-          intents[item.intent] || 'Triagem',
+          item.intentLabel || intents[item.intent] || 'Triagem',
           details(item.reason),
           row(
             'queue-routing',
@@ -789,7 +817,7 @@
   async function reviewConflict(error, route) {
     if (route === 'publish' || route === 'draft') showPane('edit-pane', false);
     else if (decision) closeDecision();
-    dirty = true;
+    if (route === 'draft' || route === 'publish') dirty = true;
     syncDraftState();
     try {
       const latest = await api('');
@@ -799,8 +827,10 @@
         versions: latest.versions,
         paused: latest.paused,
         teams: latest.teams,
+        customIntents: latest.customIntents,
       });
       renderChannel();
+      renderIntents();
       if (route === 'publish' || route === 'draft') {
         const current = model.publishedVersion
           ? 'Versão ' + model.publishedVersion + ' em vigor.'
@@ -829,13 +859,31 @@
     renderChannel();
   }
   function bind() {
-    get('flow-open-rules').addEventListener('click', () => {
-      showInspector('rules');
-      get('flow-inspector-title').focus({ preventScroll: true });
-    });
+    for (const [mode, id] of inspectorViews) {
+      const trigger = get(id);
+      trigger.addEventListener('click', () => openInspector(mode, trigger));
+    }
     get('flow-close-inspector').addEventListener('click', () => showInspector(undefined, true));
     get('flow-inspector').addEventListener('keydown', (event) => {
       if (event.key === 'Escape') showInspector(undefined, true);
+    });
+    const name = get('intent-name');
+    const registerIntent = run(async () => {
+      const value = name.value.trim();
+      if (!value) throw Error('Informe o nome da intenção.');
+      await change('intents', { name: value });
+      if (name.value.trim() === value) name.value = '';
+      renderIntents();
+      renderDraft();
+      get('intent-status').textContent = 'Intenção cadastrada: ' + value;
+      notice('');
+    });
+    get('add-intent').addEventListener('click', registerIntent);
+    name.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.isComposing) void registerIntent(event);
+    });
+    name.addEventListener('input', () => {
+      get('intent-status').textContent = '';
     });
     for (const key of ['greeting', 'unknown', 'start', 'attempts', 'steps', 'idleMinutes'])
       get(key).addEventListener('input', () => {
@@ -871,7 +919,8 @@
     get('draft').addEventListener(
       'invalid',
       (event) => {
-        if (get('flow-entry-rules').contains(event.target)) showInspector('rules');
+        if (get('flow-entry-rules').contains(event.target))
+          openInspector('rules', get('flow-open-rules'));
         const disclosure = event.target.closest('details');
         if (disclosure) disclosure.open = true;
       },
@@ -1008,7 +1057,7 @@
               ? 'Aguardando seleção administrativa.'
               : [
                   details(result.reason),
-                  intents[result.intent],
+                  result.intentLabel || intents[result.intent],
                   result.queue,
                   result.reason === 'timeout' ? result.idleMinutes + ' min' : null,
                   'Identidade exige revisão humana',
@@ -1060,10 +1109,12 @@
         Object.assign(model.draft, { triage: true, attempts: 2 });
       renderChannel();
       renderSectors();
+      renderIntents();
       renderDraft();
       get('management').hidden = false;
       get('journey-other-work').hidden = false;
-      get('journey-nav').hidden = requestedMode !== 'edicao';
+      get('journey-editor-bar').hidden = requestedMode !== 'edicao';
+      if (requestedMode === 'edicao') get('main-content').dataset.journeyEditor = '';
       const initial =
         requestedMode === 'edicao'
           ? 'edit-pane'
@@ -1092,7 +1143,10 @@
     try {
       await initialize();
       if (retrying && document.activeElement === get('notice'))
-        get(activePane).querySelector('h2').focus();
+        (activePane === 'edit-pane'
+          ? get('flow-canvas')
+          : get(activePane).querySelector('h2')
+        ).focus();
       notice('');
     } catch (error) {
       notice(error.message || 'Não foi possível carregar a jornada.', true);

@@ -85,6 +85,7 @@ function mount(app, { auth, db, publicDirectory, io, workDelivery }) {
   );
   for (const [route, operation, queueChanged] of [
     ['draft', 'saveDraft'],
+    ['intents', 'createIntent'],
     ['sectors', 'saveSectors'],
     ['publish', 'publish'],
     ['preflight', 'preflight'],

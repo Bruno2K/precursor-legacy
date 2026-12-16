@@ -21,6 +21,147 @@
   margin: 0.4rem 0;
 }
 
+.journey-context-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+}
+
+[data-journey-editor] {
+  --journey-space: clamp(0.75rem, 2vw, 1.75rem);
+  width: min(104rem, calc(100% - 2 * var(--journey-space)));
+  margin-block: 0;
+  padding-block: 0.65rem;
+}
+
+.lm-journey-main[data-journey-editor] .journey-page-heading {
+  padding: 0;
+  border: 0;
+}
+
+[data-journey-editor] .journey-heading-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding-block: 0.25rem;
+}
+
+[data-journey-editor] #journey-back {
+  min-height: 2.75rem;
+  font-size: 0.88rem;
+}
+
+[data-journey-editor] #journey-title {
+  margin: 0;
+  font-size: clamp(1.45rem, 2.7vw, 2.15rem);
+  letter-spacing: -0.035em;
+}
+
+[data-journey-editor] #notice {
+  flex: 1 1 14rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+[data-journey-editor] .journey-context-bar {
+  border-block: 1px solid var(--product-line);
+}
+
+[data-journey-editor] .journey-context-bar .journey-overview {
+  align-items: center;
+  gap: 0.15rem 0.7rem;
+  padding: 0.3rem 0;
+  background: transparent;
+  font-size: 0.82rem;
+}
+
+[data-journey-editor] #journey-other-work {
+  gap: 0 0.45rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+[data-journey-editor] #journey-other-work [data-pane-link='edit-pane'] {
+  display: none;
+}
+
+[data-journey-editor] #journey-nav {
+  flex: 0 1 auto;
+  width: auto;
+  margin-block: 0;
+  border: 0;
+}
+
+[data-journey-editor] #journey-nav button {
+  flex: 0 1 auto;
+  min-height: 2.75rem;
+  padding: 0.4rem clamp(0.7rem, 2.2vw, 1.5rem);
+}
+
+#journey-editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  padding-block: 0.3rem;
+  border-bottom: 1px solid var(--product-line);
+}
+
+#journey-draft-actions {
+  align-items: center;
+  gap: 0.35rem 0.7rem;
+}
+
+#journey-draft-actions button {
+  font-size: 0.85rem;
+}
+
+[data-journey-editor] #draft-state {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.lm-journey-main[data-journey-editor] #management > section {
+  margin-block: 0;
+  padding-block: 0.55rem 0;
+}
+
+.lm-journey-main .journey-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 48rem) and (min-height: 38rem) {
+  [data-journey-editor] {
+    display: flex;
+    height: calc(100dvh - var(--lm-header-height));
+    flex-direction: column;
+  }
+
+  [data-journey-editor] :is(#management, #edit-pane, #draft) {
+    min-height: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  [data-journey-editor] #management > [data-pane]:not(#edit-pane) {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-inline: 0.25rem;
+  }
+}
+
 .lm-journey-main #management > section {
   padding: 1.35rem 0;
   border: 0;
