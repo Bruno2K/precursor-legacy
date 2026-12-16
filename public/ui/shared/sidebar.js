@@ -38,6 +38,7 @@
       [
         ['/supervisor/dashboard.html', 'Operação', 'dashboard', 'manager'],
         ['/supervisor/atendein.html', 'Trabalho em curso', 'chat', 'manager'],
+        ['/jornada?modo=fila', 'Entradas da jornada', 'list', 'journey-manager'],
         ['/atendente/consulta.html', 'Atendimentos anteriores', 'history'],
         ['/atendente/indicadores.html', 'Resultados da agenda', 'reports'],
         ['/supervisor/report1.html', 'Análise de atendimentos', 'reports', 'manager'],
@@ -55,6 +56,7 @@
       'Funcionamento',
       [
         ['/supervisor/regras.html', 'Regras da clínica', 'settings', 'manager'],
+        ['/jornada?modo=edicao', 'Fluxo de entrada', 'list', 'journey-manager'],
         ['/supervisor/template.html', 'Modelos de mensagem', 'chat', 'legacy'],
         ['/supervisor/cadsta.html', 'Motivos de encerramento', 'check', 'manager'],
         ['/supervisor/canal.html', 'Conexão WhatsApp', 'channel', 'manager'],
@@ -66,31 +68,12 @@
     '/supervisor/report2.html': '/supervisor/report1.html',
     '/supervisor/perfil-profissional': '/supervisor/agentes.html',
   };
-  function currentPath() {
-    return aliases[location.pathname] || location.pathname;
-  }
-  function bindJourneyOrigin(link) {
-    const withOrigin = () => {
-      const params = new URLSearchParams({
-        voltar: location.pathname + location.search + location.hash,
-      });
-      link.href = '/jornada?' + params;
-    };
-    link.addEventListener('pointerdown', withOrigin);
-    link.addEventListener('click', withOrigin);
-  }
-  function journeyReturn(manager) {
-    const target = new URLSearchParams(location.search).get('voltar');
-    const choices = groups.flatMap(([, items]) => items);
-    const item = choices.find(([path]) => path === target?.split(/[?#]/)[0] && path !== '/jornada');
-    if (item && (!item[3] || manager)) {
-      const url = new URL(target, location.origin);
-      if (url.origin === location.origin && url.pathname === item[0])
-        return { href: url.pathname + url.search + url.hash, label: item[1] };
-    }
-    return manager
-      ? { href: '/supervisor/dashboard.html', label: 'Operação' }
-      : { href: '/atendente/chat.html', label: 'Meu trabalho' };
+  function currentPath(journeyManager = Number(sessionStorage.getItem('perfil')) === 1) {
+    const path = aliases[location.pathname] || location.pathname;
+    const mode = new URLSearchParams(location.search).get('modo');
+    return path === '/jornada' && journeyManager && ['edicao', 'fila'].includes(mode)
+      ? path + '?modo=' + mode
+      : path;
   }
   function icon(name) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -176,7 +159,7 @@
     return { trigger, panel, close };
   }
   let current;
-  function mount(host, role, { manager } = {}) {
+  function mount(host, role, { manager, journeyManager } = {}) {
     if (!host || host.dataset.sidebarMounted) return;
     host.dataset.sidebarMounted = 'true';
     document.body.dataset.productShell = '';
@@ -277,7 +260,7 @@
     }
     find.addEventListener('input', filterMenu);
 
-    function renderMenu(manager) {
+    function renderMenu(manager, journeyManager) {
       const focused = document.activeElement;
       const focusedList = nav.contains(focused)
         ? nav
@@ -287,7 +270,7 @@
       const focusedRoute = focusedList ? focused.dataset.route : null;
       nav.replaceChildren();
       railLinks.replaceChildren();
-      const path = currentPath();
+      const path = currentPath(journeyManager);
       const destinations =
         role === 'professional'
           ? [
@@ -314,6 +297,7 @@
         railSection.append(railTitle);
         for (const [href, text, name, access] of items) {
           if (access && !manager) continue;
+          if (access === 'journey-manager' && !journeyManager) continue;
           if (access === 'legacy' && window.LMRuntime?.messagingProvider === 'baileys') continue;
           const link = document.createElement('a');
           link.className = 'lm-sidebar-item';
@@ -329,10 +313,6 @@
           const railLink = link.cloneNode(true);
           railLink.className = 'lm-rail-link';
           if (role === 'operator' && href === '/atendente/consulta.html') link.id = 'buttonConsult';
-          if (href === '/jornada' && path !== href) {
-            bindJourneyOrigin(link);
-            bindJourneyOrigin(railLink);
-          }
           section.append(link);
           railSection.append(railLink);
         }
@@ -365,12 +345,16 @@
     }
     renderMenu(
       manager ?? (role === 'supervisor' || ['1', '2'].includes(sessionStorage.getItem('perfil'))),
+      journeyManager ?? Number(sessionStorage.getItem('perfil')) === 1,
     );
-    if (manager === undefined && role === 'operator' && typeof fetch === 'function')
+    if (journeyManager === undefined && role !== 'professional' && typeof fetch === 'function')
       fetch('/auth/me', { credentials: 'same-origin' })
         .then((r) => (r.ok ? r.json() : null))
         .then((account) => {
-          if (account && String(account.id) === sessionStorage.getItem('fkid')) {
+          if (
+            account &&
+            (role === 'supervisor' || String(account.id) === sessionStorage.getItem('fkid'))
+          ) {
             sessionStorage.setItem('perfil', account.perfil);
             const profileLabel = document.querySelector('.op-account small');
             if (profileLabel)
@@ -380,7 +364,10 @@
                   : Number(account.perfil) === 2
                     ? 'Supervisor'
                     : 'Atendente';
-            renderMenu([1, 2].includes(Number(account.perfil)));
+            renderMenu(
+              manager ?? [1, 2].includes(Number(account.perfil)),
+              Number(account.perfil) === 1,
+            );
           }
         })
         .catch(() => {});
@@ -523,7 +510,6 @@
   }
   window.LMSidebar = {
     mount,
-    journeyReturn,
     activeSection: () =>
       groups.find(([, items]) => items.some(([href]) => href === currentPath()))?.[0],
     action,
