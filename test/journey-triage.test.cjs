@@ -612,7 +612,12 @@ test(
       const { chromium } = require(process.env.TR_PLAYWRIGHT_MODULE);
       await exerciseJourney({ origin, password, chromium, capture: process.env.TR_CAPTURE_DIR });
       assert.deepEqual(await counts(), initialCounts);
-      assert.equal((await queued(1, 'human')).version, v1);
+      const [originalSession] = await q(
+        'SELECT version,claimed_session FROM app_journey_sessions WHERE queue_id=?',
+        [fin.queue_id],
+      );
+      assert.equal(originalSession.version, v1);
+      assert.equal(originalSession.claimed_session, firstClaim.sessionid);
     }
     console.log(
       'TR: publicação, 5 cenários sem envio, duas ordens tomada/correção, replay e indicadores verificados.',

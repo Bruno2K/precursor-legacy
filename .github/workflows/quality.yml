@@ -64,7 +64,11 @@ jobs:
           GRANT ALL ON pa04_a_fixture.* TO 'pa04_a_fixture'@'%';
           SQL
           npm install --prefix "$RUNNER_TEMP/journey-browser" playwright@1.58.2
-          "$RUNNER_TEMP/journey-browser/node_modules/.bin/playwright" install --with-deps chromium
+          if command -v google-chrome >/dev/null; then
+            export TR_CHROMIUM="$(command -v google-chrome)"
+          else
+            "$RUNNER_TEMP/journey-browser/node_modules/.bin/playwright" install --with-deps chromium
+          fi
           TR_PLAYWRIGHT_MODULE="$RUNNER_TEMP/journey-browser/node_modules/playwright" node --test test/journey-triage.test.cjs
       - uses: actions/upload-artifact@v4
         if: always()

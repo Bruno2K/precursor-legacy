@@ -78,7 +78,7 @@ async function exerciseJourney({ origin, password, capture, chromium }) {
     await first.getByRole('button', { name: 'Salvar rascunho' }).click();
     await first
       .locator('#notice')
-      .getByText(/Rascunho salvo/)
+      .filter({ hasText: /Rascunho salvo/ })
       .waitFor();
     await first.reload();
     await first.locator('.flow-card').first().waitFor();
@@ -87,8 +87,16 @@ async function exerciseJourney({ origin, password, capture, chromium }) {
     await capturePage(first, 'Retorna-PR24-Editor.png');
 
     const before = await overview(manager);
+    const preview = first.waitForResponse((response) => response.url().endsWith('/simulate'));
     await first.getByRole('button', { name: 'Simulação' }).click();
-    await first.locator('#simulation-turns').getByText(/Olá/).waitFor();
+    const opening = await preview;
+    const simulated = await opening.json();
+    assert.equal(opening.status(), 200, JSON.stringify(simulated));
+    assert.equal(simulated.status, 'waiting', JSON.stringify(simulated));
+    await first
+      .locator('#simulation-turns')
+      .getByText(before.draft.greeting, { exact: true })
+      .waitFor();
     await first.getByRole('button', { name: 'Agendar', exact: true }).click();
     await first
       .locator('#simulation-turns')
@@ -107,7 +115,7 @@ async function exerciseJourney({ origin, password, capture, chromium }) {
     await first.getByRole('button', { name: 'Centro', exact: true }).click();
     await first
       .locator('#simulation-result')
-      .getByText(/Recepção/)
+      .filter({ hasText: /Recepção/ })
       .waitFor();
     await checkViewport(first, true);
     await capturePage(first, 'Retorna-PR24-Simulacao.png');
@@ -115,7 +123,7 @@ async function exerciseJourney({ origin, password, capture, chromium }) {
     await first.getByRole('button', { name: 'Segunda via', exact: true }).click();
     await first
       .locator('#simulation-result')
-      .getByText(/Financeiro/)
+      .filter({ hasText: /Financeiro/ })
       .waitFor();
     await first.getByRole('button', { name: 'Reiniciar conversa' }).click();
     await answer.fill('9');
@@ -136,7 +144,7 @@ async function exerciseJourney({ origin, password, capture, chromium }) {
     await answer.press('Enter');
     await first
       .locator('#simulation-result')
-      .getByText(/Texto livre para revisão/)
+      .filter({ hasText: /Texto livre para revisão/ })
       .waitFor();
     assert.equal((await overview(manager)).publishedVersion, before.publishedVersion);
     assert.equal((await overview(manager)).revision, before.revision);
@@ -146,7 +154,7 @@ async function exerciseJourney({ origin, password, capture, chromium }) {
     await first.getByRole('button', { name: 'Confirmar publicação' }).click();
     await first
       .locator('#notice')
-      .getByText(/Vers.o [0-9]+ publicada/)
+      .filter({ hasText: /Vers.o [0-9]+ publicada/ })
       .waitFor();
     const published = await overview(manager);
     const localEdit = 'Edição local da segunda aba.\nPreservar este texto.';
@@ -162,7 +170,7 @@ async function exerciseJourney({ origin, password, capture, chromium }) {
     await stale;
     await second
       .locator('#notice')
-      .getByText(/mudou em outra aba|Outra aba salvou/)
+      .filter({ hasText: /mudou em outra aba|Outra aba salvou/ })
       .waitFor();
     assert.equal((await overview(manager)).publishedVersion, published.publishedVersion);
     assert.deepEqual((await overview(manager)).draft, published.draft);
@@ -173,7 +181,7 @@ async function exerciseJourney({ origin, password, capture, chromium }) {
     await first.getByRole('button', { name: 'Confirmar reativação' }).click();
     await first
       .locator('#notice')
-      .getByText(/publicada a partir/)
+      .filter({ hasText: /publicada a partir/ })
       .waitFor();
     const restored = await overview(manager);
     assert.ok(restored.publishedVersion > published.publishedVersion);
