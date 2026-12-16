@@ -16,7 +16,7 @@ const {
 } = require('./fixtures/demo2a.cjs');
 
 const confirmation = 'DEMO-2A-SINTETICA';
-const expectedMigration = '018_professional_access.sql';
+const requiredMigration = '018_professional_access.sql';
 const uuidTables = {
   app_patients: 'id',
   app_patient_contacts: 'id',
@@ -357,7 +357,7 @@ async function main() {
   const { dbcc, end } = require('../database/dbcc');
   try {
     const compatibility = await assertCompatible(dbcc);
-    if (compatibility.migrations.at(-1) !== expectedMigration)
+    if (!compatibility.migrations.includes(requiredMigration))
       throw Error('A versão de schema não é a prevista para a seed de demonstração.');
     const execute = () => transaction(dbcc, (conn) => seed(conn, parsed), { repeatableRead: true });
     const result = parsed.dryRun
