@@ -113,6 +113,27 @@ async function save(db, actor, input, id) {
       if (team.revision !== next.revision)
         throw fail('CONFLICT', 'Outra pessoa salvou esta equipe. Confira a versão atual.');
       if (team.conversations && !next.conversations) {
+        const [configured] = await query(
+          conn,
+          'SELECT 1 FROM app_work_contingency WHERE team_id=?',
+          [teamId],
+        );
+        if (configured)
+          throw fail(
+            'CONFLICT',
+            'Escolha outra equipe de contingência antes de alterar a capacidade.',
+          );
+        const [pending] = await query(
+          conn,
+          "SELECT 1 FROM app_work_coverage WHERE state IN ('ready','waiting') AND (team_id=? OR original_team_id=?) LIMIT 1",
+          [teamId, teamId],
+        );
+        if (pending)
+          throw fail(
+            'CONFLICT',
+            'Resolva as entradas que dependem desta equipe antes de alterar a capacidade.',
+          );
+
         const [waiting] = await query(
           conn,
           "SELECT 1 FROM tab_atendein WHERE work_team_id=? AND fkto='' LIMIT 1 FOR UPDATE",

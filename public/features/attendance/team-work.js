@@ -14,12 +14,18 @@
     const check = get('check');
     const close = get('close');
     const feedback = get('feedback');
+    const alternativeButton = get('alternative');
+    const absence = get('absence');
+    const wait = window.LMWorkWait;
     const pendingKey = 'lm:team-handoff:' + sessionStorage.getItem('fkid');
     let pending;
     let context;
     let reading = 0;
     let taking = false;
     let working = false;
+    let absent = false;
+    let savingAbsence = false;
+    let alternative;
 
     function request(path = '', body) {
       return fetch('/api/team-work' + path, {
@@ -34,6 +40,7 @@
         if (!response.ok)
           throw Object.assign(new Error(data.message || 'Atualize e tente novamente.'), {
             status: response.status,
+            alternative: data.alternative,
           });
         return data;
       });
@@ -67,8 +74,21 @@
         action.type = 'button';
         action.className = 'op-button op-primary';
         action.textContent = 'Assumir atendimento';
+        action.disabled = absent;
+        item.append(summary);
+        if (entry.entered) {
+          const metadata = document.createElement('p');
+          const reason = wait.reason[entry.reason];
+          metadata.append(
+            'Destino original: ' + entry.originalTeam + (reason ? ' · ' + reason : ''),
+            document.createElement('br'),
+            'Espera desde a chegada: ',
+            wait.clock(entry.entered),
+          );
+          item.append(metadata);
+        }
         action.addEventListener('click', () => take(entry, action));
-        item.append(summary, action);
+        item.append(action);
         list.append(item);
         if (item.dataset.entry === focused)
           (wasButton ? action : summary).focus({ preventScroll: true });
@@ -91,6 +111,12 @@
         for (const { name, id } of data.teams) options.push(new Option(name, id));
         filter.replaceChildren(...options);
         filter.value = team;
+        absent = data.absent;
+        absence.disabled = savingAbsence;
+        absence.textContent = absent ? 'Encerrar ausência' : 'Marcar ausência';
+        get('availability').textContent = absent
+          ? 'Em ausência. Seus atendimentos ativos continuam com você.'
+          : '';
         draw(data.entries);
         if (message !== undefined) queueStatus.textContent = message;
       } catch (error) {
@@ -133,7 +159,20 @@
       close.disabled = working;
       check.hidden = !pending;
       check.disabled = working;
-      submit.textContent = pending ? 'Repetir confirmação' : 'Confirmar encaminhamento';
+      submit.hidden = !!alternative && !pending;
+      alternativeButton.hidden = !alternative || !!pending;
+      alternativeButton.disabled = working;
+      if (alternative)
+        alternativeButton.textContent =
+          alternative.kind === 'waiting'
+            ? 'Confirmar Aguardando cobertura'
+            : 'Confirmar ' + alternative.name;
+      const uncovered = select.selectedOptions[0]?.dataset.covered === '0';
+      submit.textContent = pending
+        ? 'Repetir confirmação'
+        : uncovered
+          ? 'Ver alternativas'
+          : 'Confirmar encaminhamento';
     }
 
     async function loadDestinations(session) {
@@ -144,7 +183,7 @@
       const result = await request('/' + session + '/destinations');
       for (const team of result.teams) {
         const option = new Option(team.name + (team.covered ? '' : ' · sem cobertura'), team.id);
-        option.disabled = !team.covered;
+        option.dataset.covered = team.covered;
         select.append(option);
       }
       if ([...select.options].some((option) => option.value === previousTeam && !option.disabled))
@@ -154,11 +193,14 @@
       return result.teams.some(({ covered }) => covered);
     }
 
-    function confirmed() {
+    function confirmed(result) {
+      alternative = null;
       remember(null);
       context = null;
       select.replaceChildren(new Option('Encaminhamento confirmado', ''));
-      feedback.textContent = 'Encaminhamento confirmado. A equipe de destino já pode assumir.';
+      feedback.textContent = result.waiting
+        ? 'Encaminhamento confirmado. A entrada aguarda recuperação pelo gestor.'
+        : 'Encaminhamento confirmado. A equipe de destino já pode assumir.';
       queueStatus.textContent = feedback.textContent;
       // Also resynchronize if the ownership event was missed while disconnected.
       socket.emit('bi-atendein', {});
@@ -185,13 +227,14 @@
       }
     }
 
-    async function handoff(event) {
+    async function handoff(event, choice) {
       event.preventDefault();
       if (working || (!pending && (!context || !select.value))) return;
       const attempt = pending || {
         ...context,
         teamId: select.value,
         operation: window.LMSecurity.id(),
+        ...(choice && { choice }),
       };
       remember(attempt);
       window.LMComposer?.save();
@@ -199,17 +242,24 @@
       updateDialog();
       feedback.textContent = 'Confirmando encaminhamento…';
       try {
-        await request('/' + attempt.session + '/handoff', attempt);
-        confirmed();
+        confirmed(await request('/' + attempt.session + '/handoff', attempt));
       } catch (error) {
         if (error.status >= 400 && error.status < 500) {
           remember(null);
           feedback.textContent = error.message;
-          try {
-            await loadDestinations(attempt.session);
-          } catch {
-            context = null;
-            socket.emit('bi-atendein', {});
+          alternative = error.alternative;
+          if (alternative) {
+            feedback.textContent +=
+              alternative.kind === 'waiting'
+                ? ' Sem contingência disponível. Confirme a espera para o gestor recuperar.'
+                : ' Destino para confirmação: ' + alternative.name + '.';
+          } else {
+            try {
+              await loadDestinations(attempt.session);
+            } catch {
+              context = null;
+              socket.emit('bi-atendein', {});
+            }
           }
         } else {
           feedback.textContent =
@@ -240,6 +290,7 @@
         check.focus();
         return;
       }
+      alternative = null;
       working = true;
       feedback.textContent = 'Consultando cobertura…';
       try {
@@ -271,7 +322,26 @@
     });
     trigger.addEventListener('click', () => openHandoff(trigger));
     get('resume').addEventListener('click', (event) => openHandoff(event.currentTarget));
-    select.addEventListener('change', updateDialog);
+    select.addEventListener('change', () => {
+      alternative = null;
+      feedback.textContent = '';
+      updateDialog();
+    });
+    alternativeButton.addEventListener('click', (event) => handoff(event, alternative));
+    absence.addEventListener('click', async () => {
+      if (savingAbsence) return;
+      savingAbsence = true;
+      absence.disabled = true;
+      try {
+        const result = await request('/absence', { absent: !absent });
+        await refresh(result.absent ? 'Ausência registrada.' : 'Ausência encerrada.');
+      } catch (error) {
+        queueStatus.textContent = error.message;
+      } finally {
+        savingAbsence = false;
+        absence.disabled = false;
+      }
+    });
     check.addEventListener('click', verify);
     close.addEventListener('click', () => dialog.close());
     const sync = () => {

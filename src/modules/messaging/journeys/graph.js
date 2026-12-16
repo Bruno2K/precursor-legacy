@@ -189,6 +189,7 @@ function advance(graph, state, value) {
       reason: target.intent === 'human_handoff' ? 'human_requested' : 'routed',
       intent: target.intent,
       sector: target.sector,
+      route: target.id,
     };
   if (steps >= graph.steps) return { reason: 'step_limit' };
   return { node: target.id, steps, attempts: 0, text: prompt(target) };

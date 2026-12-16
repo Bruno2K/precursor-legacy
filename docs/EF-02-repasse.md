@@ -24,7 +24,7 @@ Cada confirmação tem um identificador próprio. A consulta e a repetição usa
 | Ler ou escrever atendimento, HTTP e Socket.IO vigentes | A operação de fila só disponibiliza o histórico ao atendente após a tomada. Os caminhos legados de gestão preservam a autoridade existente. Nenhuma ação da nova fila é concedida a Supervisor legado |
 | Eventos e reconexão | Notificações de atualização da fila não carregam conteúdo. Notificação de perda da conversa segue ao antigo titular. Reconexão sincroniza as conversas pessoais. Mensagens ao vivo usam o dono corrente |
 
-Filiações múltiplas formam a união de filas elegíveis. Delegação de Supervisor por equipe, catálogo PA e correção de acesso de sessões ficam nos ciclos já previstos. EF-03 recebe cobertura depois que a entrada já está na fila, alternativa confirmada, contingência e recuperação. EF-04 recebe desativação e impacto. O repasse manual não muda setores, mapeamentos preparados ou configuração publicada da Jornada. Relatórios legados continuam classificando o registro como atendimento ativo enquanto aguarda a tomada da equipe.
+Filiações múltiplas formam a união de filas elegíveis. Delegação de Supervisor por equipe, catálogo PA e correção de acesso de sessões ficam nos ciclos já previstos. O [EF-03](EF-03-cobertura.md) registra alternativa confirmada, contingência de entrada nova e recuperação pelo gestor. EF-04 recebe desativação e impacto. O repasse manual não muda setores, mapeamentos preparados ou configuração publicada da Jornada. Relatórios legados continuam classificando o registro como atendimento ativo enquanto aguarda a tomada da equipe.
 
 ## Migração e reversão
 

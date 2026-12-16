@@ -296,12 +296,14 @@ async function correct(db, actor, { id, sector, expectedSector, expectedState })
     transaction(db, async (conn) => {
       const [row] = await query(
         conn,
-        `SELECT j.* FROM tab_filain q JOIN app_journey_sessions j ON j.queue_id=q.sessionBotCcs
+        `SELECT j.*,q.status AS intake_status FROM tab_filain q JOIN app_journey_sessions j ON j.queue_id=q.sessionBotCcs
       WHERE j.queue_id=? AND j.scope=? FOR UPDATE`,
         [id, scope],
       );
       if (!row || row.state !== expectedState || row.sector !== expectedSector)
         throw fail('CONFLICT', 'A fila mudou. Atualize a tela.');
+      if (row.intake_status === require('../conversations/coverage').mappedQueueStatus)
+        throw fail('CONFLICT', 'Gerencie a cobertura desta entrada em Equipe e acessos.');
       if (sector && !(await sectorReady(conn, scope, sector)))
         throw fail('CONFLICT', 'Setor indisponível.');
       if (row.state === 'automation')

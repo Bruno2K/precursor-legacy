@@ -98,6 +98,9 @@
                       <option value="">Fila de entrada</option>
                     </select>
                   </label>
+                  <button type="button" id="team-work-absence" class="op-button" disabled>
+                    Marcar ausência
+                  </button>
                   <button type="button" id="team-work-refresh" class="op-button">
                     Atualizar fila
                   </button>
@@ -105,6 +108,7 @@
                     Consultar encaminhamento
                   </button>
                 </div>
+                <p id="team-work-availability" role="status"></p>
                 <p id="team-work-status" role="status"></p>
                 <div id="team-work-list"></div>
               </section>
@@ -677,6 +681,12 @@
           <button type="button" id="team-work-check" class="op-button" hidden>
             Consultar confirmação
           </button>
+          <button
+            type="button"
+            id="team-work-alternative"
+            class="op-button op-primary"
+            hidden
+          ></button>
           <button type="submit" id="team-work-confirm" class="op-button op-primary" disabled>
             Confirmar encaminhamento
           </button>
@@ -1139,6 +1149,7 @@
     <script src="/features/attendance/staff-requests.js"></script>
     <script src="/features/attendance/conversation-booking.js"></script>
     <script src="/features/attendance/workspace.js"></script>
+    <script src="/ui/shared/work-wait.js"></script>
     <script src="/features/attendance/team-work.js"></script>
     <script src="/features/attendance/application.js"></script>
   </body>

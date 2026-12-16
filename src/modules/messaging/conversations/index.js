@@ -11,12 +11,13 @@ async function claim(db, user, priority = false, selection) {
   return transaction(db, async (conn) => {
     const [operator] = await query(
       conn,
-      'SELECT id,perfil,userLock,bloqueado FROM tab_usuarios WHERE id=? AND status=1 FOR UPDATE',
+      'SELECT * FROM tab_usuarios WHERE id=? AND status=1 FOR UPDATE',
       [user.id],
     );
     if (
       !operator ||
       !Number(operator.userLock) ||
+      operator.work_absent ||
       String(operator.bloqueado).toLowerCase() === 'sim' ||
       (selection && Number(operator.perfil) !== 3)
     )
@@ -42,95 +43,104 @@ async function claim(db, user, priority = false, selection) {
     if (selection && (!row || intakeKey(row) !== selection.key))
       throw fail('CONFLICT', 'Esta entrada já foi assumida ou saiu da fila.');
     if (!row) return { empty: true };
-    const [existing] = await query(
-      conn,
-      'SELECT sessionid FROM tab_atendein WHERE mobile=? FOR UPDATE',
-      [row.mobile],
-    );
-    if (existing) throw fail('CONFLICT', 'Contato já em atendimento');
-    const [last] = await query(
-      conn,
-      'SELECT name,codigoDoador FROM tab_encerrain WHERE mobile=? ORDER BY dten DESC LIMIT 1',
-      [row.mobile],
-    );
-    const sessionid = crypto.randomUUID();
-    await query(
-      conn,
-      `INSERT INTO tab_atendein (sessionid,mobile,dtin,name,account,photo,fkto,fkname,sessionBot,sessionBotCcs,origem,optAtendimento,optValue,protocolo,codigoDoador)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      [
-        sessionid,
-        row.mobile,
-        row.dtin,
-        (last && last.name) || row.name || '',
-        row.account,
-        row.photo,
-        user.id,
-        user.nome,
-        row.sessionBot,
-        row.sessionBotCcs,
-        row.origem,
-        row.optAtendimento,
-        row.optValue,
-        row.protocolo,
-        (last && last.codigoDoador) || '',
-      ],
-    );
-    await claimIntake(conn, row.sessionBotCcs, sessionid);
-    const [journey] = await query(
-      conn,
-      'SELECT * FROM app_journey_sessions WHERE queue_id=? FOR UPDATE',
-      [row.sessionBotCcs],
-    );
-    if (journey?.state === 'human') {
-      if (journey.sector) {
-        const [member] = await query(
-          conn,
-          'SELECT 1 FROM app_journey_sectors WHERE scope=? AND name=? AND operator_id=?',
-          [journey.scope, journey.sector, user.id],
-        );
-        if (!member) {
-          await metric(conn, journey, 'fallback', 'sector_unavailable');
-          await query(
-            conn,
-            "UPDATE app_journey_sessions SET sector=NULL,reason='sector_unavailable' WHERE queue_id=?",
-            [journey.queue_id],
-          );
-          await query(conn, "UPDATE tab_atendein SET optValue='Recepção geral' WHERE sessionid=?", [
-            sessionid,
-          ]);
-        }
-      }
-      await createFromIntake(
-        conn,
-        { sessionid, fkto: user.id, closed: false },
-        {
-          operationId: journey.queue_id,
-          intent: journey.intent,
-          reviewReason: requestReason(journey.reason, journey.intent),
-        },
-      );
-      await query(conn, 'UPDATE app_journey_sessions SET claimed_session=? WHERE queue_id=?', [
-        sessionid,
-        journey.queue_id,
-      ]);
-    }
-    await query(conn, 'DELETE FROM tab_filain WHERE mobile=?', [row.mobile]);
-    if (selection)
-      await query(
-        conn,
-        "INSERT INTO app_team_work_events (actor_id,operation_id,session_id,action) VALUES (?,?,?,'claim')",
-        [user.id, crypto.randomUUID(), sessionid],
-      );
-    return {
-      limit: false,
-      sessionid,
-      mobile: row.mobile,
-      name: (last && last.name) || row.name || '',
-      protocol: row.protocolo,
-    };
+    return promoteIntake(conn, user, row, !!selection);
   });
 }
+async function promoteIntake(conn, user, row, audit, teamId = null) {
+  const [existing] = await query(
+    conn,
+    'SELECT sessionid FROM tab_atendein WHERE mobile=? FOR UPDATE',
+    [row.mobile],
+  );
+  if (existing) throw fail('CONFLICT', 'Contato já em atendimento');
+  const [last] = await query(
+    conn,
+    'SELECT name,codigoDoador FROM tab_encerrain WHERE mobile=? ORDER BY dten DESC LIMIT 1',
+    [row.mobile],
+  );
+  const sessionid = crypto.randomUUID();
+  await query(
+    conn,
+    `INSERT INTO tab_atendein (sessionid,mobile,dtin,name,account,photo,fkto,fkname,sessionBot,sessionBotCcs,origem,optAtendimento,optValue,protocolo,codigoDoador)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    [
+      sessionid,
+      row.mobile,
+      row.dtin,
+      (last && last.name) || row.name || '',
+      row.account,
+      row.photo,
+      user.id,
+      user.nome,
+      row.sessionBot,
+      row.sessionBotCcs,
+      row.origem,
+      row.optAtendimento,
+      row.optValue,
+      row.protocolo,
+      (last && last.codigoDoador) || '',
+    ],
+  );
+  if (teamId)
+    await query(conn, 'UPDATE tab_atendein SET work_team_id=? WHERE sessionid=?', [
+      teamId,
+      sessionid,
+    ]);
+  await claimIntake(conn, row.sessionBotCcs, sessionid);
+  const [journey] = await query(
+    conn,
+    'SELECT * FROM app_journey_sessions WHERE queue_id=? FOR UPDATE',
+    [row.sessionBotCcs],
+  );
+  if (journey?.state === 'human') {
+    if (journey.sector && !teamId) {
+      const [member] = await query(
+        conn,
+        'SELECT 1 FROM app_journey_sectors WHERE scope=? AND name=? AND operator_id=?',
+        [journey.scope, journey.sector, user.id],
+      );
+      if (!member) {
+        await metric(conn, journey, 'fallback', 'sector_unavailable');
+        await query(
+          conn,
+          "UPDATE app_journey_sessions SET sector=NULL,reason='sector_unavailable' WHERE queue_id=?",
+          [journey.queue_id],
+        );
+        await query(conn, "UPDATE tab_atendein SET optValue='Recepção geral' WHERE sessionid=?", [
+          sessionid,
+        ]);
+      }
+    }
+    await createFromIntake(
+      conn,
+      { sessionid, fkto: user.id, closed: false },
+      {
+        operationId: journey.queue_id,
+        intent: journey.intent,
+        reviewReason: requestReason(journey.reason, journey.intent),
+      },
+    );
+    await query(conn, 'UPDATE app_journey_sessions SET claimed_session=? WHERE queue_id=?', [
+      sessionid,
+      journey.queue_id,
+    ]);
+  }
+  await query(conn, 'DELETE FROM tab_filain WHERE mobile=?', [row.mobile]);
+  if (audit)
+    await query(
+      conn,
+      "INSERT INTO app_team_work_events (actor_id,operation_id,session_id,action,to_team_id) VALUES (?,?,?,'claim',?)",
+      [user.id, crypto.randomUUID(), sessionid, teamId],
+    );
+  return {
+    limit: false,
+    sessionid,
+    mobile: row.mobile,
+    name: (last && last.name) || row.name || '',
+    protocol: row.protocolo,
+  };
+}
+
 async function close(db, user, payload, supervisor = false) {
   if (supervisor && !isSupervisor(user)) throw fail('FORBIDDEN');
   return transaction(db, async (conn) => {
@@ -142,7 +152,7 @@ async function close(db, user, payload, supervisor = false) {
       [bySession ? payload.sessionid : payload.mobile],
     );
     if (!row) throw fail('CONFLICT', 'Atendimento não está mais ativo');
-    if (row.work_team_id && !row.fkto)
+    if (row.work_revision > 0 && !row.fkto)
       throw fail('CONFLICT', 'O atendimento aguarda tomada pela equipe.');
     if (!supervisor && row.fkto !== user.id) throw fail('FORBIDDEN');
     const [status] = await query(conn, 'SELECT id FROM tab_statusen WHERE id=? AND status=1', [
@@ -194,7 +204,7 @@ async function sendWelcome(db, user, input, send) {
     const [row] = await query(conn, 'SELECT * FROM tab_atendein WHERE mobile=? FOR UPDATE', [
       input.mobile,
     ]);
-    if ((row?.work_team_id && !row.fkto) || (!isSupervisor(user) && row?.fkto !== user.id))
+    if ((row?.work_revision > 0 && !row.fkto) || (!isSupervisor(user) && row?.fkto !== user.id))
       throw fail('FORBIDDEN');
     return send({
       dbConn: conn,
@@ -217,7 +227,7 @@ async function sendText(db, user, payload) {
       number,
     ]);
     if (!row) throw fail('CONFLICT', 'Atendimento não está mais ativo');
-    if ((row.work_team_id && !row.fkto) || (!isSupervisor(user) && row.fkto !== user.id))
+    if ((row.work_revision > 0 && !row.fkto) || (!isSupervisor(user) && row.fkto !== user.id))
       throw fail('FORBIDDEN');
     require('../../../integrations/messaging-requests').assertConversationChannel(row);
     await assertIntakeChannel(
@@ -271,7 +281,7 @@ async function transfer(db, user, { mobile: phone, sessionid, targetId }, superv
       [sessionid || phone],
     );
     if (!row) throw fail('CONFLICT', 'Atendimento não está ativo');
-    if (row.work_team_id && !row.fkto)
+    if (row.work_revision > 0 && !row.fkto)
       throw fail('CONFLICT', 'O atendimento aguarda tomada pela equipe.');
     if (!supervisor && row.fkto !== user.id) throw fail('FORBIDDEN');
     if (row.fkto === target.id) return { ...row, newOwner: target };
@@ -310,7 +320,7 @@ async function editContact(db, user, payload) {
       [phone],
     );
     if (!row) throw fail('CONFLICT', 'Atendimento não está mais ativo.');
-    if ((row.work_team_id && !row.fkto) || (!isSupervisor(user) && row.fkto !== user.id))
+    if ((row.work_revision > 0 && !row.fkto) || (!isSupervisor(user) && row.fkto !== user.id))
       throw fail('FORBIDDEN');
     await query(conn, 'UPDATE tab_atendein SET name=?,codigoDoador=? WHERE sessionid=?', [
       name,
@@ -320,7 +330,7 @@ async function editContact(db, user, payload) {
     return { mobile: phone, name, codigoDoador: donor };
   });
 }
-module.exports = { claim, close, sendText, sendWelcome, transfer, editContact };
+module.exports = { claim, promoteIntake, close, sendText, sendWelcome, transfer, editContact };
 
 async function renameContact(database, actor, input) {
   const { mobile, text, isSupervisor } = require('../../../platform/security');

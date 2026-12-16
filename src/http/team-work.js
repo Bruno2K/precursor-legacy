@@ -20,6 +20,7 @@ function mount(app, { auth, db, io }) {
           console.error(JSON.stringify({ event: 'team_work_failed', code: error.code || 'ERROR' }));
         res.status(statuses[code] || 500).json({
           error: code,
+          ...(error.alternative && { alternative: error.alternative }),
           message:
             code === 'INTERNAL'
               ? 'Não foi possível confirmar o estado da operação.'
@@ -34,6 +35,33 @@ function mount(app, { auth, db, io }) {
   app.get(
     root,
     endpoint((actor, req) => teamWork.queue(db, actor, req.query.team)),
+  );
+  app.post(
+    root + '/absence',
+    csrf,
+    endpoint(async (actor, req) => {
+      const result = await teamWork.setAbsence(db, actor, req.body?.absent);
+      invalidate([actor.id]);
+      return result;
+    }),
+  );
+  app.get(
+    root + '/coverage',
+    endpoint((actor) => teamWork.coverageControl.overview(db, actor, online)),
+  );
+  app.post(
+    root + '/coverage',
+    csrf,
+    endpoint((actor, req) => teamWork.coverageControl.save(db, actor, req.body)),
+  );
+  app.post(
+    root + '/coverage/recover',
+    csrf,
+    endpoint(async (actor, req) => {
+      const result = await teamWork.coverageControl.recover(db, actor, req.body, online);
+      io.emit('team-intake-changed');
+      return result;
+    }),
   );
   app.post(
     root + '/claim',

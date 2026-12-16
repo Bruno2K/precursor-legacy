@@ -56,6 +56,8 @@ const requiredTables = Object.freeze([
   'app_team_members',
   'app_team_journey_mappings',
   'app_team_work_events',
+  'app_work_contingency',
+  'app_work_coverage',
 ]);
 async function assertCompatible(
   database,
@@ -87,6 +89,7 @@ async function assertCompatible(
   for (const [table, column] of [
     ['tab_ativo', 'codigo_template'],
     ['tab_atendein', 'work_team_id'],
+    ['tab_usuarios', 'work_absent'],
     ['tab_atendein', 'work_revision'],
     ['app_quick_replies', 'user_id'],
     ['app_quick_replies', 'position'],

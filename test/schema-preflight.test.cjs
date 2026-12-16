@@ -30,6 +30,7 @@ function database(patch = {}) {
           })),
           { TABLE_NAME: 'tab_ativo', COLUMN_NAME: 'codigo_template' },
           { TABLE_NAME: 'tab_atendein', COLUMN_NAME: 'work_team_id' },
+          { TABLE_NAME: 'tab_usuarios', COLUMN_NAME: 'work_absent' },
           { TABLE_NAME: 'tab_atendein', COLUMN_NAME: 'work_revision' },
         ].filter((entry) => entry.COLUMN_NAME !== patch.missingColumn);
       else if (sql.includes('information_schema.STATISTICS'))

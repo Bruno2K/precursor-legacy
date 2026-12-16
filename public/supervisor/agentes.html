@@ -223,6 +223,26 @@
               </div>
             </form>
             <ul id="teams-list" class="teams-list"></ul>
+            <details class="teams-inventory" id="work-coverage-panel">
+              <summary>Contingência e cobertura</summary>
+              <form id="work-coverage-form" class="teams-mapping">
+                <label for="work-coverage-team"
+                  >Equipe de contingência
+                  <select id="work-coverage-team" class="form-control"></select>
+                </label>
+                <button id="work-coverage-save" class="btn btn-primary" type="submit" disabled>
+                  Salvar contingência
+                </button>
+              </form>
+              <div class="team-toolbar">
+                <h3>Aguardando cobertura</h3>
+                <button id="work-coverage-refresh" class="btn sup-secondary" type="button">
+                  Atualizar cobertura
+                </button>
+              </div>
+              <p id="work-coverage-status" role="status"></p>
+              <div id="work-coverage-list"></div>
+            </details>
             <details class="teams-inventory" id="teams-inventory" hidden>
               <summary>Setores e referências da Jornada</summary>
               <p>
@@ -644,6 +664,8 @@
     <script src="/ui/supervisor/team.js"></script>
     <script src="/ui/supervisor/team-controller.js"></script>
     <script src="/ui/supervisor/teams.js"></script>
+    <script src="/ui/shared/work-wait.js"></script>
+    <script src="/ui/supervisor/work-coverage.js"></script>
     <script src="/ui/supervisor/availability.js"></script>
     <script src="/ui/supervisor/audit.js"></script>
     <script src="/runtime-config.js"></script>

@@ -4,11 +4,17 @@ const { query, transaction } = require('../../../platform/database');
 const { fail, mobile } = require('../../../platform/security');
 const { requireDestination } = require('../../teams');
 const { intakeScope, intakeKey } = require('./intake');
-const { claim } = require('./index');
+const { claim, promoteIntake } = require('./index');
+const coverageControl = require('./coverage-control');
+const {
+  available,
+  operatorScope,
+  mappedQueueStatus,
+  placement,
+  saveCoverage,
+} = require('./coverage');
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const operatorScope = "u.perfil=3 AND u.status=1 AND LOWER(u.bloqueado)<>'sim'";
-const available = operatorScope + ' AND u.userLock=1';
 
 function operator(actor) {
   if (!actor?.id || Number(actor.perfil) !== 3)
@@ -30,12 +36,12 @@ function validateRevision(value) {
 async function lockOperator(conn, actor, taking = false) {
   const [user] = await query(
     conn,
-    'SELECT u.id,u.nome,u.userLock FROM tab_usuarios u WHERE u.id=? AND ' +
+    'SELECT u.id,u.nome,u.userLock,u.work_absent FROM tab_usuarios u WHERE u.id=? AND ' +
       operatorScope +
       ' FOR UPDATE',
     [actor.id],
   );
-  if (!user || (taking && !Number(user.userLock)))
+  if (!user || (taking && (!Number(user.userLock) || user.work_absent)))
     throw fail('FORBIDDEN', 'A conta está indisponível para esta ação.');
   return user;
 }
@@ -56,15 +62,28 @@ async function queue(db, actor, teamId) {
       const team = teams.find(({ id }) => id === teamId);
       if (teamId && !team)
         throw fail('FORBIDDEN', 'Esta equipe saiu do seu acesso. Selecione outra fila.');
+      const [user] = await query(conn, 'SELECT work_absent FROM tab_usuarios WHERE id=?', [
+        actor.id,
+      ]);
+      const absent = !!user?.work_absent;
       if (team) {
         const entries = await query(
           conn,
-          `SELECT a.sessionid AS id,a.name,a.protocolo AS protocol,a.work_revision AS revision
-         FROM tab_atendein a WHERE a.work_team_id=? AND a.fkto=''
-         ORDER BY a.dtin,a.sessionid LIMIT 50`,
-          [team.id],
+          `SELECT * FROM (
+            SELECT a.sessionid AS id,'handoff' AS kind,a.name,a.protocolo AS protocol,
+              a.work_revision AS revision,COALESCE(c.entered_ms,UNIX_TIMESTAMP(a.dtin)*1000) AS entered,c.reason,t.name AS originalTeam
+            FROM tab_atendein a LEFT JOIN app_work_coverage c ON c.kind='handoff' AND c.work_id=a.sessionid
+            LEFT JOIN app_teams t ON t.id=COALESCE(c.original_team_id,a.work_team_id)
+            WHERE a.work_team_id=? AND a.fkto=''
+            UNION ALL
+            SELECT c.work_id,'intake',q.name,q.protocolo,c.revision,c.entered_ms,c.reason,t.name
+            FROM app_work_coverage c JOIN tab_filain q ON q.sessionBotCcs=c.work_id AND q.status=?
+            JOIN app_teams t ON t.id=c.original_team_id
+            WHERE c.kind='intake' AND c.state='ready' AND c.team_id=?
+           ) AS work ORDER BY entered,id LIMIT 50`,
+          [team.id, mappedQueueStatus, team.id],
         );
-        return { teams, entries };
+        return { teams, entries, absent };
       }
       const rows = await query(
         conn,
@@ -76,6 +95,7 @@ async function queue(db, actor, teamId) {
       );
       return {
         teams,
+        absent,
         entries: rows.map((row) => ({
           key: intakeKey(row),
           mobile: String(row.mobile),
@@ -88,13 +108,16 @@ async function queue(db, actor, teamId) {
   );
 }
 
-async function record(conn, { actor, operation, session, action, from, to, revision }) {
+async function record(
+  conn,
+  { actor, operation, session, action, from, to, revision, requested, choice },
+) {
   await query(
     conn,
     `INSERT INTO app_team_work_events
-     (actor_id,operation_id,session_id,action,from_team_id,to_team_id,expected_revision)
-     VALUES (?,?,?,?,?,?,?)`,
-    [actor, operation, session, action, from, to, revision],
+     (actor_id,operation_id,session_id,action,from_team_id,to_team_id,expected_revision,requested_team_id,coverage_choice)
+     VALUES (?,?,?,?,?,?,?,?,?)`,
+    [actor, operation, session, action, from, to, revision, requested ?? null, choice ?? null],
   );
 }
 
@@ -120,6 +143,29 @@ async function claimEntry(db, actor, input) {
       [teamId, actor.id],
     );
     if (!membership) throw fail('FORBIDDEN', 'Você não tem acesso a esta fila.');
+    if (input.kind === 'intake') {
+      const [entry] = await query(
+        conn,
+        "SELECT state,team_id,revision FROM app_work_coverage WHERE kind='intake' AND work_id=? FOR UPDATE",
+        [session],
+      );
+      if (
+        !entry ||
+        entry.state !== 'ready' ||
+        entry.team_id !== teamId ||
+        entry.revision !== revision
+      )
+        throw fail('CONFLICT', 'Esta entrada já foi assumida ou saiu da fila.');
+      const [incoming] = await query(
+        conn,
+        'SELECT * FROM tab_filain WHERE sessionBotCcs=? AND status=? FOR UPDATE',
+        [session, mappedQueueStatus],
+      );
+      if (!incoming) throw fail('CONFLICT', 'Esta entrada saiu da fila.');
+      const result = await promoteIntake(conn, user, incoming, true, teamId);
+      await markClaimed(conn, 'intake', session);
+      return { ...result, notify: await members(conn, teamId) };
+    }
     const [row] = await query(
       conn,
       'SELECT mobile,name,protocolo,work_team_id,work_revision,fkto FROM tab_atendein WHERE sessionid=? FOR UPDATE',
@@ -132,6 +178,7 @@ async function claimEntry(db, actor, input) {
       'UPDATE tab_atendein SET fkto=?,fkname=?,work_revision=work_revision+1 WHERE sessionid=?',
       [user.id, user.nome, session],
     );
+    await markClaimed(conn, 'handoff', session);
     await record(conn, {
       actor: actor.id,
       operation: randomUUID(),
@@ -148,6 +195,31 @@ async function claimEntry(db, actor, input) {
       protocol: row.protocolo,
       notify: await members(conn, teamId),
     };
+  });
+}
+
+function markClaimed(conn, kind, workId) {
+  return query(
+    conn,
+    "UPDATE app_work_coverage SET state='claimed',revision=revision+1 WHERE kind=? AND work_id=?",
+    [kind, workId],
+  );
+}
+
+async function setAbsence(db, actor, value) {
+  operator(actor);
+  if (typeof value !== 'boolean') throw fail('VALIDATION', 'Informe a disponibilidade.');
+  return transaction(db, async (conn) => {
+    const user = await lockOperator(conn, actor);
+    if (!!user.work_absent !== value) {
+      await query(conn, 'UPDATE tab_usuarios SET work_absent=? WHERE id=?', [value, actor.id]);
+      await query(conn, 'INSERT INTO app_audit (actor_id,action,resource_id) VALUES (?,?,?)', [
+        actor.id,
+        value ? 'work.absence_started' : 'work.absence_ended',
+        actor.id,
+      ]);
+    }
+    return { absent: value };
   });
 }
 
@@ -183,7 +255,7 @@ async function preview(db, actor, session, online) {
 async function receipt(conn, actor, operation) {
   const [row] = await query(
     conn,
-    "SELECT session_id,to_team_id,expected_revision FROM app_team_work_events WHERE actor_id=? AND operation_id=? AND action='handoff'",
+    "SELECT session_id,to_team_id,expected_revision,requested_team_id,coverage_choice FROM app_team_work_events WHERE actor_id=? AND operation_id=? AND action='handoff'",
     [actor.id, operation],
   );
   return row;
@@ -192,7 +264,10 @@ async function receipt(conn, actor, operation) {
 async function handoffStatus(db, actor, operation) {
   operator(actor);
   const row = await receipt(db, actor, id(operation));
-  return { confirmed: !!row, ...(row && { sessionId: row.session_id, teamId: row.to_team_id }) };
+  return {
+    confirmed: !!row,
+    ...(row && { sessionId: row.session_id, teamId: row.to_team_id, waiting: !row.to_team_id }),
+  };
 }
 
 async function handoff(db, actor, session, input, online) {
@@ -201,17 +276,25 @@ async function handoff(db, actor, session, input, online) {
   const teamId = id(input?.teamId);
   const operation = id(input?.operation);
   const revision = validateRevision(input?.revision);
+  const proposed = input?.choice ?? { kind: 'original', teamId };
+  if (
+    !['original', 'contingency', 'waiting'].includes(proposed?.kind) ||
+    (proposed.kind === 'waiting' ? proposed.teamId !== null : typeof proposed.teamId !== 'string')
+  )
+    throw fail('VALIDATION', 'Confirme o destino apresentado.');
   return transaction(db, async (conn) => {
     await lockOperator(conn, actor);
     const previous = await receipt(conn, actor, operation);
     if (previous) {
       if (
         previous.session_id !== session ||
-        previous.to_team_id !== teamId ||
+        (previous.requested_team_id ?? previous.to_team_id) !== teamId ||
+        previous.to_team_id !== proposed.teamId ||
+        (previous.coverage_choice ?? 'original') !== proposed.kind ||
         previous.expected_revision !== revision
       )
         throw fail('CONFLICT', 'Esta confirmação já foi usada para outro encaminhamento.');
-      return { confirmed: true, replayed: true };
+      return { confirmed: true, replayed: true, waiting: !previous.to_team_id };
     }
     const [row] = await query(conn, 'SELECT * FROM tab_atendein WHERE sessionid=? FOR UPDATE', [
       session,
@@ -219,19 +302,28 @@ async function handoff(db, actor, session, input, online) {
     if (!row || row.fkto !== actor.id || row.work_revision !== revision)
       throw fail('CONFLICT', 'A titularidade mudou. Atualize o atendimento.');
     await requireDestination(conn, 'conversation', teamId);
-    const candidates = await query(
-      conn,
-      `SELECT u.id FROM app_team_members m JOIN tab_usuarios u ON u.id=m.user_id
-       WHERE m.team_id=? AND ${available} AND u.id<>? ORDER BY u.id FOR UPDATE`,
-      [teamId, actor.id],
-    );
-    const connected = new Set(online());
-    if (!candidates.some(({ id }) => connected.has(id)))
-      throw fail('CONFLICT', 'A equipe ficou sem cobertura. O atendimento continua com você.');
+    const choice = await placement(conn, teamId, online, actor.id);
+    if (choice.kind !== proposed.kind || choice.teamId !== proposed.teamId) {
+      const error = fail(
+        'CONFLICT',
+        choice.kind === 'original'
+          ? 'A cobertura mudou. O atendimento continua com você.'
+          : 'A equipe ficou sem cobertura. O atendimento continua com você.',
+      );
+      error.alternative = choice;
+      throw error;
+    }
+    await saveCoverage(conn, {
+      kind: 'handoff',
+      workId: session,
+      original: teamId,
+      choice,
+      entered: row.dtin?.getTime() ?? Date.now(),
+    });
     await query(
       conn,
       "UPDATE tab_atendein SET work_team_id=?,work_revision=work_revision+1,fkto='',fkname='',transfer=1 WHERE sessionid=?",
-      [teamId, session],
+      [choice.teamId, session],
     );
     await record(conn, {
       actor: actor.id,
@@ -239,11 +331,26 @@ async function handoff(db, actor, session, input, online) {
       session,
       action: 'handoff',
       from: row.work_team_id,
-      to: teamId,
+      to: choice.teamId,
       revision,
+      requested: teamId,
+      choice: choice.kind,
     });
-    return { confirmed: true, mobile: String(row.mobile), notify: await members(conn, teamId) };
+    return {
+      confirmed: true,
+      waiting: !choice.teamId,
+      mobile: String(row.mobile),
+      notify: choice.teamId ? await members(conn, choice.teamId) : [],
+    };
   });
 }
 
-module.exports = { queue, claimEntry, preview, handoffStatus, handoff };
+module.exports = {
+  queue,
+  claimEntry,
+  preview,
+  handoffStatus,
+  handoff,
+  setAbsence,
+  coverageControl,
+};

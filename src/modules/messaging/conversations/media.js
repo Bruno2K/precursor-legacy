@@ -47,7 +47,7 @@ function createMediaService({ database, enqueue, cdn, channel, mediaStore }) {
       );
       if (!conversation) throw fail('CONFLICT', 'Atendimento não está ativo');
       if (
-        (conversation.work_team_id && !conversation.fkto) ||
+        (conversation.work_revision > 0 && !conversation.fkto) ||
         (!isSupervisor(actor) && conversation.fkto !== actor.id)
       )
         throw fail('FORBIDDEN');
