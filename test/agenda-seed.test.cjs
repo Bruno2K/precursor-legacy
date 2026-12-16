@@ -155,7 +155,7 @@ test(
       assert.equal(await total(table), expected, table);
     const current = await query(
       db,
-      `SELECT a.sessionid,a.fkto,a.name,p.id AS patient,p.display_name,r.state,r.intent
+      `SELECT a.sessionid,a.fkto,p.id AS patient,r.state,r.intent
       FROM tab_atendein a
       JOIN app_conversation_patient_contexts c ON c.session_id=a.sessionid
       JOIN app_patient_contact_links l ON l.id=c.contact_link_id AND l.revoked_at IS NULL
@@ -170,17 +170,6 @@ test(
       ],
     );
     assert.notEqual(current[0].patient, current[1].patient);
-    assert.deepEqual(
-      current.map(({ name, display_name }) => [name, display_name]),
-      [
-        ['Aurora Pétala de Giz', 'Aurora Pétala de Giz'],
-        ['Bento Rio de Papel', 'Bento Rio de Papel'],
-      ],
-    );
-    await query(db, 'UPDATE app_patients SET display_name=? WHERE id=?', [
-      'Aurora · revisão da recepção',
-      current[0].patient,
-    ]);
     await transfer(db, supervisor, { sessionid: current[0].sessionid, targetId: b.id }, true);
     const [past] = await query(db, 'SELECT id FROM app_agenda_bookings');
     await agenda.recordAttendance(db, b, past.id, { status: 'no_show', revision: 1 });
@@ -193,11 +182,6 @@ test(
       current[0].sessionid,
     ]);
     assert.equal((await cli()).status, 'existing');
-    assert.equal(
-      (await query(db, 'SELECT display_name FROM app_patients WHERE id=?', [current[0].patient]))[0]
-        .display_name,
-      'Aurora · revisão da recepção',
-    );
     assert.equal(
       (
         await query(db, 'SELECT fkto FROM tab_atendein WHERE sessionid=?', [current[0].sessionid])

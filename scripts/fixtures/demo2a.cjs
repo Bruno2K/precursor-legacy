@@ -1,7 +1,6 @@
 'use strict';
 const { createHash } = require('node:crypto');
 const clock = require('../../src/modules/agenda/clock');
-const { clinic, patientName, team } = require('./clinica-demo.cjs');
 const { defaults, prepare, validate } = require('../../src/modules/messaging/journeys/graph');
 
 const prefix = 'd02a4101-0000-4000-8000-';
@@ -47,10 +46,8 @@ function customers(plan, volume, supervisor, at) {
       mobile: contact?.mobile ?? phone(i),
       contact: contact?.contact ?? mark(2000 + i),
       link: mark(3000 + i),
-      representative: shared,
-      name: patientName(i),
+      name: '[Demo 2A] Pessoa ' + ordinal(i),
     };
-    entry.contactName = contact?.name ?? entry.name;
     plan('app_patients', { id: entry.id, display_name: entry.name, created_at: at });
     if (!shared) {
       plan('app_patient_contacts', { id: entry.contact, mobile: entry.mobile });
@@ -93,36 +90,12 @@ function customers(plan, volume, supervisor, at) {
 }
 
 const cue = [
-  [
-    'Olá! Gostaria de marcar uma primeira consulta odontológica.',
-    'first_appointment',
-    'Tenho disponibilidade pela manhã.',
-  ],
-  [
-    'Olá! Posso agendar um retorno odontológico?',
-    'follow_up',
-    'Preferia um horário no fim da tarde.',
-  ],
-  [
-    'Posso trocar o horário da consulta odontológica?',
-    'reschedule',
-    'Outro dia da semana funciona melhor.',
-  ],
-  [
-    'Preciso cancelar a consulta que estava marcada.',
-    'cancellation',
-    'O horário combinado deixou de funcionar.',
-  ],
-  [
-    'Qual é o horário de funcionamento da recepção?',
-    'question',
-    'Queria saber se a recepção abre de manhã.',
-  ],
-  [
-    'Posso falar com alguém da recepção da clínica?',
-    'human_handoff',
-    'Posso aguardar. Gostaria de tratar do agendamento com a equipe.',
-  ],
+  ['Olá! Gostaria de consultar os horários disponíveis.', 'first_appointment'],
+  ['Olá! Gostaria de agendar um retorno.', 'follow_up'],
+  ['Posso trocar o horário combinado?', 'reschedule'],
+  ['Gostaria de cancelar meu atendimento.', 'cancellation'],
+  ['Qual é o horário da recepção?', 'question'],
+  ['Prefiro falar com uma pessoa.', 'human_handoff'],
 ];
 const stops = [
   'routed',
@@ -145,10 +118,7 @@ function makeConversations(plan, context) {
     'Recepção demonstração A',
     'Recepção demonstração B',
   ]);
-  const draft = {
-    ...published,
-    greeting: 'Olá! Você está falando com a recepção da ' + clinic + '.',
-  };
+  const draft = { ...published, greeting: 'Olá! A recepção da demonstração está à disposição.' };
   plan('app_journey_channels', {
     scope,
     revision: 2,
@@ -200,13 +170,12 @@ function makeConversations(plan, context) {
       protocol = 'DEMO2A-' + ordinal(i);
     const assigned = entered + (3 + (i % 8)) * minute;
     const finished = entered + (34 + (i % 24)) * minute;
-    const [opening, intent, detail] = cue[i % cue.length];
+    const [opening, intent] = cue[i % cue.length];
     const journey = i % 3 === 0 || queued;
     const reason = stops[i % stops.length];
     const sector =
       journey && ['routed', 'human_requested'].includes(reason) ? sectors[i % 2] : null;
-    const name = person.contactName;
-    const introduction = person.representative ? ' Estou falando por ' + person.name + '.' : '';
+    const name = '[Demo 2A] Contato ' + ordinal(i);
     const data = {
       mobile: person.mobile,
       name,
@@ -286,27 +255,27 @@ function makeConversations(plan, context) {
     const automatic = i % 4 === 0 && reason !== 'send_blocked';
     const noHuman = queued || i % 11 === 0;
     const dialogue = [
-      [opening + introduction, false, 0],
+      [opening, false, 0],
       [
-        automatic ? 'Olá! Aqui é a recepção da ' + clinic + '. Recebemos sua mensagem.' : detail,
+        automatic ? 'Olá! A recepção recebeu sua mensagem.' : 'Posso aguardar o retorno.',
         automatic,
         1,
       ],
-      [automatic ? detail : 'Posso acompanhar por aqui?', false, 2],
+      ['Tenho disponibilidade pela manhã.', false, 2],
       [
         noHuman
-          ? 'Devo aguardar a resposta da recepção?'
-          : 'A recepção vai conferir a solicitação na agenda.',
+          ? 'Como acompanho esta solicitação?'
+          : 'Recebemos seu pedido. A recepção vai conferir.',
         !noHuman,
         (assigned - entered) / minute,
       ],
-      ['Está bem, agradeço.', false, (assigned - entered) / minute + 1],
+      ['Está bem, obrigada.', false, (assigned - entered) / minute + 1],
       [
-        noHuman ? 'Vou aguardar a atualização.' : 'Podemos atualizar a solicitação por aqui.',
+        noHuman ? 'Posso conferir por aqui?' : 'Vamos atualizar por este canal.',
         !noHuman,
         (assigned - entered) / minute + 3,
       ],
-      ['Até logo!', false, (assigned - entered) / minute + 4],
+      ['Agradeço a atenção da recepção.', false, (assigned - entered) / minute + 4],
     ];
     dialogue.forEach(([text, outgoing, offset], index) => {
       const logId = mark(40000 + i * dialogue.length + index);
@@ -407,12 +376,12 @@ function makeRequests(plan, volume, conversations) {
 
 function makeAgenda(plan, context, requests, conversations) {
   const { volume, people, agents, supervisor, zone, past, future, now } = context;
-  const services = ['Primeira consulta odontológica', 'Retorno odontológico'];
+  const services = ['[Demo 2A] Consulta inicial', '[Demo 2A] Retorno'];
   const professionals = Array.from({ length: 3 }, (_, index) => {
     const id = mark(9000 + index);
     plan('app_agenda_professionals', {
       id,
-      display_name: team.dentists[index],
+      display_name: '[Demo 2A] Profissional ' + String.fromCharCode(65 + index),
     });
     services.forEach((name, service) => {
       plan('app_agenda_services', {
@@ -421,7 +390,7 @@ function makeAgenda(plan, context, requests, conversations) {
         display_name: name,
         duration_minutes: 30,
         consultation_type: service ? 'follow_up' : 'first_appointment',
-        admin_instruction: 'Conferir a disponibilidade da agenda com a recepção da clínica.',
+        admin_instruction: 'Conferir a disponibilidade com a recepção de demonstração.',
         quick_reply: 'A recepção pode conferir as opções de horário.',
         return_days: service ? 30 : null,
         waitlist_name: name,

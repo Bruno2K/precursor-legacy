@@ -1,6 +1,5 @@
 'use strict';
 require('dotenv').config();
-const { clinic, team, localQueueNames } = require('./fixtures/clinica-demo.cjs');
 const fs = require('fs'),
   path = require('path'),
   crypto = require('crypto');
@@ -28,19 +27,19 @@ const accounts = fs.existsSync(accessFile)
       {
         id: '00000000-0000-4000-8000-000000000001',
         usuario: 'gestor.local',
-        nome: team.manager,
+        nome: 'Gestor de teste',
         perfil: 1,
       },
       {
         id: '00000000-0000-4000-8000-000000000002',
         usuario: 'atendente1.local',
-        nome: team.receptionA,
+        nome: 'Atendente de teste 1',
         perfil: 3,
       },
       {
         id: '00000000-0000-4000-8000-000000000003',
         usuario: 'atendente2.local',
-        nome: team.receptionB,
+        nome: 'Atendente de teste 2',
         perfil: 3,
       },
     ].map((a) => ({ ...a, password: crypto.randomBytes(12).toString('base64url') }));
@@ -82,24 +81,23 @@ const accounts = fs.existsSync(accessFile)
       );
     }
     for (const [id, descricao, pedido] of [
-      [1, 'Recepção — solicitação atendida', 0],
-      [2, 'Recepção — retorno pendente', 0],
-      [3, 'Recepção — horário informado', 1],
+      [1, 'Teste — contato realizado', 0],
+      [2, 'Teste — retorno necessário', 0],
+      [3, 'Teste — compromisso informado', 1],
     ])
       await query(conn, 'INSERT IGNORE INTO tab_statusen (id,descricao,pedido) VALUES (?,?,?)', [
         id,
         descricao,
         pedido,
       ]);
-    for (const [index, name] of localQueueNames.entries()) {
-      const i = index + 1;
+    for (let i = 1; i <= 12; i++) {
       const number = '550000000000' + i;
       await query(
         conn,
         'INSERT IGNORE INTO tab_filain (mobile,name,sessionBotCcs,protocolo,origem) SELECT ?,?,?,?,? FROM DUAL WHERE NOT EXISTS(SELECT 1 FROM tab_atendein WHERE mobile=?) AND NOT EXISTS(SELECT 1 FROM tab_encerrain WHERE mobile=?)',
         [
           number,
-          name,
+          'Contato fictício ' + i,
           '10000000-0000-4000-8000-' + String(i).padStart(12, '0'),
           'LOCAL-TESTE-' + i,
           'local',
@@ -113,9 +111,9 @@ const accounts = fs.existsSync(accessFile)
       'INSERT IGNORE INTO tab_templates (id,nome_template,codigo_template,texto_template) VALUES (?,?,?,?)',
       [
         'local-template',
-        'Recepção odontológica — horários',
+        'Exemplo local — sem envio',
         'LOCAL_TESTE',
-        'Olá! Aqui é a recepção da ' + clinic + '. Podemos conferir os horários disponíveis.',
+        'Olá! Esta é uma mensagem fictícia de teste.',
       ],
     );
     await query(conn, 'INSERT IGNORE INTO tab_treinamento (id,training) VALUES (?,?)', [
@@ -126,9 +124,7 @@ const accounts = fs.existsSync(accessFile)
   fs.writeFileSync(accessFile, JSON.stringify(accounts, null, 2));
   fs.writeFileSync(
     path.join(directory, 'ACESSO.md'),
-    '# Acesso ao teste local\n\n' +
-      clinic +
-      ' · demonstração\n\nSomente dados fictícios. Envios ao provedor desligados.\n\nGestão: http://localhost:8085/supervisor/\n\nAtendimento: http://localhost:8085/atendente/\n\n' +
+    '# Acesso ao teste local\n\nSomente dados fictícios. Envios ao provedor desligados.\n\nGestão: http://localhost:8085/supervisor/\n\nAtendimento: http://localhost:8085/atendente/\n\n' +
       accounts
         .map((a) => 'Usuário: `' + a.usuario + '` — senha: `' + a.password + '`')
         .join('\n\n') +
