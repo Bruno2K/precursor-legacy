@@ -1,6 +1,7 @@
 'use strict';
 const { createHash } = require('node:crypto');
 const { query, transaction } = require('../../platform/database');
+const { requireLegacyAccess } = require('../access');
 const { fail } = require('../../platform/security');
 
 async function auditWork(conn, actor, action, resource, details) {
@@ -104,13 +105,10 @@ async function impact(conn, teamId, lock = false) {
   return { team, members, items, counts, revision, successors };
 }
 
-function manager(actor) {
-  if (!actor?.id || Number(actor.perfil) !== 1)
-    throw fail('FORBIDDEN', 'A desativação de equipes exige acesso de gestor.');
-}
+const managerRequired = 'A desativação de equipes exige acesso de gestor.';
 
 async function preview(db, actor, teamId) {
-  manager(actor);
+  requireLegacyAccess(actor, 'teams.previewRetirement', managerRequired);
   return transaction(db, (conn) => impact(conn, teamId), { repeatableRead: true });
 }
 
@@ -185,7 +183,7 @@ async function apply(conn, actor, current, item, decision) {
 }
 
 async function retire(db, actor, teamId, input, requireDestination) {
-  manager(actor);
+  requireLegacyAccess(actor, 'teams.retire', managerRequired);
   return transaction(
     db,
     async (conn) => {

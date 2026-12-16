@@ -1,17 +1,15 @@
 'use strict';
 const { query, transaction } = require('../../../platform/database');
+const { requireLegacyAccess } = require('../../access');
 const { fail } = require('../../../platform/security');
 const { requireDestination, auditWork } = require('../../teams');
 const { createReadModel } = require('./read-model');
 const { available, contingency, coveredTeam, mappedQueueStatus } = require('./coverage');
 
-function manager(actor) {
-  if (!actor?.id || Number(actor.perfil) !== 1)
-    throw fail('FORBIDDEN', 'A recuperação de cobertura exige acesso de gestor.');
-}
+const managerRequired = 'A recuperação de cobertura exige acesso de gestor.';
 
 async function overview(db, actor, online) {
-  manager(actor);
+  requireLegacyAccess(actor, 'coverage.read', managerRequired);
   const connected = online();
   return transaction(
     db,
@@ -47,7 +45,7 @@ async function overview(db, actor, online) {
 }
 
 async function save(db, actor, { teamId, revision } = {}) {
-  manager(actor);
+  requireLegacyAccess(actor, 'coverage.configure', managerRequired);
   return transaction(db, async (conn) => {
     const current = await contingency(conn);
     if (revision !== current.revision)
@@ -69,7 +67,7 @@ async function save(db, actor, { teamId, revision } = {}) {
 }
 
 async function recover(db, actor, { kind, id, teamId, revision } = {}, online) {
-  manager(actor);
+  requireLegacyAccess(actor, 'coverage.recover', managerRequired);
   if (
     !['intake', 'handoff'].includes(kind) ||
     typeof id !== 'string' ||
@@ -122,7 +120,7 @@ async function recover(db, actor, { kind, id, teamId, revision } = {}, online) {
 }
 
 async function details(db, actor, session) {
-  manager(actor);
+  requireLegacyAccess(actor, 'coverage.readHandoff', managerRequired);
   if (typeof session !== 'string' || !/^[a-f0-9-]{36}$/.test(session))
     throw fail('VALIDATION', 'Escolha um atendimento em espera.');
   const [row] = await query(
