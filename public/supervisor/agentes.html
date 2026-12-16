@@ -45,6 +45,7 @@
     <link rel="stylesheet" href="/ui/supervisor/decisions.css" />
     <link rel="stylesheet" href="/ui/shared/product.css" />
     <link rel="stylesheet" href="/ui/supervisor/team.css" />
+    <link rel="stylesheet" href="/ui/supervisor/access-profiles.css" />
   </head>
   <body class="lm-supervisor" data-supervisor-page="agentes">
     <!-- Nav -->
@@ -102,6 +103,19 @@
             data-manager-only
           >
             Gerenciar equipes
+          </button>
+          <button
+            type="button"
+            id="sup-team-tab-4"
+            data-sup-tab="sup-team-4"
+            role="tab"
+            aria-selected="false"
+            aria-controls="sup-team-4"
+            tabindex="-1"
+            hidden
+            data-manager-only
+          >
+            Perfis
           </button>
         </div>
         <div class="team-work-pane">
@@ -273,6 +287,143 @@
               </p>
               <div id="teams-journeys"></div>
             </details>
+          </section>
+          <section
+            id="sup-team-4"
+            class="profiles-panel"
+            role="tabpanel"
+            aria-labelledby="sup-team-tab-4"
+            hidden
+          >
+            <div class="team-toolbar">
+              <h2>Perfis</h2>
+              <button type="button" id="profiles-new" class="btn btn-primary" disabled>
+                Criar perfil
+              </button>
+            </div>
+            <p id="profiles-list-status" role="status">Carregando perfis…</p>
+            <button type="button" id="profiles-retry" class="btn sup-secondary" hidden>
+              Tentar novamente
+            </button>
+            <ul id="profiles-list" class="teams-list"></ul>
+            <details id="access-change-panel" class="teams-inventory">
+              <summary>Acesso vigente</summary>
+              <form id="access-change-form" class="teams-editor">
+                <fieldset id="access-change-fields">
+                  <legend>Mudança de acesso</legend>
+                  <label for="access-change-kind">Ação</label>
+                  <select id="access-change-kind" class="form-control">
+                    <option value="publish">Publicar revisão</option>
+                    <option value="assign">Atribuir ou substituir modelo</option>
+                    <option value="delegate">Editar supervisão por equipe</option>
+                    <option value="rollback">Recuar revisão atribuída</option>
+                    <option value="label">Renomear rótulo operacional</option>
+                  </select>
+                  <div id="access-change-target">
+                    <label for="access-change-user">Conta</label>
+                    <select id="access-change-user" class="form-control"></select>
+                    <p id="access-change-account"></p>
+                  </div>
+                  <div id="access-change-model-field">
+                    <label for="access-change-model">Modelo e revisão</label>
+                    <select id="access-change-model" class="form-control"></select>
+                  </div>
+                  <fieldset id="access-change-delegation" hidden>
+                    <legend>Equipes para supervisão da fila</legend>
+                    <p>
+                      A supervisão permite consultar a fila nas equipes selecionadas. A filiação
+                      continua obrigatória.
+                    </p>
+                    <div id="access-change-teams" class="profiles-teams"></div>
+                  </fieldset>
+                  <label id="access-change-restore-field" hidden>
+                    <input id="access-change-restore" type="checkbox" />
+                    Reautorizar os escopos revogados presentes no modelo
+                  </label>
+                  <div id="access-change-label-field" hidden>
+                    <label for="access-change-label">Rótulo operacional</label>
+                    <input id="access-change-label" class="form-control" maxlength="100" />
+                  </div>
+                  <label for="access-change-reason">Motivo</label>
+                  <input id="access-change-reason" class="form-control" maxlength="300" required />
+                </fieldset>
+                <p id="access-change-status" role="status" tabindex="-1"></p>
+                <section id="access-change-review" aria-labelledby="access-change-title" hidden>
+                  <h3 id="access-change-title" tabindex="-1">Prévia para confirmação</h3>
+                  <p id="access-change-totals"></p>
+                  <ul id="access-change-delta"></ul>
+                </section>
+                <div class="teams-actions">
+                  <button type="submit" id="access-change-preview" class="btn sup-secondary">
+                    Gerar prévia
+                  </button>
+                  <button type="button" id="access-change-confirm" class="btn btn-primary" disabled>
+                    Confirmar mudança
+                  </button>
+                  <button type="button" id="access-change-query" class="btn sup-secondary" hidden>
+                    Consultar confirmação
+                  </button>
+                </div>
+              </form>
+            </details>
+            <form id="profiles-editor" class="teams-editor" hidden novalidate>
+              <h3 id="profiles-heading" tabindex="-1">Editar rascunho</h3>
+              <p>
+                O rascunho preserva o acesso vigente. A prévia simula o impacto sem atribuir o
+                perfil.
+              </p>
+              <fieldset id="profiles-fields">
+                <legend>Dados e permissões</legend>
+                <label for="profiles-name">Nome do perfil</label>
+                <input id="profiles-name" class="form-control" maxlength="100" required />
+                <label for="profiles-role">Perfil-base</label>
+                <select id="profiles-role" class="form-control"></select>
+                <div id="profiles-actions"></div>
+              </fieldset>
+              <p id="profiles-issues" role="alert" tabindex="-1"></p>
+              <p id="profiles-status" role="status" tabindex="-1"></p>
+              <section
+                id="profiles-conflict"
+                class="profiles-review"
+                aria-labelledby="profiles-conflict-title"
+                hidden
+              >
+                <h4 id="profiles-conflict-title" tabindex="-1">Compare a versão salva</h4>
+                <p>
+                  Suas escolhas continuam no formulário. Confira a versão salva antes de decidir.
+                </p>
+                <div id="profiles-current"></div>
+                <div class="teams-actions">
+                  <button id="profiles-use-current" type="button" class="btn sup-secondary">
+                    Usar versão salva
+                  </button>
+                  <button id="profiles-keep-local" type="button" class="btn sup-secondary">
+                    Manter minhas escolhas
+                  </button>
+                </div>
+              </section>
+              <section
+                id="profiles-impact"
+                class="profiles-review"
+                aria-labelledby="profiles-impact-title"
+                hidden
+              >
+                <h4 id="profiles-impact-title" tabindex="-1">Prévia de impacto</h4>
+                <p id="profiles-impact-summary"></p>
+                <ul id="profiles-impact-list"></ul>
+              </section>
+              <div class="teams-actions">
+                <button id="profiles-save" type="submit" class="btn btn-primary">
+                  Salvar rascunho
+                </button>
+                <button id="profiles-preview" type="button" class="btn sup-secondary">
+                  Ver prévia
+                </button>
+                <button id="profiles-close" type="button" class="btn sup-secondary">
+                  Fechar editor
+                </button>
+              </div>
+            </form>
           </section>
           <section id="sup-team-2" role="tabpanel" aria-labelledby="sup-team-tab-2" hidden>
             <section class="sup-audit-exports audit-workspace" aria-label="Exportar auditoria">
@@ -690,6 +841,8 @@
     <script src="/ui/supervisor/teams.js"></script>
     <script src="/ui/shared/work-wait.js"></script>
     <script src="/ui/supervisor/work-coverage.js"></script>
+    <script src="/ui/supervisor/access-profiles.js"></script>
+    <script src="/ui/supervisor/access-publication.js"></script>
     <script src="/ui/supervisor/availability.js"></script>
     <script src="/ui/supervisor/audit.js"></script>
     <script src="/runtime-config.js"></script>

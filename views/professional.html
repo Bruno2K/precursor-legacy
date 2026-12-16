@@ -16,6 +16,8 @@
     <script defer src="/security-client.js"></script>
     <script defer src="/ui/shared/sidebar.js"></script>
     <script defer src="/ui/professional/work.js"></script>
+    <script defer src="/socket.io/socket.io.js"></script>
+    <script defer src="/ui/professional/supervision.js"></script>
   </head>
   <body>
     <header id="account-header"></header>
@@ -26,6 +28,14 @@
       <p role="status" id="status"></p>
       <section id="records"></section>
       <nav id="paging" aria-label="Paginação"></nav>
+      <section id="professional-supervision" aria-labelledby="supervision-title" hidden>
+        <h2 id="supervision-title">Supervisão da equipe</h2>
+        <label for="supervision-team">Equipe supervisionada</label>
+        <select id="supervision-team"></select>
+        <button id="supervision-refresh" type="button">Atualizar fila supervisionada</button>
+        <p id="supervision-status" role="status"></p>
+        <ul id="supervision-queue"></ul>
+      </section>
     </main>
   </body>
 </html>

@@ -3,6 +3,14 @@ const { randomUUID } = require('node:crypto');
 const { query, transaction } = require('../../../platform/database');
 const { fail, mobile } = require('../../../platform/security');
 const { requireDestination } = require('../../teams');
+const {
+  requireLegacyAccess,
+  getEffective,
+  subjects,
+  permits,
+  checkEffective,
+  policyRevision,
+} = require('../../access');
 const { intakeScope, intakeKey } = require('./intake');
 const { claim, promoteIntake } = require('./index');
 const coverageControl = require('./coverage-control');
@@ -11,14 +19,46 @@ const {
   operatorScope,
   mappedQueueStatus,
   placement,
+  coveredTeams,
   saveCoverage,
 } = require('./coverage');
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-function operator(actor) {
-  if (!actor?.id || Number(actor.perfil) !== 3)
-    throw fail('FORBIDDEN', 'A fila por equipe exige acesso de atendente.');
+const operatorRequired = 'A fila por equipe exige acesso de atendente.';
+const queueTeamScope = `${operatorScope} AND t.receives_conversations=1 AND t.retired_at IS NULL`;
+const queueTeamJoin = `FROM app_team_members m JOIN app_teams t ON t.id=m.team_id
+  JOIN tab_usuarios u ON u.id=m.user_id`;
+
+function teamResource(teamId) {
+  return { teamId, member: true, acceptsConversations: true };
+}
+
+async function queueSubscribers(conn, teamId, userIds, action = 'work.queue') {
+  const rows = await query(
+    conn,
+    `SELECT u.id ${queueTeamJoin} WHERE t.id=? AND u.id IN (?) AND ${queueTeamScope} FOR UPDATE`,
+    [teamId, userIds],
+  );
+  const policies = await subjects(
+    conn,
+    rows.map(({ id }) => id),
+  );
+  return rows.filter(({ id }) =>
+    permits({ id, perfil: 3 }, action, policies.get(id), teamResource(teamId)),
+  );
+}
+
+async function intakeNotice(db, sessionId) {
+  const [entry] = await query(
+    db,
+    `SELECT q.status,c.team_id AS teamId FROM tab_filain q
+     LEFT JOIN app_work_coverage c ON c.kind='intake' AND c.work_id=q.sessionBotCcs
+     WHERE q.sessionBotCcs=?`,
+    [sessionId],
+  );
+  if (entry?.status === mappedQueueStatus) return { mapped: true, teamId: entry.teamId };
+  return entry?.status === 1 ? { mapped: false } : null;
 }
 
 function id(value) {
@@ -46,30 +86,17 @@ async function lockOperator(conn, actor, taking = false) {
   return user;
 }
 
-async function queue(db, actor, teamId) {
-  operator(actor);
-  if (teamId !== undefined) id(teamId);
-  return transaction(
-    db,
-    async (conn) => {
-      const teams = await query(
-        conn,
-        `SELECT t.id,t.name FROM app_team_members m JOIN app_teams t ON t.id=m.team_id
-       JOIN tab_usuarios u ON u.id=m.user_id
-       WHERE m.user_id=? AND ${operatorScope} AND t.receives_conversations=1 ORDER BY t.name,t.id`,
-        [actor.id],
-      );
-      const team = teams.find(({ id }) => id === teamId);
-      if (teamId && !team)
-        throw fail('FORBIDDEN', 'Esta equipe saiu do seu acesso. Selecione outra fila.');
-      const [user] = await query(conn, 'SELECT work_absent FROM tab_usuarios WHERE id=?', [
-        actor.id,
-      ]);
-      const absent = !!user?.work_absent;
-      if (team) {
-        const entries = await query(
-          conn,
-          `SELECT * FROM (
+function searchPattern(search) {
+  if (search === undefined) return '%';
+  if (typeof search !== 'string' || search.length > 100)
+    throw fail('VALIDATION', 'Informe até 100 caracteres para buscar na fila.');
+  return '%' + search.trim().replace(/[!%_]/g, '!$&') + '%';
+}
+
+function teamQueue(conn, teamId, pattern = '%', entry) {
+  return query(
+    conn,
+    `SELECT work.*,COUNT(*) OVER () AS total FROM (
             SELECT a.sessionid AS id,'handoff' AS kind,a.name,a.protocolo AS protocol,
               a.work_revision AS revision,COALESCE(c.entered_ms,UNIX_TIMESTAMP(a.dtin)*1000) AS entered,c.reason,t.name AS originalTeam
             FROM tab_atendein a LEFT JOIN app_work_coverage c ON c.kind='handoff' AND c.work_id=a.sessionid
@@ -80,22 +107,108 @@ async function queue(db, actor, teamId) {
             FROM app_work_coverage c JOIN tab_filain q ON q.sessionBotCcs=c.work_id AND q.status=?
             JOIN app_teams t ON t.id=c.original_team_id
             WHERE c.kind='intake' AND c.state='ready' AND c.team_id=?
-           ) AS work ORDER BY entered,id LIMIT 50`,
-          [team.id, mappedQueueStatus, team.id],
-        );
-        return { teams, entries, absent };
+           ) AS work
+           WHERE (COALESCE(name,'') LIKE ? ESCAPE '!' OR COALESCE(protocol,'') LIKE ? ESCAPE '!')
+           AND (? IS NULL OR id=?)
+           ORDER BY entered,id LIMIT 50`,
+    [teamId, mappedQueueStatus, teamId, pattern, pattern, entry ?? null, entry ?? null],
+  );
+}
+
+async function supervision(conn, actor, teamId) {
+  if (Number(actor.perfil) !== 4 || !actor.professional_id)
+    throw fail('FORBIDDEN', 'A supervisão exige um cadastro profissional vigente.');
+  if (teamId !== undefined) id(teamId);
+  const state = await getEffective(conn, actor.id);
+  const groups = await query(
+    conn,
+    `SELECT t.id,t.name ${queueTeamJoin}
+     WHERE m.user_id=? AND u.perfil=4 AND u.status=1 AND LOWER(u.bloqueado)<>'sim'
+       AND t.receives_conversations=1 AND t.retired_at IS NULL ORDER BY t.name,t.id`,
+    [actor.id],
+  );
+  const teams = groups.filter(({ id }) => permits(actor, 'work.queue', state, teamResource(id)));
+  const team = teamId ? teams.find(({ id }) => id === teamId) : teams[0];
+  if (teamId && !team) throw fail('FORBIDDEN', 'Esta equipe está fora da sua supervisão.');
+  if (!team) return { teams, teamId: null, total: 0, entries: [] };
+  const rows = await teamQueue(conn, team.id);
+  return {
+    teams,
+    teamId: team.id,
+    total: Number(rows[0]?.total ?? 0),
+    entries: rows.map(({ protocol, entered }) => ({ protocol, entered })),
+  };
+}
+
+async function queue(db, actor, teamId, { search, entry } = {}) {
+  requireLegacyAccess(actor, 'work.queue', operatorRequired);
+  if (teamId !== undefined) id(teamId);
+  if (entry !== undefined) {
+    if (!teamId) throw fail('VALIDATION', 'Selecione uma equipe para consultar a entrada.');
+    id(entry);
+  }
+  const pattern = searchPattern(search);
+  return transaction(
+    db,
+    async (conn) => {
+      const accessRevision = await policyRevision(conn);
+      const policy = await getEffective(conn, actor.id);
+      const permitted = (action, resource) => permits(actor, action, policy, resource);
+      const own = { ownerId: actor.id };
+      const permissions = {
+        intake: permitted('work.queue'),
+        setAbsence: permitted('work.absence', own),
+        previewHandoff: permitted('work.previewHandoff', own),
+        handoff: permitted('work.handoff', own),
+        receipt: permitted('work.handoffReceipt', own),
+      };
+      const groups = await query(
+        conn,
+        `SELECT t.id,t.name ${queueTeamJoin}
+         WHERE m.user_id=? AND ${queueTeamScope} ORDER BY t.name,t.id`,
+        [actor.id],
+      );
+      const teams = groups.filter(({ id }) => permitted('work.queue', teamResource(id)));
+      const team = teams.find(({ id }) => id === teamId);
+      if (teamId && !team)
+        throw fail('FORBIDDEN', 'Esta equipe saiu do seu acesso. Selecione outra fila.');
+      const [user] = await query(conn, 'SELECT work_absent FROM tab_usuarios WHERE id=?', [
+        actor.id,
+      ]);
+      const absent = !!user?.work_absent;
+      if (team) {
+        const rows = await teamQueue(conn, team.id, pattern, entry);
+        if (entry && rows.length !== 1) throw fail('FORBIDDEN', 'Entrada indisponível nesta fila.');
+        return {
+          accessRevision,
+          permissions,
+          canClaim: permitted('work.claim', teamResource(team.id)),
+          teams,
+          entries: rows.map(({ total: _total, ...item }) => item),
+          absent,
+          total: Number(rows[0]?.total ?? 0),
+        };
       }
+      const canClaim = permitted('work.claim');
+      if (!permitted('work.queue'))
+        return { accessRevision, permissions, canClaim, teams, absent, total: 0, entries: [] };
       const rows = await query(
         conn,
-        `SELECT q.mobile,q.dtin,q.sessionBotCcs,q.protocolo,q.name FROM tab_filain q
+        `SELECT q.mobile,q.dtin,q.sessionBotCcs,q.protocolo,q.name,COUNT(*) OVER () AS total
+       FROM tab_filain q
        WHERE q.status=1 AND ${intakeScope} AND EXISTS (
          SELECT 1 FROM tab_usuarios u WHERE u.id=? AND ${available}
-       ) ORDER BY q.dtin,q.mobile LIMIT 50`,
-        [actor.id, Number(process.env.MAX_ACTIVE_CONVERSATIONS || 40), actor.id],
+       ) AND (COALESCE(q.name,'') LIKE ? ESCAPE '!' OR COALESCE(q.protocolo,'') LIKE ? ESCAPE '!')
+       ORDER BY q.dtin,q.mobile LIMIT 50`,
+        [actor.id, Number(process.env.MAX_ACTIVE_CONVERSATIONS || 40), actor.id, pattern, pattern],
       );
       return {
+        accessRevision,
+        permissions,
+        canClaim,
         teams,
         absent,
+        total: Number(rows[0]?.total ?? 0),
         entries: rows.map((row) => ({
           key: intakeKey(row),
           mobile: String(row.mobile),
@@ -122,26 +235,23 @@ async function record(
 }
 
 async function claimEntry(db, actor, input) {
-  operator(actor);
+  requireLegacyAccess(actor, 'work.claim', operatorRequired);
   if (!input?.teamId) {
     if (typeof input?.key !== 'string' || !/^[0-9a-f]{64}$/.test(input.key))
       throw fail('VALIDATION', 'Selecione uma entrada da fila.');
     const result = await claim(db, actor, false, { key: input.key, mobile: mobile(input.mobile) });
     if (result.limit)
       throw fail('CONFLICT', 'Encerre um atendimento antes de assumir outra entrada.');
-    return { ...result, notify: [] };
+    return result;
   }
+  if (input.kind !== undefined && !['intake', 'handoff'].includes(input.kind))
+    throw fail('VALIDATION', 'Selecione uma entrada da fila.');
   const teamId = id(input.teamId);
   const session = id(input.id);
   const revision = validateRevision(input.revision);
   return transaction(db, async (conn) => {
     const user = await lockOperator(conn, actor, true);
-    await requireDestination(conn, 'conversation', teamId);
-    const [membership] = await query(
-      conn,
-      'SELECT 1 FROM app_team_members WHERE team_id=? AND user_id=? FOR UPDATE',
-      [teamId, actor.id],
-    );
+    const [membership] = await queueSubscribers(conn, teamId, [actor.id], 'work.claim');
     if (!membership) throw fail('FORBIDDEN', 'Você não tem acesso a esta fila.');
     if (input.kind === 'intake') {
       const [entry] = await query(
@@ -164,7 +274,7 @@ async function claimEntry(db, actor, input) {
       if (!incoming) throw fail('CONFLICT', 'Esta entrada saiu da fila.');
       const result = await promoteIntake(conn, user, incoming, true, teamId);
       await markClaimed(conn, 'intake', session);
-      return { ...result, notify: await members(conn, teamId) };
+      return { ...result, teamId };
     }
     const [row] = await query(
       conn,
@@ -193,7 +303,7 @@ async function claimEntry(db, actor, input) {
       mobile: String(row.mobile),
       name: row.name,
       protocol: row.protocolo,
-      notify: await members(conn, teamId),
+      teamId,
     };
   });
 }
@@ -207,10 +317,11 @@ function markClaimed(conn, kind, workId) {
 }
 
 async function setAbsence(db, actor, value) {
-  operator(actor);
+  requireLegacyAccess(actor, 'work.absence', operatorRequired);
   if (typeof value !== 'boolean') throw fail('VALIDATION', 'Informe a disponibilidade.');
   return transaction(db, async (conn) => {
     const user = await lockOperator(conn, actor);
+    await checkEffective(conn, actor, 'work.absence', { ownerId: user.id });
     if (!!user.work_absent !== value) {
       await query(conn, 'UPDATE tab_usuarios SET work_absent=? WHERE id=?', [value, actor.id]);
       await query(conn, 'INSERT INTO app_audit (actor_id,action,resource_id) VALUES (?,?,?)', [
@@ -223,32 +334,21 @@ async function setAbsence(db, actor, value) {
   });
 }
 
-async function members(conn, teamId) {
-  const rows = await query(
-    conn,
-    `SELECT u.id FROM app_team_members m JOIN tab_usuarios u ON u.id=m.user_id
-     WHERE m.team_id=? AND ${operatorScope}`,
-    [teamId],
-  );
-  return rows.map(({ id }) => id);
-}
-
 async function preview(db, actor, session, online) {
-  operator(actor);
+  requireLegacyAccess(actor, 'work.previewHandoff', operatorRequired);
   const [row] = await query(db, 'SELECT fkto,work_revision FROM tab_atendein WHERE sessionid=?', [
     id(session),
   ]);
   if (!row || row.fkto !== actor.id)
     throw fail('CONFLICT', 'Você não é mais titular deste atendimento.');
+  await checkEffective(db, actor, 'work.previewHandoff', { ownerId: row.fkto });
   const onlineIds = online().filter((id) => id !== actor.id);
-  const teams = await query(
+  const eligible = await query(
     db,
-    `SELECT t.id,t.name,EXISTS (
-      SELECT 1 FROM app_team_members m JOIN tab_usuarios u ON u.id=m.user_id
-      WHERE m.team_id=t.id AND ${available} AND u.id IN (?)
-     ) AS covered FROM app_teams t WHERE t.receives_conversations=1 ORDER BY t.name,t.id`,
-    [onlineIds.length ? onlineIds : ['']],
+    'SELECT id,name FROM app_teams WHERE receives_conversations=1 ORDER BY name,id',
   );
+  const covered = await coveredTeams(db, onlineIds);
+  const teams = eligible.map((team) => ({ ...team, covered: Number(covered.has(team.id)) }));
   return { revision: row.work_revision, teams };
 }
 
@@ -262,7 +362,8 @@ async function receipt(conn, actor, operation) {
 }
 
 async function handoffStatus(db, actor, operation) {
-  operator(actor);
+  requireLegacyAccess(actor, 'work.handoffReceipt', operatorRequired);
+  await checkEffective(db, actor, 'work.handoffReceipt', { ownerId: actor.id });
   const row = await receipt(db, actor, id(operation));
   return {
     confirmed: !!row,
@@ -271,7 +372,7 @@ async function handoffStatus(db, actor, operation) {
 }
 
 async function handoff(db, actor, session, input, online) {
-  operator(actor);
+  requireLegacyAccess(actor, 'work.handoff', operatorRequired);
   id(session);
   const teamId = id(input?.teamId);
   const operation = id(input?.operation);
@@ -284,6 +385,7 @@ async function handoff(db, actor, session, input, online) {
     throw fail('VALIDATION', 'Confirme o destino apresentado.');
   return transaction(db, async (conn) => {
     await lockOperator(conn, actor);
+    await checkEffective(conn, actor, 'work.handoff', { ownerId: actor.id });
     const previous = await receipt(conn, actor, operation);
     if (previous) {
       if (
@@ -340,13 +442,16 @@ async function handoff(db, actor, session, input, online) {
       confirmed: true,
       waiting: !choice.teamId,
       mobile: String(row.mobile),
-      notify: choice.teamId ? await members(conn, choice.teamId) : [],
+      teamId: choice.teamId,
     };
   });
 }
 
 module.exports = {
   queue,
+  supervision,
+  queueSubscribers,
+  intakeNotice,
   claimEntry,
   preview,
   handoffStatus,

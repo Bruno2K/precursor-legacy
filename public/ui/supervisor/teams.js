@@ -19,6 +19,7 @@
   let editing;
   let selected = new Set();
   let saving = false;
+  let reading = 0;
 
   function el(tag, content) {
     const node = document.createElement(tag);
@@ -262,22 +263,41 @@
   }
 
   async function load(message) {
+    const requestId = ++reading;
     status.textContent = 'Carregando equipes…';
     refresh.hidden = true;
     try {
-      data = await request('');
+      const result = await request('');
+      if (requestId !== reading) return false;
+      data = result;
       renderTeams();
       renderJourneys();
       add.disabled = false;
       status.textContent = message || '';
       return true;
     } catch (error) {
+      if (requestId !== reading) return false;
       status.textContent = [message, error.message || fallback].filter(Boolean).join(' ');
       refresh.hidden = false;
       return false;
     }
   }
 
+  window.LMTransport.getSocket().on('access-policy-changed', () => {
+    reading++;
+    data = null;
+    editing = null;
+    selected.clear();
+    editor.hidden = true;
+    add.disabled = true;
+    get('list').replaceChildren();
+    get('people').replaceChildren();
+    get('journeys').replaceChildren();
+    get('inventory').hidden = true;
+    const retirement = document.getElementById('team-retirement-dialog');
+    if (retirement.open) retirement.close();
+    if (tab.getAttribute('aria-selected') === 'true') load('Acesso atualizado.');
+  });
   document.addEventListener('lm:tabchange', (event) => {
     if (event.detail.panel === 'sup-team-3' && !data && !refresh.disabled) refresh.click();
   });

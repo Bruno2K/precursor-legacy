@@ -18,3 +18,17 @@ module.exports = function authenticateSockets(io, auth) {
     }
   });
 };
+
+// The professional namespace only carries reload notices. It registers no work commands.
+module.exports.professional = function authenticateProfessionalSupervision(namespace, auth) {
+  namespace.use(async (socket, next) => {
+    try {
+      if (!allowedSocketOrigin(socket.handshake.headers, process.env.ALLOWED_ORIGINS))
+        return next(new Error('UNAUTHENTICATED'));
+      socket.user = await auth.authenticateProfessional(socket.handshake.headers);
+      next();
+    } catch {
+      next(new Error('UNAUTHENTICATED'));
+    }
+  });
+};

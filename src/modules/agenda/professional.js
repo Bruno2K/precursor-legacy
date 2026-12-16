@@ -1,6 +1,7 @@
 'use strict';
 const { query, transaction } = require('../../platform/database');
 const { fail } = require('../../platform/security');
+const { clearDelegation } = require('../access');
 const { date, dateAt, boundaries } = require('./clock');
 const { requireTimeZone, id, professionalName } = require('./repository');
 async function directory(db, actor) {
@@ -26,6 +27,7 @@ async function revoke(db, actor, professionalId, userId) {
       [id(professionalId), userId],
     );
     if (!result.affectedRows) throw fail('CONFLICT');
+    await clearDelegation(conn, userId);
     await query(conn, 'DELETE FROM app_sessions WHERE user_id=?', [userId]);
     return { revoked: true };
   });

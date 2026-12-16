@@ -1,6 +1,7 @@
 'use strict';
 const { csrf } = require('../platform/security');
 const teams = require('../modules/teams');
+const { policyRevision, atPolicyRevision } = require('../modules/access');
 
 const status = {
   UNAUTHENTICATED: 401,
@@ -10,13 +11,16 @@ const status = {
   CONFLICT: 409,
 };
 
-function mount(app, { auth, db, notify = async () => {} }) {
+function mount(app, { auth, db, workDelivery }) {
   function endpoint(run) {
     return async (req, res) => {
       res.setHeader('Cache-Control', 'no-store');
       try {
         const actor = await auth.authenticate(req.headers);
-        res.json(await run(actor, req));
+        const revision = req.method === 'GET' ? await policyRevision(db) : null;
+        const result = await run(actor, req);
+        if (revision !== null) await atPolicyRevision(db, revision, () => res.json(result));
+        else res.json(result);
       } catch (error) {
         const code = Object.hasOwn(status, error.code) ? error.code : 'INTERNAL';
         if (code === 'INTERNAL')
@@ -32,6 +36,12 @@ function mount(app, { auth, db, notify = async () => {} }) {
       }
     };
   }
+  async function save(actor, input, id) {
+    const { affectedUsers, ...result } = await teams.save(db, actor, input, id);
+    await workDelivery.accessChanged(affectedUsers);
+    return result;
+  }
+
   const base = '/api/teams';
   app.get(
     base,
@@ -44,12 +54,12 @@ function mount(app, { auth, db, notify = async () => {} }) {
   app.post(
     base,
     csrf,
-    endpoint((actor, req) => teams.save(db, actor, req.body)),
+    endpoint((actor, req) => save(actor, req.body)),
   );
   app.put(
     base + '/:id',
     csrf,
-    endpoint((actor, req) => teams.save(db, actor, req.body, req.params.id)),
+    endpoint((actor, req) => save(actor, req.body, req.params.id)),
   );
   app.get(
     base + '/:id/retirement',
@@ -59,8 +69,17 @@ function mount(app, { auth, db, notify = async () => {} }) {
     base + '/:id/retirement',
     csrf,
     endpoint(async (actor, req) => {
-      const result = await teams.retire(db, actor, req.params.id, req.body);
-      await notify();
+      const { affectedUsers, destinationTeams, ...result } = await teams.retire(
+        db,
+        actor,
+        req.params.id,
+        req.body,
+      );
+      await Promise.all([
+        workDelivery.accessChanged(affectedUsers),
+        workDelivery.coverage(),
+        ...destinationTeams.map((id) => workDelivery.team(id)),
+      ]);
       return result;
     }),
   );

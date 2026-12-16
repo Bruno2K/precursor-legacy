@@ -2,6 +2,7 @@
 const { query, transaction } = require('../../../platform/database');
 const { insertProfessional } = require('../../agenda');
 const { recoverRevoked } = require('../../teams');
+const { publication, clearDelegation } = require('../../access');
 const { randomUUID } = require('node:crypto');
 const { fail } = require('../../../platform/security');
 async function linkProfessional(conn, userId, link) {
@@ -77,20 +78,33 @@ function createRepository(database) {
         'UPDATE tab_usuarios SET perfil=?,nome=?,usuario=?,userLock=COALESCE(?,userLock) WHERE id=?',
         [...values, id],
         async (conn, account) => {
-          if (expectedRole !== undefined && Number(expectedRole) !== Number(account.perfil))
+          const currentRole = Number(account.perfil);
+          const nextRole = Number(values[0]);
+          if (expectedRole !== undefined && Number(expectedRole) !== currentRole)
             throw fail('CONFLICT', 'O perfil mudou. Reabra o cadastro.');
-          if (expectedProfessionalId !== undefined) {
-            const [current] = await query(
-              conn,
-              'SELECT professional_id FROM app_professional_access WHERE user_id=? FOR UPDATE',
-              [id],
-            );
-            if ((current?.professional_id ?? null) !== expectedProfessionalId)
-              throw fail('CONFLICT', 'O vínculo mudou. Reabra o cadastro.');
-          }
-          if (values[0] === 2 && Number(account.perfil) !== 2)
+          const [current] =
+            currentRole === 4 || expectedProfessionalId !== undefined
+              ? await query(
+                  conn,
+                  'SELECT professional_id FROM app_professional_access WHERE user_id=? FOR UPDATE',
+                  [id],
+                )
+              : [];
+          if (
+            expectedProfessionalId !== undefined &&
+            (current?.professional_id ?? null) !== expectedProfessionalId
+          )
+            throw fail('CONFLICT', 'O vínculo mudou. Reabra o cadastro.');
+          if (nextRole === 2 && currentRole !== 2)
             throw fail('VALIDATION', 'Supervisor é um perfil legado.');
-          if (Number(account.perfil) === 4)
+          if (currentRole === 1 && nextRole !== 1) await publication.protectRecoverer(conn, id);
+          if (
+            (currentRole !== 4 && nextRole === 4) ||
+            (currentRole === 4 &&
+              (nextRole !== 4 || current?.professional_id !== link?.professionalId))
+          )
+            await clearDelegation(conn, id);
+          if (currentRole === 4)
             await query(conn, 'DELETE FROM app_professional_access WHERE user_id=?', [id]);
           if (link) await linkProfessional(conn, id, link);
         },
@@ -107,7 +121,9 @@ function createRepository(database) {
           [actor.id],
         );
         if (!manager) throw fail('FORBIDDEN', 'A conta gestora não está habilitada.');
+        if (Number(account.perfil) === 1) await publication.protectRecoverer(conn, id);
         await recoverRevoked(conn, actor, id);
+        if (Number(account.perfil) === 4) await clearDelegation(conn, id);
         if (Number(account.perfil) === 4)
           await query(conn, 'DELETE FROM app_professional_access WHERE user_id=?', [id]);
       }),

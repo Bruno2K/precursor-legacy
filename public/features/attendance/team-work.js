@@ -26,6 +26,10 @@
     let absent = false;
     let savingAbsence = false;
     let alternative;
+    let permissions = { setAbsence: true, previewHandoff: true, handoff: true, receipt: true };
+    let canClaim = true;
+    let generation = 0;
+    let suspendedReceipt;
 
     function request(path = '', body) {
       return fetch('/api/team-work' + path, {
@@ -74,7 +78,7 @@
         action.type = 'button';
         action.className = 'op-button op-primary';
         action.textContent = 'Assumir atendimento';
-        action.disabled = absent;
+        action.disabled = absent || !canClaim;
         item.append(summary);
         if (entry.entered) {
           const metadata = document.createElement('p');
@@ -101,9 +105,12 @@
       }
     }
 
-    async function refresh(message) {
+    function watchTeam() {
+      if (socket.connected) socket.emit('team-work-watch', { teamId: filter.value || null });
+    }
+
+    async function refresh(message, team = filter.value) {
       const requestId = ++reading;
-      const team = filter.value;
       try {
         const data = await request(team ? '?team=' + encodeURIComponent(team) : '');
         if (requestId !== reading) return;
@@ -112,7 +119,20 @@
         filter.replaceChildren(...options);
         filter.value = team;
         absent = data.absent;
-        absence.disabled = savingAbsence;
+        permissions = data.permissions ?? permissions;
+        canClaim = data.canClaim ?? true;
+        absence.disabled = savingAbsence || !permissions.setAbsence;
+        trigger.hidden = !permissions.previewHandoff;
+        if (suspendedReceipt) {
+          if (permissions.receipt && permissions.handoff) remember(suspendedReceipt);
+          suspendedReceipt = undefined;
+        } else if (!permissions.receipt || !permissions.handoff) remember(null);
+        if (!team && permissions.intake === false && data.teams.length) {
+          filter.value = data.teams[0].id;
+          watchTeam();
+          await refresh(message);
+          return;
+        }
         absence.textContent = absent ? 'Encerrar ausência' : 'Marcar ausência';
         get('availability').textContent = absent
           ? 'Em ausência. Seus atendimentos ativos continuam com você.'
@@ -124,23 +144,27 @@
         list.replaceChildren();
         if (team && error.status === 403) {
           filter.value = '';
+          watchTeam();
           await refresh(error.message);
         } else queueStatus.textContent = 'Não foi possível carregar a fila. Use Atualizar fila.';
       }
     }
 
     async function take(entry, button) {
-      if (taking) return;
+      if (taking || !canClaim) return;
+      const epoch = generation;
       taking = true;
       button.disabled = true;
       reading++;
       queueStatus.textContent = 'Confirmando titularidade…';
       try {
         await request('/claim', { ...entry, teamId: filter.value || null });
+        if (epoch !== generation) return;
         socket.emit('bi-atendein', {});
         await refresh('Atendimento assumido. Abra a conversa em Meu trabalho.');
         filter.focus({ preventScroll: true });
       } catch (error) {
+        if (epoch !== generation) return;
         const message = error.status
           ? error.message
           : 'Não foi possível confirmar. Confira suas conversas.';
@@ -155,13 +179,13 @@
 
     function updateDialog() {
       select.disabled = working || !!pending || !context;
-      submit.disabled = working || (!pending && !select.value);
+      submit.disabled = !permissions.handoff || working || (!pending && !select.value);
       close.disabled = working;
       check.hidden = !pending;
       check.disabled = working;
       submit.hidden = !!alternative && !pending;
       alternativeButton.hidden = !alternative || !!pending;
-      alternativeButton.disabled = working;
+      alternativeButton.disabled = working || !permissions.handoff;
       if (alternative)
         alternativeButton.textContent =
           alternative.kind === 'waiting'
@@ -176,11 +200,13 @@
     }
 
     async function loadDestinations(session) {
+      const epoch = generation;
       const previousTeam = select.value;
       context = null;
       updateDialog();
       select.replaceChildren(new Option('Selecione uma equipe', ''));
       const result = await request('/' + session + '/destinations');
+      if (epoch !== generation) return false;
       for (const team of result.teams) {
         const option = new Option(team.name + (team.covered ? '' : ' · sem cobertura'), team.id);
         option.dataset.covered = team.covered;
@@ -208,11 +234,13 @@
     }
 
     async function verify() {
-      if (!pending || working) return;
+      if (!pending || working || !permissions.receipt) return;
+      const epoch = generation;
       working = true;
       updateDialog();
       try {
         const result = await request('/handoffs/' + pending.operation);
+        if (epoch !== generation) return;
         if (result.confirmed) {
           feedback.textContent =
             'Encaminhamento encontrado. Você pode repetir a confirmação com segurança.';
@@ -220,7 +248,8 @@
         } else
           feedback.textContent = 'Ainda não há confirmação registrada. Repita com o mesmo destino.';
       } catch {
-        feedback.textContent = 'Não foi possível consultar. Tente novamente.';
+        if (epoch === generation)
+          feedback.textContent = 'Não foi possível consultar. Tente novamente.';
       } finally {
         working = false;
         updateDialog();
@@ -229,7 +258,8 @@
 
     async function handoff(event, choice) {
       event.preventDefault();
-      if (working || (!pending && (!context || !select.value))) return;
+      if (!permissions.handoff || working || (!pending && (!context || !select.value))) return;
+      const epoch = generation;
       const attempt = pending || {
         ...context,
         teamId: select.value,
@@ -242,8 +272,10 @@
       updateDialog();
       feedback.textContent = 'Confirmando encaminhamento…';
       try {
-        confirmed(await request('/' + attempt.session + '/handoff', attempt));
+        const result = await request('/' + attempt.session + '/handoff', attempt);
+        if (epoch === generation) confirmed(result);
       } catch (error) {
+        if (epoch !== generation) return;
         if (error.status >= 400 && error.status < 500) {
           remember(null);
           feedback.textContent = error.message;
@@ -273,7 +305,8 @@
 
     async function openHandoff(opener) {
       const session = document.getElementById('chat' + state.selectedMobile)?.dataset.sessionId;
-      if (!session && !pending) return;
+      if ((!session && !pending) || !permissions.previewHandoff) return;
+      const epoch = generation;
       dialog.showModal();
       dialog.addEventListener(
         'close',
@@ -294,15 +327,15 @@
       working = true;
       feedback.textContent = 'Consultando cobertura…';
       try {
-        feedback.textContent = (await loadDestinations(session))
-          ? ''
-          : 'Nenhuma equipe tem cobertura agora.';
+        const covered = await loadDestinations(session);
+        if (epoch === generation)
+          feedback.textContent = covered ? '' : 'Nenhuma equipe tem cobertura agora.';
       } catch (error) {
-        feedback.textContent = error.message;
+        if (epoch === generation) feedback.textContent = error.message;
       } finally {
         working = false;
         updateDialog();
-        (select.disabled ? close : select).focus();
+        if (epoch === generation && dialog.open) (select.disabled ? close : select).focus();
       }
     }
 
@@ -314,7 +347,10 @@
     panel.hidden = false;
     trigger.hidden = false;
     trigger.disabled = true;
-    filter.addEventListener('change', () => refresh(''));
+    filter.addEventListener('change', () => {
+      watchTeam();
+      refresh('');
+    });
     get('refresh').addEventListener('click', () => refresh(''));
     dialog.querySelector('form').addEventListener('submit', handoff);
     dialog.addEventListener('cancel', (event) => {
@@ -329,7 +365,7 @@
     });
     alternativeButton.addEventListener('click', (event) => handoff(event, alternative));
     absence.addEventListener('click', async () => {
-      if (savingAbsence) return;
+      if (savingAbsence || !permissions.setAbsence) return;
       savingAbsence = true;
       absence.disabled = true;
       try {
@@ -339,7 +375,7 @@
         queueStatus.textContent = error.message;
       } finally {
         savingAbsence = false;
-        absence.disabled = false;
+        absence.disabled = !permissions.setAbsence;
       }
     });
     check.addEventListener('click', verify);
@@ -347,7 +383,34 @@
     const sync = () => {
       if (!taking && !document.hidden) refresh();
     };
-    for (const event of ['connect', 'team-intake-changed', 'team-work-changed', 'receive_queue'])
+    function invalidateAccess(reload) {
+      const previousTeam = filter.value;
+      generation++;
+      reading++;
+      list.replaceChildren();
+      filter.replaceChildren(new Option('Fila de entrada', ''));
+      const count = document.getElementById('fila');
+      if (count) count.textContent = '0';
+      canClaim = false;
+      permissions = {};
+      absence.disabled = true;
+      trigger.hidden = true;
+      if (pending) suspendedReceipt = pending;
+      remember(null);
+      context = null;
+      alternative = null;
+      select.replaceChildren();
+      feedback.textContent = '';
+      if (dialog.open) dialog.close();
+      if (reload) {
+        socket.emit('sentinel_clients_queue', {});
+        refresh('Acesso atualizado.', previousTeam).then(watchTeam);
+      }
+    }
+    socket.on('disconnect', () => invalidateAccess(false));
+    socket.on('connect', () => invalidateAccess(true));
+    socket.on('access-policy-changed', () => invalidateAccess(true));
+    for (const event of ['team-intake-changed', 'team-work-changed', 'receive_queue'])
       socket.on(event, sync);
     window.addEventListener('focus', sync);
     setInterval(sync, 30000);

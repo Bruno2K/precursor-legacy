@@ -1,6 +1,7 @@
 'use strict';
 const { csrf } = require('../platform/security');
 const { teamWork } = require('../modules/messaging');
+const { policyRevision, atPolicyRevision } = require('../modules/access');
 const { onlineOperatorIds } = require('../realtime/presence');
 
 const statuses = { UNAUTHENTICATED: 401, FORBIDDEN: 403, VALIDATION: 400, CONFLICT: 409 };
@@ -13,9 +14,11 @@ function mount(app, { auth, db, io, workDelivery }) {
       res.setHeader('Cache-Control', 'no-store');
       try {
         const actor = await auth.authenticate(req.headers);
+        const revision = req.method === 'GET' ? await policyRevision(db) : null;
         const result = await run(actor, req);
         await auth.authenticate(req.headers);
-        res.json(result);
+        if (revision !== null) await atPolicyRevision(db, revision, () => res.json(result));
+        else res.json(result);
       } catch (error) {
         const code = Object.hasOwn(statuses, error.code) ? error.code : 'INTERNAL';
         if (code === 'INTERNAL')
@@ -31,21 +34,18 @@ function mount(app, { auth, db, io, workDelivery }) {
       }
     };
   }
-  function invalidate(users) {
-    return Promise.all(
-      [...new Set(users)].map((id) => workDelivery.user(id, ['team-work-changed'])),
-    );
-  }
   app.get(
     root,
-    endpoint((actor, req) => teamWork.queue(db, actor, req.query.team)),
+    endpoint((actor, req) =>
+      teamWork.queue(db, actor, req.query.team, { search: req.query.q, entry: req.query.entry }),
+    ),
   );
   app.post(
     root + '/absence',
     csrf,
     endpoint(async (actor, req) => {
       const result = await teamWork.setAbsence(db, actor, req.body?.absent);
-      await invalidate([actor.id]);
+      await workDelivery.user(actor.id, ['team-work-changed']);
       return result;
     }),
   );
@@ -67,7 +67,7 @@ function mount(app, { auth, db, io, workDelivery }) {
     csrf,
     endpoint(async (actor, req) => {
       const result = await teamWork.coverageControl.recover(db, actor, req.body, online);
-      await workDelivery.queue('team-intake-changed');
+      await Promise.all([workDelivery.team(req.body.teamId), workDelivery.coverage()]);
       return result;
     }),
   );
@@ -75,8 +75,8 @@ function mount(app, { auth, db, io, workDelivery }) {
     root + '/claim',
     csrf,
     endpoint(async (actor, req) => {
-      const { notify, ...result } = await teamWork.claimEntry(db, actor, req.body);
-      if (req.body.teamId) await invalidate(notify);
+      const { teamId, ...result } = await teamWork.claimEntry(db, actor, req.body);
+      if (teamId) await workDelivery.team(teamId);
       else await workDelivery.queue('team-intake-changed');
       return result;
     }),
@@ -93,7 +93,7 @@ function mount(app, { auth, db, io, workDelivery }) {
     root + '/:session/handoff',
     csrf,
     endpoint(async (actor, req) => {
-      const { mobile, notify, ...result } = await teamWork.handoff(
+      const { mobile, teamId, ...result } = await teamWork.handoff(
         db,
         actor,
         req.params.session,
@@ -105,7 +105,8 @@ function mount(app, { auth, db, io, workDelivery }) {
           'bi-transferRemove',
           { mobile, sessionid: req.params.session },
         ]);
-        await invalidate(notify);
+        if (teamId) await workDelivery.team(teamId);
+        else if (result.waiting) await workDelivery.coverage();
       }
       return result;
     }),

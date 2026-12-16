@@ -1,5 +1,6 @@
 'use strict';
 const access = require('../modules/messaging').access;
+const { atPolicyRevision } = require('../modules/access');
 const { fail, isSupervisor, mobile, text } = require('../platform/security');
 const supervisor = new Set([
   'bi-listagents',
@@ -68,6 +69,7 @@ const known = new Set([
   'bi-liststa',
   'bi-report2',
   'sentinel_clients_queue',
+  'team-work-watch',
   'bi-historyone',
   'bi-livehistory',
   'bi-mailativo',
@@ -167,7 +169,13 @@ function guardSocket(socket, auth, db) {
         socket.fkname = user.nome;
         socket.nivel = isSupervisor(user) ? 'Supervisor' : 'Atendente';
         const result = await handler(payload);
-        if (typeof ack === 'function') ack({ ok: true, ...(result || {}) });
+        if (typeof ack === 'function') {
+          if (event === 'team-work-watch')
+            await atPolicyRevision(db, result.accessRevision, () =>
+              ack({ ok: true, total: result.total }),
+            );
+          else ack({ ok: true, ...(result || {}) });
+        }
       } catch (err) {
         const code = [
           'UNAUTHENTICATED',

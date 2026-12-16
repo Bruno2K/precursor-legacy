@@ -1,17 +1,16 @@
 'use strict';
 const { query, transaction } = require('../../../platform/database');
+const { requireLegacyAccess, checkEffective, policyRevision } = require('../../access');
 const { fail } = require('../../../platform/security');
 const { requireDestination, auditWork } = require('../../teams');
 const { createReadModel } = require('./read-model');
-const { available, contingency, coveredTeam, mappedQueueStatus } = require('./coverage');
+const { contingency, coveredTeam, coveredTeams, mappedQueueStatus } = require('./coverage');
 
-function manager(actor) {
-  if (!actor?.id || Number(actor.perfil) !== 1)
-    throw fail('FORBIDDEN', 'A recuperação de cobertura exige acesso de gestor.');
-}
+const managerRequired = 'A recuperação de cobertura exige acesso de gestor.';
 
 async function overview(db, actor, online) {
-  manager(actor);
+  requireLegacyAccess(actor, 'coverage.read', managerRequired);
+  await checkEffective(db, actor, 'coverage.read', {}, managerRequired);
   const connected = online();
   return transaction(
     db,
@@ -20,14 +19,12 @@ async function overview(db, actor, online) {
         conn,
         'SELECT team_id AS teamId,revision FROM app_work_contingency WHERE singleton=1',
       );
-      const teams = await query(
+      const eligible = await query(
         conn,
-        `SELECT t.id,t.name,EXISTS (
-      SELECT 1 FROM app_team_members m JOIN tab_usuarios u ON u.id=m.user_id
-      WHERE m.team_id=t.id AND ${available} AND u.id IN (?)
-    ) AS covered FROM app_teams t WHERE t.receives_conversations=1 ORDER BY t.name,t.id`,
-        [connected.length ? connected : ['']],
+        'SELECT id,name FROM app_teams WHERE receives_conversations=1 ORDER BY name,id',
       );
+      const covered = await coveredTeams(conn, connected);
+      const teams = eligible.map((team) => ({ ...team, covered: Number(covered.has(team.id)) }));
       const waiting = await query(
         conn,
         `SELECT c.kind,c.work_id AS id,c.revision,c.entered_ms AS entered,c.reason,
@@ -47,8 +44,10 @@ async function overview(db, actor, online) {
 }
 
 async function save(db, actor, { teamId, revision } = {}) {
-  manager(actor);
+  requireLegacyAccess(actor, 'coverage.configure', managerRequired);
   return transaction(db, async (conn) => {
+    await policyRevision(conn, true);
+    await checkEffective(conn, actor, 'coverage.configure', {}, managerRequired);
     const current = await contingency(conn);
     if (revision !== current.revision)
       throw fail('CONFLICT', 'A contingência mudou. Atualize antes de salvar.');
@@ -69,7 +68,7 @@ async function save(db, actor, { teamId, revision } = {}) {
 }
 
 async function recover(db, actor, { kind, id, teamId, revision } = {}, online) {
-  manager(actor);
+  requireLegacyAccess(actor, 'coverage.recover', managerRequired);
   if (
     !['intake', 'handoff'].includes(kind) ||
     typeof id !== 'string' ||
@@ -77,6 +76,8 @@ async function recover(db, actor, { kind, id, teamId, revision } = {}, online) {
   )
     throw fail('VALIDATION', 'Escolha uma entrada em espera.');
   return transaction(db, async (conn) => {
+    await policyRevision(conn, true);
+    await checkEffective(conn, actor, 'coverage.recover', {}, managerRequired);
     const [entry] = await query(
       conn,
       'SELECT * FROM app_work_coverage WHERE kind=? AND work_id=? FOR UPDATE',
@@ -122,7 +123,8 @@ async function recover(db, actor, { kind, id, teamId, revision } = {}, online) {
 }
 
 async function details(db, actor, session) {
-  manager(actor);
+  requireLegacyAccess(actor, 'coverage.readHandoff', managerRequired);
+  await checkEffective(db, actor, 'coverage.readHandoff', {}, managerRequired);
   if (typeof session !== 'string' || !/^[a-f0-9-]{36}$/.test(session))
     throw fail('VALIDATION', 'Escolha um atendimento em espera.');
   const [row] = await query(

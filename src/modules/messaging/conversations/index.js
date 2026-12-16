@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { transaction, query } = require('../../../platform/database');
 const { fail, isSupervisor } = require('../../../platform/security');
 const { intakeScope, intakeKey } = require('./intake');
+const { checkEffective } = require('../../access');
 async function claim(db, user, priority = false, selection) {
   return transaction(db, async (conn) => {
     const [operator] = await query(
@@ -22,6 +23,14 @@ async function claim(db, user, priority = false, selection) {
       (selection && Number(operator.perfil) !== 3)
     )
       throw fail('FORBIDDEN', 'Fila bloqueada para este usuário');
+    if (Number(operator.perfil) === 3)
+      await checkEffective(
+        conn,
+        operator,
+        'work.claim',
+        {},
+        'A fila de entrada saiu do seu acesso.',
+      );
     const [capacity] = await query(
       conn,
       'SELECT COUNT(*) AS total FROM tab_atendein WHERE fkto=?',

@@ -1,6 +1,7 @@
 'use strict';
 const { randomUUID } = require('node:crypto');
 const { query, transaction } = require('../../platform/database');
+const { requireLegacyAccess, checkEffective, policyRevision } = require('../access');
 const { fail } = require('../../platform/security');
 const { inventory, saveMapping } = require('./journey-mappings');
 const { preview, retire, recoverRevoked, auditWork } = require('./retirement');
@@ -13,10 +14,7 @@ const idPattern = /^[\w-]{1,36}$/;
 const teamFields =
   'id,name,receives_conversations AS conversations,receives_requests AS requests,revision,retired_at AS retiredAt';
 
-function requireManager(actor) {
-  if (!actor?.id || Number(actor.perfil) !== 1)
-    throw fail('FORBIDDEN', 'A edição de equipes exige acesso de gestor.');
-}
+const managerRequired = 'A edição de equipes exige acesso de gestor.';
 
 function destinationField(kind) {
   if (!Object.hasOwn(capability, kind)) throw fail('VALIDATION', 'Escolha o tipo de destino.');
@@ -46,7 +44,8 @@ async function requireDestination(conn, kind, id) {
 }
 
 async function overview(db, actor) {
-  requireManager(actor);
+  requireLegacyAccess(actor, 'teams.read', managerRequired);
+  await checkEffective(db, actor, 'teams.read', {}, managerRequired);
   return transaction(
     db,
     async (conn) => {
@@ -98,12 +97,14 @@ function teamInput(input, editing) {
 }
 
 async function save(db, actor, input, id) {
-  requireManager(actor);
+  requireLegacyAccess(actor, 'teams.write', managerRequired);
   const editing = id !== undefined;
   if (editing && !idPattern.test(id)) throw fail('NOT_FOUND', 'Equipe não encontrada.');
   const next = teamInput(input, editing);
   const teamId = id ?? randomUUID();
   return transaction(db, async (conn) => {
+    await policyRevision(conn, true);
+    await checkEffective(conn, actor, 'teams.write', {}, managerRequired);
     if (editing) {
       const [team] = await query(
         conn,
@@ -199,19 +200,29 @@ async function save(db, actor, input, id) {
       editing ? 'team.updated' : 'team.created',
       teamId,
     ]);
-    return { id: teamId, revision: editing ? next.revision + 1 : 1 };
+    return {
+      id: teamId,
+      revision: editing ? next.revision + 1 : 1,
+      affectedUsers: [...new Set([...currentIds, ...next.members])],
+    };
   });
 }
 
 function destinations(db, actor, kind) {
-  if (!actor?.id || ![1, 3].includes(Number(actor.perfil)))
-    throw fail('FORBIDDEN', 'A consulta de destinos exige acesso de gestão ou atendimento.');
+  requireLegacyAccess(
+    actor,
+    'teams.listDestinations',
+    'A consulta de destinos exige acesso de gestão ou atendimento.',
+  );
   return listDestinations(db, kind);
 }
 
-function mapJourney(db, actor, input) {
-  requireManager(actor);
-  return saveMapping(db, actor, input, requireDestination);
+async function mapJourney(db, actor, input) {
+  requireLegacyAccess(actor, 'teams.mapJourney', managerRequired);
+  return saveMapping(db, actor, input, requireDestination, async (conn) => {
+    await policyRevision(conn, true);
+    await checkEffective(conn, actor, 'teams.mapJourney', {}, managerRequired);
+  });
 }
 
 module.exports = {

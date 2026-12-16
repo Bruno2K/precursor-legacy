@@ -64,10 +64,17 @@ test(
     );
     try {
       const all = runner.loadMigrations('database/migrations');
-      await runner.migrate(conn, all.slice(0, -1));
+      await runner.migrate(
+        conn,
+        all.filter(({ filename }) => filename < '022'),
+      );
       const previous = await runner.history(conn);
-      assert.deepEqual(await runner.migrate(conn, all), ['022_team_retirement.sql']);
-      assert.deepEqual((await runner.history(conn)).slice(0, -1), previous);
+      assert.deepEqual(await runner.migrate(conn, all), [
+        '022_team_retirement.sql',
+        '023_access_profile_drafts.sql',
+        '024_effective_access.sql',
+      ]);
+      assert.deepEqual((await runner.history(conn)).slice(0, previous.length), previous);
       assert.deepEqual(await runner.migrate(conn, all), []);
     } finally {
       conn.release();

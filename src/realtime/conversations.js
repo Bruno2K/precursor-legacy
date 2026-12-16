@@ -2,6 +2,8 @@
 const { fail, isSupervisor } = require('../platform/security');
 const { onlineOperatorIds, operators } = require('./presence');
 const customers = require('../modules/customers');
+const { requireLegacyAccess } = require('../modules/access');
+const { teamWork } = require('../modules/messaging');
 function historyPayload({ contacts, logs }, extra = {}) {
   return {
     contacts: contacts.length ? JSON.stringify(contacts) : [],
@@ -90,7 +92,25 @@ module.exports = function registerConversations({
   socket.on('sentinel_message_send', () => {
     throw fail('FORBIDDEN', 'Comando interno desativado');
   });
+  let workWatch = 0;
+  socket.on('team-work-watch', async ({ teamId }) => {
+    const request = ++workWatch;
+    // Rejected attempts replace the previous watch. A new watch never grants access.
+    socket.data.teamWorkTeam = null;
+    const { total, accessRevision } = await teamWork.queue(
+      database,
+      socket.user,
+      teamId ?? undefined,
+    );
+    if (request === workWatch) socket.data.teamWorkTeam = teamId ?? null;
+    return { total, accessRevision };
+  });
   socket.on('sentinel_clients_queue', async () => {
+    if (Number(socket.user.perfil) === 3) {
+      const { total, accessRevision } = await teamWork.queue(database, socket.user);
+      return workDelivery.count(socket, total, accessRevision);
+    }
+    requireLegacyAccess(socket.user, 'work.dashboard');
     const metrics = await reporting.dashboard(database, onlineOperatorIds(io));
     await emit('dashboard_metrics', metrics);
     await emit('sentinel_clients_queue', [

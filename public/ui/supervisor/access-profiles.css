@@ -1,0 +1,48 @@
+.profiles-panel [hidden] {
+  display: none;
+}
+
+.profiles-panel .teams-editor {
+  margin-block: var(--lm-space-4, 1rem);
+}
+
+.profiles-panel fieldset {
+  min-inline-size: 0;
+  margin-block: 0.75rem;
+}
+
+.profiles-panel .form-control {
+  margin-block: 0.25rem 0.75rem;
+}
+
+.profiles-panel .profiles-module {
+  border: 1px solid var(--lm-line);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.profiles-panel .profiles-permission,
+.profiles-panel .profiles-review {
+  padding-block: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.profiles-panel .profiles-teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding-inline-start: 1rem;
+}
+
+.profiles-panel label {
+  font-weight: 500;
+}
+
+.profiles-panel #profiles-issues {
+  color: var(--lm-danger, #b42318);
+}
+
+.profiles-panel .teams-actions {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

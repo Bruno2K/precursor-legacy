@@ -25,12 +25,14 @@ module.exports = function registerAccounts({ socket, io, modules, workDelivery }
   socket.on('upd_agent', async (input) => {
     const id = await accounts.update(socket.user, input);
     disconnectUser(io, id);
+    workDelivery.disconnectProfessional({ id });
     await refresh();
   });
   socket.on('del_agent', async (input) => {
     const id = await accounts.deactivate(socket.user, input);
     disconnectUser(io, id, true);
-    await workDelivery.queue('team-intake-changed');
+    workDelivery.disconnectProfessional({ id });
+    await workDelivery.coverage();
     await refresh();
   });
   socket.on('upd_agent_tracking', (input) => accounts.track(socket.user, input));

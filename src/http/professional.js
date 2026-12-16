@@ -2,6 +2,10 @@
 const { csrf, fail } = require('../platform/security');
 const path = require('node:path');
 const agenda = require('../modules/agenda');
+const { teamWork } = require('../modules/messaging');
+const { policyRevision } = require('../modules/access');
+const { lockLiveSessions } = require('../modules/identity');
+const { transaction } = require('../platform/database');
 const { professional } = agenda;
 async function authenticateManager(auth, req) {
   const actor = await auth.authenticate(req.headers);
@@ -57,14 +61,16 @@ function mountPages(app, { auth, publicDirectory }) {
     },
   );
 }
-function mount(app, { auth, db }) {
+function mount(app, { auth, db, workDelivery }) {
   const manager = (req) => authenticateManager(auth, req);
   function handle(run) {
     return async (req, res) => {
       res.setHeader('Cache-Control', 'no-store');
       try {
-        res.json(await run(req));
+        const result = await run(req, (payload) => res.json(payload));
+        if (!res.headersSent) res.json(result);
       } catch (error) {
+        if (res.headersSent) return;
         const codes = {
           UNAUTHENTICATED: 401,
           FORBIDDEN: 403,
@@ -80,6 +86,22 @@ function mount(app, { auth, db }) {
       }
     };
   }
+  app.get(
+    '/api/professional/supervision',
+    handle(async (req, send) => {
+      const actor = await auth.authenticateProfessional(req.headers);
+      if (Object.keys(req.query).some((key) => key !== 'team')) throw fail('VALIDATION');
+      await transaction(db, async (conn) => {
+        await policyRevision(conn, true);
+        const [live] = await lockLiveSessions(conn, [actor.token_hash]);
+        if (live?.id !== actor.id || Number(live.perfil) !== 4) throw fail('UNAUTHENTICATED');
+        // A live professional link is checked by authenticateProfessional; changing
+        // that link revokes these same locked session rows.
+        send(await teamWork.supervision(conn, actor, req.query.team));
+      });
+    }),
+  );
+
   function profileInput(req, keys) {
     const hasUnknownFields = (input, allowed) =>
       !input ||
@@ -165,14 +187,16 @@ function mount(app, { auth, db }) {
   app.delete(
     '/api/team/professionals/:professionalId/accounts/:userId',
     csrf,
-    handle(async (req) =>
-      professional.revoke(
+    handle(async (req) => {
+      const result = await professional.revoke(
         db,
         await auth.authenticate(req.headers),
         req.params.professionalId,
         req.params.userId,
-      ),
-    ),
+      );
+      workDelivery.disconnectProfessional({ id: req.params.userId });
+      return result;
+    }),
   );
   app.get(
     '/api/team/professionals',
