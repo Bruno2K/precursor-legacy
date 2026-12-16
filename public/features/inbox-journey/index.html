@@ -17,9 +17,11 @@
     <script defer src="/ui/shared/header.js"></script>
     <script defer src="/ui/shared/sidebar.js"></script>
     <script defer src="/application-shell.js"></script>
+    <script defer src="/features/inbox-journey/canvas.js"></script>
     <script defer src="/features/inbox-journey/journey.js"></script>
     <link rel="stylesheet" href="/ui/shared/product.css" />
     <link rel="stylesheet" href="/features/inbox-journey/studio.css" />
+    <link rel="stylesheet" href="/features/inbox-journey/canvas.css" />
   </head>
   <body class="lm-journey">
     <header class="op-topbar lm-topbar" data-journey-header></header>
@@ -101,46 +103,83 @@
                 <button data-target="test-pane" type="button">Testar rascunho</button>
               </div>
             </header>
-            <div class="flow-edit-workbench">
-              <aside aria-labelledby="flow-outline-heading">
-                <h3 id="flow-outline-heading">Estrutura do fluxo</h3>
-                <ol id="flow-outline"></ol>
-                <div class="actions flow-add">
-                  <button id="add-menu" type="button">Adicionar pergunta</button>
-                  <button id="add-route" type="button">Adicionar encaminhamento</button>
+            <div class="flow-studio">
+              <div class="flow-studio-bar">
+                <div class="actions" aria-label="Adicionar etapas" role="group">
+                  <button id="add-menu" type="button">+ Pergunta</button>
+                  <button id="add-route" type="button">+ Encaminhamento</button>
+                  <button
+                    id="flow-open-rules"
+                    type="button"
+                    aria-controls="flow-inspector"
+                    aria-expanded="false"
+                  >
+                    Regras de entrada
+                  </button>
                 </div>
-              </aside>
-              <div class="flow-stage-workspace">
-                <details class="flow-entry-rules">
-                  <summary>Mensagem inicial e regras de entrada</summary>
-                  <div class="fields">
-                    <label>Saudação <input id="greeting" maxlength="320" /></label>
-                    <label
-                      >Resposta quando a opção não existe <input id="unknown" maxlength="320"
-                    /></label>
-                    <label
-                      >Pergunta inicial
-                      <select id="start"></select
-                    ></label>
+                <div class="actions flow-view-controls" aria-label="Zoom do fluxo" role="group">
+                  <button id="flow-zoom-out" type="button" aria-label="Diminuir zoom">−</button>
+                  <span id="flow-zoom-level" aria-live="polite">100%</span>
+                  <button id="flow-zoom-in" type="button" aria-label="Aumentar zoom">+</button>
+                  <button id="flow-fit" type="button">Enquadrar fluxo</button>
+                </div>
+              </div>
+              <div class="flow-edit-workbench">
+                <div
+                  id="flow-canvas"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Mapa da jornada"
+                  aria-describedby="flow-canvas-help"
+                >
+                  <div class="flow-canvas-world">
+                    <svg class="flow-canvas-wires" aria-hidden="true"></svg>
+                    <div class="flow-canvas-cards"></div>
                   </div>
-                  <details>
-                    <summary>Limites e inatividade</summary>
-                    <div class="fields">
-                      <label
-                        >Tentativas por etapa
-                        <input id="attempts" type="number" min="1" max="5" required
-                      /></label>
-                      <label
-                        >Limite de etapas <input id="steps" type="number" min="2" max="15" required
-                      /></label>
-                      <label
-                        >Inatividade em minutos
-                        <input id="idleMinutes" type="number" min="1" max="1440" required
-                      /></label>
+                  <p id="flow-canvas-help">
+                    Arraste o fundo ou use as setas para mover. Selecione uma etapa para editar.
+                  </p>
+                </div>
+                <aside id="flow-inspector" aria-labelledby="flow-inspector-title" hidden>
+                  <header class="flow-inspector-heading">
+                    <h3 id="flow-inspector-title" tabindex="-1">Detalhes da etapa</h3>
+                    <button id="flow-close-inspector" type="button" aria-label="Fechar painel">
+                      ×
+                    </button>
+                  </header>
+                  <div class="flow-inspector-content">
+                    <div class="flow-entry-rules" id="flow-entry-rules" hidden>
+                      <div class="fields">
+                        <label>Saudação <input id="greeting" maxlength="320" /></label>
+                        <label
+                          >Resposta quando a opção não existe <input id="unknown" maxlength="320"
+                        /></label>
+                        <label
+                          >Pergunta inicial
+                          <select id="start"></select
+                        ></label>
+                      </div>
+                      <details>
+                        <summary>Limites e inatividade</summary>
+                        <div class="fields">
+                          <label
+                            >Tentativas por etapa
+                            <input id="attempts" type="number" min="1" max="5" required
+                          /></label>
+                          <label
+                            >Limite de etapas
+                            <input id="steps" type="number" min="2" max="15" required
+                          /></label>
+                          <label
+                            >Inatividade em minutos
+                            <input id="idleMinutes" type="number" min="1" max="1440" required
+                          /></label>
+                        </div>
+                      </details>
                     </div>
-                  </details>
-                </details>
-                <div id="nodes"></div>
+                    <div id="nodes"></div>
+                  </div>
+                </aside>
               </div>
             </div>
           </form>

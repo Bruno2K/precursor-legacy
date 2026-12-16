@@ -47,8 +47,9 @@
     decision,
     editVersion = 0,
     controlsBound = false,
-    selectedNode;
-  const openSteps = new Set();
+    selectedNode,
+    inspectorMode,
+    canvas;
 
   function el(tag, value) {
     const node = document.createElement(tag);
@@ -177,6 +178,7 @@
     activePane = id;
     if (id === 'test-pane') renderSimulationOptions();
     for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.id !== id;
+    if (id === 'edit-pane') canvas?.prepare();
     const area = requestedMode === 'edicao' ? 'edit-pane' : id;
     for (const link of get('journey-other-work').querySelectorAll('a')) {
       if (link.dataset.paneLink === area) link.setAttribute('aria-current', 'page');
@@ -226,19 +228,46 @@
     const match = children.find((node) => node.dataset.nodeId === id);
     if (!match) return;
     selectedNode = id;
+    showInspector('node');
     for (const node of children) {
       node.hidden = node !== match;
       node.open = node === match;
     }
-    for (const control of get('flow-outline').querySelectorAll('button')) {
-      const current = control.dataset.nodeId === id;
-      if (current) control.setAttribute('aria-current', 'step');
-      else control.removeAttribute('aria-current');
+    canvas.select(id);
+    if (focus) {
+      canvas.reveal(id);
+      get('flow-inspector').querySelector('.flow-inspector-content').scrollTop = 0;
+      match.querySelector('summary').focus({ preventScroll: true });
     }
-    if (focus) match.querySelector('summary').focus();
+  }
+
+  function showInspector(mode, restoreFocus = false) {
+    const previous = inspectorMode;
+    inspectorMode = mode;
+    get('flow-inspector').hidden = !mode;
+    get('flow-inspector-title').textContent =
+      mode === 'rules' ? 'Regras de entrada' : 'Detalhes da etapa';
+    get('flow-open-rules').setAttribute('aria-expanded', String(mode === 'rules'));
+    get('flow-entry-rules').hidden = mode !== 'rules';
+    get('nodes').hidden = mode !== 'node';
+    if (mode !== 'node') canvas.select(undefined);
+    if (restoreFocus) {
+      if (previous === 'node') canvas.focus(selectedNode);
+      else get('flow-open-rules').focus();
+    }
+  }
+
+  function renderCanvas() {
+    canvas.render(model.draft, model.teams);
   }
 
   function renderDraft() {
+    canvas ??= window.createJourneyCanvas(
+      get('flow-canvas'),
+      (id) => showNode(id, true),
+      el,
+      button,
+    );
     const graph = model.draft;
     for (const key of ['greeting', 'unknown', 'attempts', 'steps', 'idleMinutes'])
       get(key).value = graph[key];
@@ -258,15 +287,11 @@
         const box = el('details');
         box.className = 'journey-step';
         box.dataset.nodeId = node.id;
-        box.open = openSteps.has(node.id);
-        box.addEventListener('toggle', () => {
-          if (box.open) openSteps.add(node.id);
-          else openSteps.delete(node.id);
-        });
         const stepLabel = () =>
           (node.type === 'menu' ? 'Pergunta: ' : 'Encaminhamento: ') +
           (node.name || 'Etapa sem nome');
         const caption = el('summary', stepLabel());
+        caption.addEventListener('click', (event) => event.preventDefault());
         box.append(caption);
         const name = input(node.name, 50, (value) => {
           node.name = value;
@@ -274,8 +299,7 @@
         });
         name.addEventListener('input', () => {
           caption.textContent = stepLabel();
-          const outlineLabel = get('flow-outline').children[index]?.firstElementChild;
-          if (outlineLabel) outlineLabel.textContent = stepLabel();
+          renderCanvas();
           for (const option of [get('start'), ...get('nodes').querySelectorAll('select')].flatMap(
             (field) => Array.from(field.options),
           )) {
@@ -308,6 +332,7 @@
             if (value.startsWith('team:')) node.teamId = value.slice(5);
             else delete node.teamId;
             notifyEdit();
+            renderCanvas();
           });
           box.append(row('fields', field('Intenção', intent), field('Fila de destino', sector)));
         } else {
@@ -317,6 +342,7 @@
               input(node.text, 320, (value) => {
                 node.text = value;
                 notifyEdit();
+                renderCanvas();
               }),
             ),
           );
@@ -329,6 +355,7 @@
             destination.addEventListener('change', () => {
               option.to = destination.value;
               notifyEdit();
+              renderCanvas();
             });
             const item = group('Opção ' + (position + 1));
             const reorder = (direction) => {
@@ -354,6 +381,7 @@
                   input(option.label, 50, (value) => {
                     option.label = value;
                     notifyEdit();
+                    renderCanvas();
                   }),
                 ),
                 field(
@@ -391,7 +419,7 @@
         box.append(
           button('Remover etapa', () => {
             graph.nodes.splice(index, 1);
-            openSteps.delete(node.id);
+            showInspector();
             notifyEdit();
             renderDraft();
             get('add-' + node.type).focus();
@@ -400,21 +428,10 @@
         return box;
       }),
     );
-    const outline = get('flow-outline');
-    outline.replaceChildren();
-    for (const step of get('nodes').children) {
-      const item = el('li');
-      const control = button(step.querySelector('summary').textContent, () =>
-        showNode(step.dataset.nodeId, true),
-      );
-      control.dataset.nodeId = step.dataset.nodeId;
-      item.append(control);
-      outline.append(item);
-    }
-    const preferred = graph.nodes.some(({ id }) => id === selectedNode)
-      ? selectedNode
-      : graph.start;
-    showNode(graph.nodes.some(({ id }) => id === preferred) ? preferred : graph.nodes[0]?.id);
+    renderCanvas();
+    if (inspectorMode === 'node' && graph.nodes.some(({ id }) => id === selectedNode))
+      showNode(selectedNode);
+    else showInspector(inspectorMode === 'rules' ? 'rules' : undefined);
     syncDraftState();
   }
   function renderSectors() {
@@ -812,17 +829,26 @@
     renderChannel();
   }
   function bind() {
+    get('flow-open-rules').addEventListener('click', () => {
+      showInspector('rules');
+      get('flow-inspector-title').focus({ preventScroll: true });
+    });
+    get('flow-close-inspector').addEventListener('click', () => showInspector(undefined, true));
+    get('flow-inspector').addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') showInspector(undefined, true);
+    });
     for (const key of ['greeting', 'unknown', 'start', 'attempts', 'steps', 'idleMinutes'])
       get(key).addEventListener('input', () => {
         model.draft[key] = get(key).type === 'number' ? get(key).valueAsNumber : get(key).value;
         notifyEdit();
+        if (key === 'start') renderCanvas();
       });
     for (const type of ['menu', 'route'])
       get('add-' + type).addEventListener('click', () => {
         if (model.draft.nodes.length >= 24) return notice('O limite é de 24 etapas.', true);
         const id = crypto.randomUUID();
-        openSteps.add(id);
         selectedNode = id;
+        showInspector('node');
         model.draft.nodes.push({
           id,
           name: '',
@@ -833,6 +859,7 @@
         });
         notifyEdit();
         renderDraft();
+        canvas.reveal(id);
         get('nodes').lastElementChild.querySelector('input').focus();
       });
     get('add-sector').addEventListener('click', () => {
@@ -844,6 +871,7 @@
     get('draft').addEventListener(
       'invalid',
       (event) => {
+        if (get('flow-entry-rules').contains(event.target)) showInspector('rules');
         const disclosure = event.target.closest('details');
         if (disclosure) disclosure.open = true;
       },
@@ -1030,7 +1058,6 @@
       model.savedSectors = structuredClone(model.sectors);
       if (!model.hasDraft && !model.publishedVersion)
         Object.assign(model.draft, { triage: true, attempts: 2 });
-      openSteps.add(model.draft.start);
       renderChannel();
       renderSectors();
       renderDraft();
