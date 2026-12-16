@@ -118,6 +118,20 @@ async function exerciseJourney({ origin, password, capture, chromium }) {
       .getByText(/Financeiro/)
       .waitFor();
     await first.getByRole('button', { name: 'Reiniciar conversa' }).click();
+    await answer.fill('9');
+    await answer.press('Enter');
+    await first
+      .locator('#simulation-turns [data-speaker="bot"]')
+      .last()
+      .getByText(/Escolha uma opção/)
+      .waitFor();
+    await answer.fill('9');
+    await answer.press('Enter');
+    await first
+      .locator('#simulation-result')
+      .filter({ hasText: /Limite de tentativas/ })
+      .waitFor();
+    await first.getByRole('button', { name: 'Reiniciar conversa' }).click();
     await answer.fill('texto sem correspondência');
     await answer.press('Enter');
     await first
@@ -135,6 +149,8 @@ async function exerciseJourney({ origin, password, capture, chromium }) {
       .getByText(/Vers.o [0-9]+ publicada/)
       .waitFor();
     const published = await overview(manager);
+    const localEdit = 'Edição local da segunda aba.\nPreservar este texto.';
+    await (await field(second, 'servico')).fill(localEdit);
     await second.getByRole('button', { name: 'Publicação', exact: true }).click();
     const historic = await second
       .locator('#version-history li:not([data-current]) button')
@@ -150,6 +166,9 @@ async function exerciseJourney({ origin, password, capture, chromium }) {
       .waitFor();
     assert.equal((await overview(manager)).publishedVersion, published.publishedVersion);
     assert.deepEqual((await overview(manager)).draft, published.draft);
+    await second.getByRole('button', { name: 'Editor', exact: true }).click();
+    assert.equal(await second.locator('#nodes [open] textarea').inputValue(), localEdit);
+    assert.equal(await second.locator('#save-draft').isDisabled(), true);
     await first.getByRole('button', { name: 'Reativar versão ' + before.publishedVersion }).click();
     await first.getByRole('button', { name: 'Confirmar reativação' }).click();
     await first
@@ -179,6 +198,8 @@ async function exerciseJourney({ origin, password, capture, chromium }) {
     await capturePage(first, 'Retorna-PR24-Editor-Escuro.png');
     await first.setViewportSize({ width: 390, height: 844 });
     await checkViewport(first, false);
+    await first.locator('#nodes [open] .flow-add-option').scrollIntoViewIfNeeded();
+    await capturePage(first, 'Retorna-PR24-Editor-Mobile.png');
     await first.getByRole('button', { name: 'Fechar painel' }).press('Escape');
     assert.equal(await first.locator('#flow-inspector').isVisible(), false);
     await first.getByRole('button', { name: 'Abrir navegação' }).click();

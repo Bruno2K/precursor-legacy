@@ -135,7 +135,9 @@ test('gestor mantém navegação completa dentro do atendimento após validaçã
   w.eval(read('ui/shared/sidebar.js'));
   w.LMSidebar.mount(w.document.getElementById('sidebar'), 'operator');
   await new Promise((r) => setTimeout(r, 0));
-  assert.equal(w.document.querySelectorAll('.lm-sidebar-links a').length, 15);
+  assert.equal(w.document.querySelectorAll('.lm-sidebar-links a').length, 17);
+  assert.ok(w.document.querySelector('.lm-sidebar-links a[href="/jornada?modo=edicao"]'));
+  assert.ok(w.document.querySelector('.lm-sidebar-links a[href="/jornada?modo=fila"]'));
   assert.ok(w.document.querySelector('a[href="/atendente/agenda.html"]'));
   assert.equal(w.document.querySelector('[aria-current="page"]').pathname, '/atendente/chat.html');
   assert.equal(w.document.querySelectorAll('.lm-sidebar-group').length, 4);
