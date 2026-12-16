@@ -47,14 +47,14 @@ const cases = [
 const professionals = [
   {
     id: fixtureId(200),
-    name: team.dentists[0],
+    name: team.agendaDentists[0],
     serviceName: 'Consulta odontológica',
     service: fixtureId(201),
     duration: 30,
   },
   {
     id: fixtureId(202),
-    name: team.dentists[1],
+    name: team.agendaDentists[1],
     serviceName: 'Avaliação odontológica estendida',
     service: fixtureId(203),
     duration: 45,

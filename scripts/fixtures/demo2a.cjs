@@ -99,19 +99,19 @@ const cue = [
     'Tenho disponibilidade pela manhã.',
   ],
   [
-    'Olá! Posso agendar meu retorno odontológico?',
+    'Olá! Posso agendar um retorno odontológico?',
     'follow_up',
     'Preferia um horário no fim da tarde.',
   ],
   [
-    'Posso trocar o horário da minha consulta odontológica?',
+    'Posso trocar o horário da consulta odontológica?',
     'reschedule',
-    'Consigo comparecer em outro dia da semana.',
+    'Outro dia da semana funciona melhor.',
   ],
   [
     'Preciso cancelar a consulta que estava marcada.',
     'cancellation',
-    'Não vou conseguir comparecer no horário combinado.',
+    'O horário combinado deixou de funcionar.',
   ],
   [
     'Qual é o horário de funcionamento da recepção?',

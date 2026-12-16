@@ -6,6 +6,7 @@ const team = {
   manager: 'Cecília Vale de Vidro',
   receptionA: 'Lívia Prado de Giz',
   receptionB: 'Caio Bento de Linho',
+  agendaDentists: ['Dra. Violeta Ninho de Giz', 'Dr. Artur Ponte de Tinta'],
   dentists: ['Dra. Elisa Campo de Seda', 'Dr. Nilo Vento de Barro', 'Dra. Íris Lago de Tinta'],
 };
 
