@@ -13,6 +13,7 @@ const status = {
 };
 
 function mount(app, { auth, db, publicDirectory, io, workDelivery }) {
+  const agendaLookup = require('../modules/agenda').journey;
   const base = '/api/inbox-journey';
   const endpoint =
     (operation, queueChanged = false) =>
@@ -24,6 +25,12 @@ function mount(app, { auth, db, publicDirectory, io, workDelivery }) {
         if (queueChanged && !result.replayed) await workDelivery.queue();
         if (req.path === base + '/queue/correct-team' && !result.replayed)
           await Promise.all([workDelivery.team(req.body.from), workDelivery.team(req.body.to)]);
+        if (Buffer.isBuffer(result?.content)) {
+          res.setHeader('Cache-Control', 'private, no-store');
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+          res.type(result.mime).send(result.content);
+          return;
+        }
         res.json(result);
       } catch (error) {
         const code = Object.hasOwn(status, error.code) ? error.code : 'INTERNAL';
@@ -53,6 +60,14 @@ function mount(app, { auth, db, publicDirectory, io, workDelivery }) {
   app.get(
     base,
     endpoint((actor) => journeyAdmin.overview(db, actor)),
+  );
+  app.get(
+    base + '/agenda-catalog',
+    endpoint((actor) => journeyAdmin.agendaCatalog(db, actor, agendaLookup)),
+  );
+  app.get(
+    base + '/attachments/:id',
+    endpoint((actor, req) => journeyAdmin.readAttachment(db, actor, req.params.id)),
   );
   app.get(
     base + '/metrics',
@@ -85,6 +100,8 @@ function mount(app, { auth, db, publicDirectory, io, workDelivery }) {
   );
   for (const [route, operation, queueChanged] of [
     ['draft', 'saveDraft'],
+    ['draft/restore', 'restoreDraft'],
+    ['attachments', 'uploadAttachment'],
     ['intents', 'createIntent'],
     ['sectors', 'saveSectors'],
     ['publish', 'publish'],
@@ -101,6 +118,7 @@ function mount(app, { auth, db, publicDirectory, io, workDelivery }) {
       endpoint(
         (actor, req) =>
           journeyAdmin[operation](db, actor, req.body ?? {}, {
+            agendaLookup,
             online: () => onlineOperatorIds(io),
           }),
         queueChanged,

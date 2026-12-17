@@ -67,6 +67,10 @@ function message(value, what, multiline = false) {
 }
 
 function prepare(input, { draft = false, customIntents = [] } = {}) {
+  if ([2, 3].includes(input?.schemaVersion))
+    return prepareVersioned(input, { draft, customIntents });
+  if (input?.schemaVersion != null && input.schemaVersion !== 1)
+    throw fail('VALIDATION', 'Formato de fluxo indisponível.');
   if (
     !input ||
     !Array.isArray(input.nodes) ||
@@ -136,6 +140,143 @@ function prepare(input, { draft = false, customIntents = [] } = {}) {
     nodes,
   };
 }
+
+const variableKey = /^[a-z][a-z0-9_]{0,29}$/;
+const agendaKeys = ['profissional.nome', 'servico.nome'];
+const variableToken = /\{\{((?:profissional|servico)\.nome|[a-z][a-z0-9_]{0,29})\}\}/g;
+const attachmentKey = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+function prepareVersioned(input, config) {
+  const { nodes, schemaVersion, ...settings } = input;
+  if (!Array.isArray(nodes) || nodes.length > 24) throw fail('VALIDATION', 'Confira as etapas.');
+  const common = prepare({ ...settings, triage: true, nodes: [] }, { ...config, draft: true });
+  const clean = nodes.map((node) => {
+    const { id, name, type } = node ?? {};
+    if (!/^[a-z0-9-]{1,36}$/.test(id || '')) throw fail('VALIDATION', 'Confira a etapa.');
+    if (type === 'menu' || type === 'route') {
+      const [base] = prepare(
+        { ...settings, triage: true, nodes: [node] },
+        { ...config, draft: true },
+      ).nodes;
+      if (!config.draft) {
+        label(name, 50, 'o nome da etapa');
+        if (type === 'menu') {
+          message(base.text, 'a pergunta', true);
+          base.options.forEach((option) => label(option.label, 50, 'o texto da opção'));
+        }
+      }
+      if (type !== 'menu') return base;
+      if (schemaVersion === 3 && node.format && node.format !== 'text') {
+        if (!['list', 'buttons'].includes(node.format))
+          throw invalidNode(node, 'Formato de pergunta indisponível.');
+        if (!config.draft && node.textFallback !== true)
+          throw invalidNode(
+            node,
+            'Ative a alternativa textual. O formato nativo ainda não está disponível.',
+          );
+        if (node.format === 'buttons' && node.options.length > 3)
+          throw invalidNode(node, 'Configure até três botões.');
+        base.format = node.format;
+        base.textFallback = node.textFallback === true;
+      }
+      if (!node.capture) return base;
+      if (typeof node.capture !== 'string' || !variableKey.test(node.capture))
+        throw invalidNode(node, 'Confira o nome da variável.');
+      return { ...base, capture: node.capture };
+    }
+    const base = {
+      id,
+      name: config.draft && name === '' ? '' : label(name, 50, 'o nome da etapa'),
+      type,
+    };
+    const next = (value) => {
+      if (config.draft && value === '') return '';
+      if (typeof value !== 'string' || !/^[a-z0-9-]{1,36}$/.test(value))
+        throw invalidNode(node, 'Selecione uma etapa de destino.');
+      return value;
+    };
+    if (type === 'message')
+      return {
+        ...base,
+        text: config.draft && node.text === '' ? '' : message(node.text, 'a mensagem', true),
+        next: next(node.next),
+      };
+    if (type === 'image' && schemaVersion === 3) {
+      const { attachmentId, text } = node;
+      if (
+        !(typeof attachmentId === 'string' && attachmentKey.test(attachmentId)) &&
+        !(config.draft && attachmentId === '')
+      )
+        throw invalidNode(node, 'Anexe uma imagem.');
+      if (!config.draft && (typeof text !== 'string' || !text.trim()))
+        throw invalidNode(node, 'Escreva a mensagem alternativa para o canal de texto.');
+      return {
+        ...base,
+        attachmentId,
+        text: config.draft && text === '' ? '' : message(text, 'a alternativa textual', true),
+        next: next(node.next),
+      };
+    }
+    if (type === 'decision') {
+      const { variable, equals } = node;
+      if (
+        typeof variable !== 'string' ||
+        (!variableKey.test(variable) &&
+          !agendaKeys.includes(variable) &&
+          !(config.draft && variable === ''))
+      )
+        throw invalidNode(node, 'Selecione uma variável para a condição.');
+      return {
+        ...base,
+        variable,
+        equals: config.draft && equals === '' ? '' : label(equals, 50, 'o valor da condição'),
+        yes: next(node.yes),
+        no: next(node.no),
+      };
+    }
+    if (type === 'agenda' && schemaVersion === 3) {
+      const { pairs, days } = node;
+      if (
+        !Array.isArray(pairs) ||
+        pairs.length > 6 ||
+        (!config.draft && !pairs.length) ||
+        pairs.some(
+          (pair) =>
+            !pair ||
+            typeof pair.professionalId !== 'string' ||
+            typeof pair.serviceId !== 'string' ||
+            !attachmentKey.test(pair.professionalId) ||
+            !attachmentKey.test(pair.serviceId),
+        ) ||
+        new Set(pairs.map((pair) => pair.serviceId)).size !== pairs.length
+      )
+        throw invalidNode(node, 'Selecione até seis ofertas de profissionais e serviços.');
+      if (!Number.isInteger(days) || days < 1 || days > 14)
+        throw invalidNode(node, 'Consulte de 1 a 14 dias.');
+      return {
+        ...base,
+        days,
+        pairs: pairs.map(({ professionalId, serviceId }) => ({ professionalId, serviceId })),
+        next: next(node.next),
+        empty: next(node.empty),
+        failure: next(node.failure),
+      };
+    }
+    throw invalidNode(node, 'Tipo de etapa indisponível.');
+  });
+  if (!config.draft) {
+    message(common.greeting, 'a saudação');
+    message(common.unknown, 'a resposta desconhecida');
+  }
+  return { ...common, schemaVersion, nodes: clean };
+}
+
+function edges(node) {
+  if (node.type === 'message' || node.type === 'image') return [node.next];
+  if (node.type === 'decision') return [node.yes, node.no];
+  if (node.type === 'agenda') return [node.next, node.empty, node.failure];
+  return (node.options || []).map((option) => option.to);
+}
 function optionIndex(node, choose) {
   const index = new Map();
   node.options.forEach((option, position) => {
@@ -157,6 +298,29 @@ function invalidNode(node, message) {
   return error;
 }
 
+function pathsWithoutVariable(nodes, start, key) {
+  const unchecked = new Set();
+  const checked = new Set();
+  const pending = [{ id: start, assigned: false }];
+  for (const { id, assigned } of pending) {
+    const visited = assigned ? checked : unchecked;
+    if (visited.has(id)) continue;
+    visited.add(id);
+    const node = nodes.get(id);
+    if (node.type === 'agenda' && agendaKeys.includes(key)) {
+      pending.push(
+        { id: node.next, assigned: true },
+        { id: node.empty, assigned: false },
+        { id: node.failure, assigned: false },
+      );
+    } else {
+      for (const to of edges(node))
+        pending.push({ id: to, assigned: assigned || node.capture === key });
+    }
+  }
+  return unchecked;
+}
+
 function validate(graph, sectors) {
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
   if (
@@ -164,7 +328,7 @@ function validate(graph, sectors) {
     new Set(graph.nodes.map((node) => normalize(node.name))).size !== nodes.size
   )
     throw fail('VALIDATION', 'Cada etapa precisa de um nome diferente.');
-  if (nodes.get(graph.start)?.type !== 'menu')
+  if (graph.schemaVersion >= 2 ? !nodes.has(graph.start) : nodes.get(graph.start)?.type !== 'menu')
     throw invalidNode(nodes.get(graph.start), 'Selecione uma pergunta inicial.');
   for (const node of nodes.values()) {
     if (node.type === 'route') {
@@ -172,13 +336,34 @@ function validate(graph, sectors) {
         throw invalidNode(node, 'Selecione um setor cadastrado em “' + node.name + '”.');
       continue;
     }
-    if (!node.options.length || node.options.some((option) => !nodes.has(option.to)))
+    if (!edges(node).length || edges(node).some((to) => !nodes.has(to)))
       throw invalidNode(node, 'Preencha todas as saídas de “' + node.name + '”.');
-    optionIndex(node, graph.triage ? explicit : selection);
+    if (node.type === 'menu') optionIndex(node, graph.triage ? explicit : selection);
+  }
+  if (graph.schemaVersion >= 2) {
+    const uncheckedPaths = new Map();
+    const keys = new Set(graph.nodes.map((node) => node.capture).filter(Boolean));
+    const agenda = graph.nodes.some((node) => node.type === 'agenda');
+    if (agenda) agendaKeys.forEach((key) => keys.add(key));
+    for (const key of keys) uncheckedPaths.set(key, pathsWithoutVariable(nodes, graph.start, key));
+    for (const node of graph.nodes) {
+      const used =
+        node.type === 'decision'
+          ? [node.variable]
+          : Array.from((node.text || '').matchAll(variableToken), (match) => match[1]);
+      for (const name of used) {
+        const path = uncheckedPaths.get(name);
+        if (!path) throw invalidNode(node, 'Variável desconhecida: ' + name + '.');
+        if (path.has(node.id))
+          throw invalidNode(
+            node,
+            'Grave a variável “' + name + '” antes desta etapa em todos os caminhos.',
+          );
+      }
+    }
   }
   const reachable = new Set([graph.start]);
-  for (const id of reachable)
-    for (const option of nodes.get(id).options || []) reachable.add(option.to);
+  for (const id of reachable) for (const to of edges(nodes.get(id))) reachable.add(to);
   if (reachable.size !== nodes.size)
     throw invalidNode(
       graph.nodes.find(({ id }) => !reachable.has(id)),
@@ -187,7 +372,7 @@ function validate(graph, sectors) {
   // Cycles may revisit menus, but each menu must have an exit within the runtime step budget.
   const exits = new Set(graph.nodes.filter((node) => node.type === 'route').map((node) => node.id));
   for (let i = 0; i < graph.steps; i++) {
-    const next = graph.nodes.filter((node) => node.options?.some((option) => exits.has(option.to)));
+    const next = graph.nodes.filter((node) => edges(node).some((to) => exits.has(to)));
     for (const node of next) exits.add(node.id);
   }
   if (exits.size !== nodes.size)
@@ -204,6 +389,58 @@ function prompt(node) {
     node.options.map((option, index) => index + 1 + ' · ' + option.label).join('\n')
   );
 }
+function interpolate(text, variables) {
+  let missing = false;
+  const result = text.replace(variableToken, (_, key) => {
+    if (!Object.hasOwn(variables, key)) missing = true;
+    return variables[key] || '';
+  });
+  return missing ? null : result;
+}
+
+function follow(graph, id, variables, steps, messages = []) {
+  while (steps <= graph.steps) {
+    const node = graph.nodes.find((item) => item.id === id);
+    if (!node) return { reason: 'configuration_unavailable' };
+    if (node.type === 'route')
+      return {
+        reason: node.intent === 'human_handoff' ? 'human_requested' : 'routed',
+        intent: node.intent,
+        sector: node.sector,
+        teamId: node.teamId,
+        route: node.id,
+        messages,
+      };
+    if (steps === graph.steps) break;
+    if (node.type === 'agenda') return { agenda: node, steps, variables, messages };
+    if (node.type === 'decision') {
+      if (!Object.hasOwn(variables, node.variable)) return { reason: 'missing_variable', messages };
+      id = normalize(variables[node.variable]) === normalize(node.equals) ? node.yes : node.no;
+    } else {
+      const text = interpolate(node.type === 'menu' ? prompt(node) : node.text, variables);
+      if (text == null) return { reason: 'missing_variable', messages };
+      messages.push(text);
+      if (node.type === 'menu')
+        return { node: id, attempts: 0, steps, variables, messages, text: messages.join('\n') };
+      id = node.next;
+    }
+    steps++;
+  }
+  return { reason: 'step_limit', messages };
+}
+
+function begin(graph) {
+  if (graph.schemaVersion >= 2) return follow(graph, graph.start, {}, 0, [graph.greeting]);
+  const question = prompt(graph.nodes.find((node) => node.id === graph.start));
+  return {
+    node: graph.start,
+    attempts: 0,
+    steps: 0,
+    text: graph.greeting + '\n' + question,
+    messages: [graph.greeting, question],
+  };
+}
+
 function advance(graph, state, value) {
   const choose = graph.triage ? explicit : selection;
   const key = choose(value);
@@ -214,11 +451,30 @@ function advance(graph, state, value) {
   const steps = state.steps + 1;
   if (!to) {
     const attempts = state.attempts + 1;
+    const question =
+      graph.schemaVersion >= 2 ? interpolate(prompt(node), state.variables || {}) : prompt(node);
+    if (question == null) return { reason: 'missing_variable' };
     return attempts >= graph.attempts
       ? { reason: 'attempt_limit' }
-      : { node: node.id, steps: state.steps, attempts, text: graph.unknown + '\n' + prompt(node) };
+      : {
+          node: node.id,
+          steps: state.steps,
+          attempts,
+          ...(graph.schemaVersion >= 2 ? { variables: state.variables } : {}),
+          text: graph.unknown + '\n' + question,
+        };
   }
   const target = graph.nodes.find(({ id }) => id === to);
+  if (graph.schemaVersion >= 2) {
+    const variables = { ...(state.variables || {}) };
+    if (node.capture) {
+      const option = node.options.find((item, index) =>
+        [String(index + 1), choose(item.label), ...item.aliases.map(choose)].includes(key),
+      );
+      variables[node.capture] = option.label;
+    }
+    return follow(graph, to, variables, steps);
+  }
   if (target.type === 'route')
     return {
       reason: target.intent === 'human_handoff' ? 'human_requested' : 'routed',
@@ -279,6 +535,8 @@ module.exports = {
   validate,
   selection,
   advance,
+  begin,
+  follow,
   prompt,
   defaults,
   intents,
@@ -287,4 +545,5 @@ module.exports = {
   label,
   invalidNode,
   explicit,
+  attachmentKey,
 };

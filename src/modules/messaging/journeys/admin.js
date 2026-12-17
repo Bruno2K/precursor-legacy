@@ -1,19 +1,19 @@
 'use strict';
-const { randomBytes } = require('node:crypto');
+const { randomBytes, randomUUID } = require('node:crypto');
 const { query, transaction, withLock } = require('../../../platform/database');
 const { fail } = require('../../../platform/security');
 const channelState = require('../../../integrations/channel-state');
 const {
-  advance,
   defaults,
   intentNames,
   invalidNode,
   label,
   normalize,
   prepare,
-  prompt,
   validate,
+  attachmentKey,
 } = require('./graph');
+const { progress } = require('./progress');
 const {
   channelScope,
   channel,
@@ -73,16 +73,22 @@ async function overview(db, actor) {
         'SELECT version,published_at AS publishedAt FROM app_journey_versions WHERE scope=? ORDER BY version DESC',
         [scope],
       );
+      const draftRevisions = await query(
+        conn,
+        'SELECT revision, actor_name AS author, saved_at AS savedAt, restored_from AS restoredFrom FROM app_journey_draft_revisions WHERE scope=? ORDER BY revision DESC LIMIT 50',
+        [scope],
+      );
       return {
         channel:
           process.env.MESSAGING_PROVIDER === 'baileys' ? 'WhatsApp · Baileys' : 'WhatsApp · Ótima',
         mode: mode(),
-        capabilities: { buttons: false },
+        capabilities: { buttons: false, draftHistory: true, flowSchema: 3 },
         revision: settings?.revision ?? 0,
         publishedVersion: settings?.published_version ?? null,
         paused: !!settings?.paused,
         draft: settings?.draft ? JSON.parse(settings.draft) : defaults(),
         versions,
+        draftRevisions,
         sectors: await sectors(conn, scope),
         operators: await operators(conn),
         teams: await listDestinations(conn, 'conversation'),
@@ -92,6 +98,73 @@ async function overview(db, actor) {
     },
     { repeatableRead: true },
   );
+}
+
+async function agendaCatalog(db, actor, agendaLookup) {
+  requireManager(actor);
+  await checkEffective(db, actor, 'journey.edit');
+  return (await agendaLookup.catalog(db)).map(
+    ({ professionalId, professional, serviceId, service }) => ({
+      professionalId,
+      professional,
+      serviceId,
+      service,
+    }),
+  );
+}
+
+async function uploadAttachment(db, actor, { mime, data }) {
+  requireManager(actor);
+  await checkEffective(db, actor, 'journey.edit');
+  const scope = currentScope();
+  const limit = 192 * 1024;
+  if (
+    typeof data !== 'string' ||
+    !data ||
+    data.length > Math.ceil(limit / 3) * 4 ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(data)
+  )
+    throw fail('VALIDATION', 'Selecione um PNG ou JPEG de até 192 KB.');
+  const content = Buffer.from(data, 'base64');
+  const png =
+    content.length >= 33 &&
+    content.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) &&
+    content.subarray(12, 16).toString('ascii') === 'IHDR' &&
+    [content.readUInt32BE(16), content.readUInt32BE(20)].every((size) => size > 0 && size <= 4096);
+  const jpeg =
+    content.length > 12 &&
+    content[0] === 0xff &&
+    content[1] === 0xd8 &&
+    content[2] === 0xff &&
+    content.at(-2) === 0xff &&
+    content.at(-1) === 0xd9;
+  if (content.length > limit || !((mime === 'image/png' && png) || (mime === 'image/jpeg' && jpeg)))
+    throw fail('VALIDATION', 'A imagem deve ser PNG ou JPEG de até 192 KB.');
+  const id = randomUUID();
+  await transaction(db, async (conn) => {
+    await policyRevision(conn, true);
+    await checkEffective(conn, actor, 'journey.edit');
+    await query(
+      conn,
+      'INSERT INTO app_journey_attachments (scope,id,mime,content,actor_id) VALUES (?,?,?,?,?)',
+      [scope, id, mime, content, actor.id],
+    );
+    await recordAudit(conn, actor.id, 'attachment_added', id);
+  });
+  return { id };
+}
+
+async function readAttachment(db, actor, id) {
+  requireManager(actor);
+  await checkEffective(db, actor, 'journey.edit');
+  if (!attachmentKey.test(id)) throw fail('NOT_FOUND');
+  const [file] = await query(
+    db,
+    'SELECT mime,content FROM app_journey_attachments WHERE scope=? AND id=?',
+    [currentScope(), id],
+  );
+  if (!file) throw fail('NOT_FOUND');
+  return file;
 }
 
 function change(db, actor, revision, action, execute) {
@@ -125,12 +198,36 @@ function change(db, actor, revision, action, execute) {
 function saveDraft(db, actor, { revision, draft }) {
   return change(db, actor, revision, 'edit', async (conn, scope) => {
     const graph = prepare(draft, { draft: true, customIntents: await listIntents(conn, scope) });
-    await query(conn, 'UPDATE app_journey_channels SET draft=? WHERE scope=?', [
-      JSON.stringify(graph),
-      scope,
-    ]);
-    await recordAudit(conn, actor.id, 'draft_saved', scope);
-    return { savedDraft: graph };
+    return writeDraft(conn, scope, actor, revision + 1, graph, null);
+  });
+}
+
+async function writeDraft(conn, scope, actor, revision, graph, source) {
+  const serialized = JSON.stringify(graph);
+  await query(conn, 'UPDATE app_journey_channels SET draft=? WHERE scope=?', [serialized, scope]);
+  await query(
+    conn,
+    'INSERT INTO app_journey_draft_revisions (scope,revision,graph,actor_id,actor_name,restored_from) VALUES (?,?,?,?,?,?)',
+    [scope, revision, serialized, actor.id, actor.nome || actor.id, source],
+  );
+  await recordAudit(conn, actor.id, source == null ? 'draft_saved' : 'draft_restored', scope);
+  return { savedDraft: graph };
+}
+
+function restoreDraft(db, actor, { revision, source }) {
+  if (!Number.isInteger(source) || source < 1) throw fail('VALIDATION', 'Selecione uma revisão.');
+  return change(db, actor, revision, 'edit', async (conn, scope) => {
+    const [saved] = await query(
+      conn,
+      'SELECT graph FROM app_journey_draft_revisions WHERE scope=? AND revision=?',
+      [scope, source],
+    );
+    if (!saved) throw fail('NOT_FOUND', 'Revisão do rascunho indisponível.');
+    const graph = prepare(JSON.parse(saved.graph), {
+      draft: true,
+      customIntents: await listIntents(conn, scope),
+    });
+    return writeDraft(conn, scope, actor, revision + 1, graph, source);
   });
 }
 
@@ -200,7 +297,14 @@ function saveSectors(db, actor, { revision, sectors: input }) {
   });
 }
 
-async function validated(conn, scope, source, mappings = [], customIntents) {
+async function validated(
+  conn,
+  scope,
+  source,
+  mappings = [],
+  customIntents,
+  { checkOffers = true, agendaLookup } = {},
+) {
   const graph = prepare(source, {
     customIntents: customIntents ?? (await listIntents(conn, scope)),
   });
@@ -212,6 +316,23 @@ async function validated(conn, scope, source, mappings = [], customIntents) {
     },
     (await sectors(conn, scope)).map(({ name }) => name),
   );
+  for (const node of graph.nodes.filter((item) => checkOffers && item.type === 'agenda')) {
+    const pairs = await agendaLookup.offeredPairs(conn, node.pairs);
+    if (pairs.length !== node.pairs.length)
+      throw invalidNode(
+        node,
+        'Revise as ofertas deste passo. Um profissional ou serviço foi removido.',
+      );
+  }
+  for (const node of graph.nodes.filter((item) => item.type === 'image')) {
+    const [file] = await query(
+      conn,
+      'SELECT id FROM app_journey_attachments WHERE scope=? AND id=?',
+      [scope, node.attachmentId],
+    );
+    if (!file)
+      throw invalidNode(node, 'A imagem da etapa está indisponível. Selecione outro arquivo.');
+  }
   for (const node of graph.nodes.filter(({ type }) => type === 'route')) {
     const destination = node.teamId ?? linked.get(node.id);
     if (!destination) continue;
@@ -255,7 +376,7 @@ async function inheritedMappings(conn, scope, settings, draft) {
   return mappings.filter(({ node_id }) => unchanged.has(node_id));
 }
 
-async function preflight(db, actor, { revision, draft }) {
+async function preflight(db, actor, { revision, draft }, { agendaLookup } = {}) {
   requireManager(actor);
   await checkEffective(db, actor, 'journey.publish');
   const scope = currentScope();
@@ -267,6 +388,8 @@ async function preflight(db, actor, { revision, draft }) {
       scope,
       draft,
       await inheritedMappings(conn, scope, settings, draft),
+      undefined,
+      { agendaLookup },
     );
     return { valid: true, routes: graph.nodes.filter(({ type }) => type === 'route').length };
   });
@@ -305,17 +428,17 @@ async function createPublication(conn, scope, actor, settings, graph, mappings) 
   return { publishedVersion: next };
 }
 
-function publish(db, actor, { revision }) {
+function publish(db, actor, { revision }, { agendaLookup } = {}) {
   return change(db, actor, revision, 'publish', async (conn, scope, settings) => {
     if (!settings.draft) throw fail('VALIDATION', 'Salve um rascunho.');
     const draft = JSON.parse(settings.draft);
     const mappings = await inheritedMappings(conn, scope, settings, draft);
-    const graph = await validated(conn, scope, draft, mappings);
+    const graph = await validated(conn, scope, draft, mappings, undefined, { agendaLookup });
     return createPublication(conn, scope, actor, settings, graph, mappings);
   });
 }
 
-function restore(db, actor, { revision, version: selected }) {
+function restore(db, actor, { revision, version: selected }, { agendaLookup } = {}) {
   return change(db, actor, revision, 'restore', async (conn, scope, settings) => {
     const graph = Number.isInteger(selected) && (await version(conn, scope, selected));
     if (!graph) throw fail('NOT_FOUND', 'Versão indisponível.');
@@ -324,7 +447,7 @@ function restore(db, actor, { revision, version: selected }) {
       'SELECT node_id,team_id FROM app_team_journey_mappings WHERE scope=? AND journey_version=?',
       [scope, selected],
     );
-    await validated(conn, scope, graph, mappings);
+    await validated(conn, scope, graph, mappings, undefined, { agendaLookup });
     // Reactivation moves only the pointer. The version, route mappings and publication
     // timestamp remain immutable, and any in-flight session stays on its version.
     await query(conn, 'UPDATE app_journey_channels SET published_version=? WHERE scope=?', [
@@ -371,7 +494,7 @@ async function simulate(
   db,
   actor,
   { draft, answers, scenario = 'normal', version: selected },
-  { online },
+  { online, agendaLookup },
 ) {
   requireManager(actor);
   await checkEffective(db, actor, 'journey.simulate');
@@ -389,6 +512,8 @@ async function simulate(
       'reminder_reply',
       'active_human',
       'media',
+      'agenda_failure',
+      'agenda_empty',
       'timeout',
     ].includes(scenario)
   )
@@ -412,6 +537,7 @@ async function simulate(
         saved || draft,
         saved ? mappings : await inheritedMappings(conn, scope, await channel(conn, scope), draft),
         customIntents,
+        { checkOffers: false },
       );
       const linked = new Map(mappings.map(({ node_id, team_id }) => [node_id, team_id]));
       const transcript = [];
@@ -456,16 +582,34 @@ async function simulate(
       if (scenario === 'off_hours' || (await closed(conn, Date.now()))) return result('off_hours');
       if (scenario === 'send_failure') return result('send_failed');
       if (scenario === 'media') return result('media');
-      let state = { node_key: graph.start, attempts: 0, steps: 0 };
-      say(graph.greeting);
-      const first = prompt(graph.nodes.find(({ id }) => id === graph.start));
-      // Keep the legacy transcript as a list of bot messages.
-      transcript[0] += '\n' + first;
-      turns.push({ role: 'bot', text: first });
+      const now = Date.now();
+      const options = {
+        agendaLookup,
+        agendaFailure: scenario === 'agenda_failure',
+        agendaEmpty: scenario === 'agenda_empty',
+      };
+      let current = await progress(conn, graph, null, null, now, options);
+      const first = current;
+      transcript.push(first.text || (first.messages || []).join('\n'));
+      turns.push(...(first.messages || []).map((text) => ({ role: 'bot', text })));
+      if (!first.text)
+        return result(
+          first.reason,
+          first.intent,
+          first.sector,
+          linked.get(first.route) ?? first.teamId,
+        );
+      let state = {
+        node_key: first.node,
+        attempts: first.attempts,
+        steps: first.steps,
+        variables: first.variables,
+      };
       for (const answer of answers) {
         turns.push({ role: 'patient', text: answer });
-        const next = advance(graph, state, answer);
+        const next = await progress(conn, graph, state, answer, now, options);
         if (!next.text) {
+          for (const text of next.messages || []) say(text);
           const teamId = linked.get(next.route) ?? next.teamId;
           if (
             next.sector &&
@@ -475,16 +619,24 @@ async function simulate(
             return result('sector_unavailable', next.intent);
           return result(next.reason, next.intent, next.sector, teamId);
         }
-        state = { node_key: next.node, attempts: next.attempts, steps: next.steps };
-        say(next.text);
+        state = {
+          node_key: next.node,
+          attempts: next.attempts,
+          steps: next.steps,
+          variables: next.variables,
+        };
+        current = next;
+        for (const text of next.messages || [next.text]) say(text);
       }
       if (scenario === 'timeout') return result('timeout');
       return {
         transcript,
         turns,
-        quickReplies: graph.nodes
-          .find(({ id }) => id === state.node_key)
-          .options.map(({ label }) => ({ label, answer: label })),
+        quickReplies:
+          current.quickReplies ||
+          graph.nodes
+            .find(({ id }) => id === state.node_key)
+            .options.map(({ label }) => ({ label, answer: label })),
         status: 'waiting',
         identity: 'manual_review',
         version: selected ?? null,
@@ -698,7 +850,11 @@ async function releaseAssignment(db, actor, session) {
 
 module.exports = {
   overview,
+  agendaCatalog,
+  uploadAttachment,
+  readAttachment,
   saveDraft,
+  restoreDraft,
   createIntent,
   saveSectors,
   publish,
