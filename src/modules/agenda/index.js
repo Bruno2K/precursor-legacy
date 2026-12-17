@@ -385,6 +385,7 @@ async function day(db, actor, professionalId, input) {
 }
 
 module.exports = {
+  journey: require('./journey'),
   professional: require('./professional'),
   recovery: {
     waitlist: require('./recovery/waitlist'),

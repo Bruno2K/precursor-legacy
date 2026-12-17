@@ -136,6 +136,8 @@ test(
       assert.deepEqual(await runner.migrate(conn, migrations), [
         '025_journey_triage.sql',
         '026_journey_intents.sql',
+        '027_journey_draft_history.sql',
+        '028_journey_attachment.sql',
       ]);
       assert.deepEqual((await runner.history(conn)).slice(0, history.length), history);
       assert.deepEqual(await runner.migrate(conn, migrations), []);

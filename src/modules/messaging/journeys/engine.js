@@ -2,7 +2,8 @@
 const { query, transaction } = require('../../../platform/database');
 const { evaluate, read: readAvailability } = require('../availability');
 const { parseTimestamp } = require('../../../platform/dates');
-const { advance, selection, prompt } = require('./graph');
+const { selection } = require('./graph');
+const { progress } = require('./progress');
 const {
   digest,
   channelScope,
@@ -106,7 +107,13 @@ async function simulatedReply(conn, enqueueReply, message) {
   }
 }
 
-function createEngine({ enqueueReply, classifyReminder, channelNumber, online = () => [] }) {
+function createEngine({
+  enqueueReply,
+  classifyReminder,
+  channelNumber,
+  agendaLookup,
+  online = () => [],
+}) {
   async function respond(conn, { msg, active, sessionid, created, number }) {
     const account = msg.uid;
     if (typeof account !== 'string' || !account) return null;
@@ -204,24 +211,36 @@ function createEngine({ enqueueReply, classifyReminder, channelNumber, online = 
     if (created) {
       if (msg.message_type !== 'chat' || (!graph.triage && !selection(msg.body_text)))
         return sendToHuman({ reason: graph.triage ? 'media' : 'manual_review' });
-      next = {
-        node: graph.start,
-        attempts: 0,
-        steps: 0,
-        text: graph.greeting + '\n' + prompt(graph.nodes.find((node) => node.id === graph.start)),
-      };
+      next = await progress(conn, graph, null, null, now, { agendaLookup });
     } else {
       if (graph.triage && msg.message_type !== 'chat') return sendToHuman({ reason: 'media' });
-      next = advance(graph, row, msg.message_type === 'chat' ? msg.body_text : null);
-      if (!next.text) return sendToHuman(next);
+      const state = row.draft_variables
+        ? { ...row, variables: JSON.parse(row.draft_variables) }
+        : row;
+      next = await progress(
+        conn,
+        graph,
+        state,
+        msg.message_type === 'chat' ? msg.body_text : null,
+        now,
+        { agendaLookup },
+      );
     }
+    const outbound = next.text || next.messages?.join('\n');
+    if (!outbound) return sendToHuman(next);
     const result = await simulatedReply(conn, enqueueReply, {
-      text: next.text,
+      text: outbound,
       key: 'journey:' + msg.id,
       mode: deliveryMode,
     });
     if (result !== 'simulated')
       return sendToHuman({ reason: result === 'blocked' ? 'send_blocked' : 'send_failed' });
+    if (!next.text) return sendToHuman(next);
+    if (graph.schemaVersion >= 2 && next.variables)
+      await query(conn, 'UPDATE app_journey_sessions SET draft_variables=? WHERE queue_id=?', [
+        JSON.stringify(next.variables),
+        sessionid,
+      ]);
     await query(
       conn,
       `UPDATE app_journey_sessions SET node_key=?,attempts=?,steps=?,last_ms=?,due_ms=? WHERE queue_id=?`,

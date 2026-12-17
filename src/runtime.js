@@ -102,6 +102,7 @@ function createRuntime({
     sendText: modules.sender.text,
     sendWelcome: modules.sender.welcome,
     journey: require('./modules/messaging').createJourneyEngine({
+      agendaLookup: require('./modules/agenda').journey,
       enqueueReply: messaging.enqueueJourneyReply,
       online: () => require('./realtime/presence').onlineOperatorIds(io),
       classifyReminder: require('./modules/agenda').reminders.classifyInboxReference,
