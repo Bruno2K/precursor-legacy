@@ -62,7 +62,11 @@ function permits(actor, action, state, resource = {}) {
     resource.member === true &&
     resource.acceptsConversations === true &&
     delegatedTeams(actor, state).includes(resource.teamId);
-  if (!allowsAccess(actor, action) && !delegated) return false;
+  const explicitCorrection =
+    action === 'journey.correct' &&
+    !!state?.profileId &&
+    modelScope(actor?.perfil, action) === 'team';
+  if (!allowsAccess(actor, action) && !delegated && !explicitCorrection) return false;
   const scope = delegated ? 'team' : modelScope(actor.perfil, action);
   if (!state || !scope) return true;
   const required = prerequisite(action);

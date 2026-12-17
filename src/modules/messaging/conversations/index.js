@@ -1,7 +1,8 @@
 'use strict';
 const { createFromIntake } = require('../../attendance-requests');
 const { requestReason } = require('../journeys/engine');
-const { metric, assertIntakeChannel } = require('../journeys/repository');
+const { intents: journeyIntents } = require('../journeys/graph');
+const { metric, nowMs, assertIntakeChannel } = require('../journeys/repository');
 const { claimIntake, observeMessage } = require('../response-observation');
 const crypto = require('crypto');
 const { transaction, query } = require('../../../platform/database');
@@ -125,14 +126,16 @@ async function promoteIntake(conn, user, row, audit, teamId = null) {
       { sessionid, fkto: user.id, closed: false },
       {
         operationId: journey.queue_id,
-        intent: journey.intent,
+        // The journey keeps its custom intent; requests use the existing administrative categories.
+        intent: journeyIntents.includes(journey.intent) ? journey.intent : 'question',
         reviewReason: requestReason(journey.reason, journey.intent),
       },
     );
-    await query(conn, 'UPDATE app_journey_sessions SET claimed_session=? WHERE queue_id=?', [
-      sessionid,
-      journey.queue_id,
-    ]);
+    await query(
+      conn,
+      `UPDATE app_journey_sessions SET claimed_session=?,first_claim_ms=COALESCE(first_claim_ms,${nowMs}) WHERE queue_id=?`,
+      [sessionid, journey.queue_id],
+    );
   }
   await query(conn, 'DELETE FROM tab_filain WHERE mobile=?', [row.mobile]);
   if (audit)

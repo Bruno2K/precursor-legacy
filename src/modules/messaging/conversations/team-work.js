@@ -98,14 +98,15 @@ function teamQueue(conn, teamId, pattern = '%', entry) {
     conn,
     `SELECT work.*,COUNT(*) OVER () AS total FROM (
             SELECT a.sessionid AS id,'handoff' AS kind,a.name,a.protocolo AS protocol,
-              a.work_revision AS revision,COALESCE(c.entered_ms,UNIX_TIMESTAMP(a.dtin)*1000) AS entered,c.reason,t.name AS originalTeam
+              a.work_revision AS revision,COALESCE(c.entered_ms,UNIX_TIMESTAMP(a.dtin)*1000) AS entered,c.reason,t.name AS originalTeam,NULL AS journeyVersion,NULL AS intent,NULL AS selectedOption
             FROM tab_atendein a LEFT JOIN app_work_coverage c ON c.kind='handoff' AND c.work_id=a.sessionid
             LEFT JOIN app_teams t ON t.id=COALESCE(c.original_team_id,a.work_team_id)
             WHERE a.work_team_id=? AND a.fkto=''
             UNION ALL
-            SELECT c.work_id,'intake',q.name,q.protocolo,c.revision,c.entered_ms,c.reason,t.name
+            SELECT c.work_id,'intake',q.name,q.protocolo,c.revision,c.entered_ms,c.reason,t.name,j.version,j.intent,j.selected_option
             FROM app_work_coverage c JOIN tab_filain q ON q.sessionBotCcs=c.work_id AND q.status=?
-            JOIN app_teams t ON t.id=c.original_team_id
+            LEFT JOIN app_teams t ON t.id=c.original_team_id
+            LEFT JOIN app_journey_sessions j ON j.queue_id=c.work_id
             WHERE c.kind='intake' AND c.state='ready' AND c.team_id=?
            ) AS work
            WHERE (COALESCE(name,'') LIKE ? ESCAPE '!' OR COALESCE(protocol,'') LIKE ? ESCAPE '!')
@@ -183,6 +184,7 @@ async function queue(db, actor, teamId, { search, entry } = {}) {
           accessRevision,
           permissions,
           canClaim: permitted('work.claim', teamResource(team.id)),
+          canCorrect: permitted('journey.correct', teamResource(team.id)),
           teams,
           entries: rows.map(({ total: _total, ...item }) => item),
           absent,

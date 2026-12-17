@@ -103,10 +103,7 @@ function createRuntime({
     sendWelcome: modules.sender.welcome,
     journey: require('./modules/messaging').createJourneyEngine({
       enqueueReply: messaging.enqueueJourneyReply,
-      routeCoverage: (conn, row, route) =>
-        require('./modules/messaging').mappedArrival(conn, row, route, () =>
-          require('./realtime/presence').onlineOperatorIds(io),
-        ),
+      online: () => require('./realtime/presence').onlineOperatorIds(io),
       classifyReminder: require('./modules/agenda').reminders.classifyInboxReference,
       channelNumber: () => channel.infraMobile,
     }),

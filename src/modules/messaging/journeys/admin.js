@@ -1,8 +1,19 @@
 'use strict';
+const { randomBytes } = require('node:crypto');
 const { query, transaction, withLock } = require('../../../platform/database');
 const { fail } = require('../../../platform/security');
 const channelState = require('../../../integrations/channel-state');
-const { advance, defaults, label, prepare, prompt, validate } = require('./graph');
+const {
+  advance,
+  defaults,
+  intentNames,
+  invalidNode,
+  label,
+  normalize,
+  prepare,
+  prompt,
+  validate,
+} = require('./graph');
 const {
   channelScope,
   channel,
@@ -12,6 +23,10 @@ const {
   recordAudit,
 } = require('./repository');
 const { handoff, release, mode, closed } = require('./engine');
+const { listDestinations, requireDestination } = require('../../teams');
+const { previewPlacement } = require('../conversations/coverage');
+const { checkEffective, policyRevision } = require('../../access');
+const corrections = require('./corrections');
 
 function requireManager(actor) {
   if (!actor?.id || Number(actor.perfil) !== 1)
@@ -47,6 +62,7 @@ async function sectors(conn, scope) {
 
 async function overview(db, actor) {
   requireManager(actor);
+  await checkEffective(db, actor, 'journey.edit');
   const scope = currentScope();
   return transaction(
     db,
@@ -54,7 +70,7 @@ async function overview(db, actor) {
       const settings = await channel(conn, scope);
       const versions = await query(
         conn,
-        'SELECT version,published_at AS publishedAt FROM app_journey_versions WHERE scope=? ORDER BY version DESC LIMIT 100',
+        'SELECT version,published_at AS publishedAt FROM app_journey_versions WHERE scope=? ORDER BY version DESC',
         [scope],
       );
       return {
@@ -69,13 +85,16 @@ async function overview(db, actor) {
         versions,
         sectors: await sectors(conn, scope),
         operators: await operators(conn),
+        teams: await listDestinations(conn, 'conversation'),
+        customIntents: await listIntents(conn, scope),
+        hasDraft: !!settings?.draft,
       };
     },
     { repeatableRead: true },
   );
 }
 
-function change(db, actor, revision, execute) {
+function change(db, actor, revision, action, execute) {
   requireManager(actor);
   if (!Number.isInteger(revision) || revision < 0)
     throw fail('VALIDATION', 'Atualize a configuração antes de salvar.');
@@ -83,10 +102,17 @@ function change(db, actor, revision, execute) {
   // The same lock fences queued messages, timeout transitions and emergency pause.
   return withLock(db, 'lm:sentinel', () =>
     transaction(db, async (conn) => {
+      await policyRevision(conn, true);
+      await checkEffective(conn, actor, 'journey.' + action);
       await query(conn, 'INSERT IGNORE INTO app_journey_channels (scope) VALUES (?)', [scope]);
       const settings = await channel(conn, scope);
       if (settings.revision !== revision)
-        throw fail('CONFLICT', 'A configuração mudou. Atualize a tela.');
+        throw Object.assign(
+          fail('CONFLICT', 'A configuração mudou. Revise sua edição sobre a versão atual.'),
+          {
+            currentRevision: settings.revision,
+          },
+        );
       const result = await execute(conn, scope, settings);
       await query(conn, 'UPDATE app_journey_channels SET revision=revision+1 WHERE scope=?', [
         scope,
@@ -97,14 +123,45 @@ function change(db, actor, revision, execute) {
 }
 
 function saveDraft(db, actor, { revision, draft }) {
-  requireManager(actor);
-  const graph = prepare(draft, { draft: true });
-  return change(db, actor, revision, async (conn, scope) => {
+  return change(db, actor, revision, 'edit', async (conn, scope) => {
+    const graph = prepare(draft, { draft: true, customIntents: await listIntents(conn, scope) });
     await query(conn, 'UPDATE app_journey_channels SET draft=? WHERE scope=?', [
       JSON.stringify(graph),
       scope,
     ]);
     await recordAudit(conn, actor.id, 'draft_saved', scope);
+    return { savedDraft: graph };
+  });
+}
+
+function listIntents(conn, scope) {
+  return query(conn, 'SELECT id,name FROM app_journey_intents WHERE scope=? ORDER BY name,id', [
+    scope,
+  ]);
+}
+
+function createIntent(db, actor, { revision, name: input }) {
+  requireManager(actor);
+  const name = label(input, 60, 'o nome da intenção');
+  const key = normalize(name);
+  if (!key) throw fail('VALIDATION', 'Confira o nome da intenção.');
+  return change(db, actor, revision, 'edit', async (conn, scope) => {
+    const customIntents = await listIntents(conn, scope);
+    if (
+      [...Object.values(intentNames), ...customIntents.map((item) => item.name)].some(
+        (existing) => normalize(existing) === key,
+      )
+    )
+      throw fail('CONFLICT', 'Já existe uma intenção com esse nome.');
+    const id = 'custom_' + randomBytes(8).toString('hex');
+    await query(conn, 'INSERT INTO app_journey_intents (scope,id,name,name_key) VALUES (?,?,?,?)', [
+      scope,
+      id,
+      name,
+      key,
+    ]);
+    await recordAudit(conn, actor.id, 'intent_created', id);
+    return { customIntents: await listIntents(conn, scope) };
   });
 }
 
@@ -112,7 +169,7 @@ function saveSectors(db, actor, { revision, sectors: input }) {
   requireManager(actor);
   if (!Array.isArray(input) || input.length > 12)
     throw fail('VALIDATION', 'Cadastre até 12 setores.');
-  return change(db, actor, revision, async (conn, scope) => {
+  return change(db, actor, revision, 'edit', async (conn, scope) => {
     const known = new Set((await operators(conn)).map(({ id }) => id));
     const names = new Set();
     const rows = [];
@@ -143,45 +200,154 @@ function saveSectors(db, actor, { revision, sectors: input }) {
   });
 }
 
-function publish(db, actor, { revision }) {
-  return change(db, actor, revision, async (conn, scope, settings) => {
-    if (!settings.draft) throw fail('VALIDATION', 'Salve um rascunho.');
-    const graph = validate(
-      prepare(JSON.parse(settings.draft)),
-      (await sectors(conn, scope)).map(({ name }) => name),
-    );
-    const next = settings.last_version + 1;
-    await query(conn, 'INSERT INTO app_journey_versions (scope,version,graph) VALUES (?,?,?)', [
+async function validated(conn, scope, source, mappings = [], customIntents) {
+  const graph = prepare(source, {
+    customIntents: customIntents ?? (await listIntents(conn, scope)),
+  });
+  const linked = new Map(mappings.map(({ node_id, team_id }) => [node_id, team_id]));
+  validate(
+    {
+      ...graph,
+      nodes: graph.nodes.map((node) => (linked.has(node.id) ? { ...node, sector: null } : node)),
+    },
+    (await sectors(conn, scope)).map(({ name }) => name),
+  );
+  for (const node of graph.nodes.filter(({ type }) => type === 'route')) {
+    const destination = node.teamId ?? linked.get(node.id);
+    if (!destination) continue;
+    try {
+      await requireDestination(conn, 'conversation', destination);
+    } catch (error) {
+      if (!['CONFLICT', 'VALIDATION'].includes(error.code)) throw error;
+      const [team] = await query(conn, 'SELECT name FROM app_teams WHERE id=?', [destination]);
+      throw invalidNode(
+        node,
+        '“' +
+          node.name +
+          '” aponta para ' +
+          (team ? '“' + team.name + '”, que não recebe conversas.' : 'uma equipe indisponível.') +
+          ' Selecione outro destino.',
+      );
+    }
+  }
+  return graph;
+}
+
+async function inheritedMappings(conn, scope, settings, draft) {
+  if (!settings?.published_version) return [];
+  const published = await version(conn, scope, settings.published_version);
+  const unchanged = new Set(
+    (draft?.nodes ?? [])
+      .filter(
+        (node) =>
+          node?.type === 'route' &&
+          node.sector &&
+          !node.teamId &&
+          published?.nodes.some((old) => old.id === node.id && old.sector === node.sector),
+      )
+      .map(({ id }) => id),
+  );
+  const mappings = await query(
+    conn,
+    'SELECT node_id,team_id FROM app_team_journey_mappings WHERE scope=? AND journey_version=?',
+    [scope, settings.published_version],
+  );
+  return mappings.filter(({ node_id }) => unchanged.has(node_id));
+}
+
+async function preflight(db, actor, { revision, draft }) {
+  requireManager(actor);
+  await checkEffective(db, actor, 'journey.publish');
+  const scope = currentScope();
+  return transaction(db, async (conn) => {
+    const settings = await channel(conn, scope);
+    if ((settings?.revision ?? 0) !== revision) throw fail('CONFLICT', 'A configuração mudou.');
+    const graph = await validated(
+      conn,
       scope,
-      next,
-      JSON.stringify(graph),
-    ]);
+      draft,
+      await inheritedMappings(conn, scope, settings, draft),
+    );
+    return { valid: true, routes: graph.nodes.filter(({ type }) => type === 'route').length };
+  });
+}
+
+async function createPublication(conn, scope, actor, settings, graph, mappings) {
+  const next = settings.last_version + 1;
+  await query(conn, 'INSERT INTO app_journey_versions (scope,version,graph) VALUES (?,?,?)', [
+    scope,
+    next,
+    JSON.stringify(graph),
+  ]);
+  const links = new Map(mappings.map(({ node_id, team_id }) => [node_id, team_id]));
+  for (const node of graph.nodes) if (node.teamId) links.set(node.id, node.teamId);
+  if (links.size)
     await query(
       conn,
-      'UPDATE app_journey_channels SET published_version=?,last_version=? WHERE scope=?',
-      [next, next, scope],
+      'INSERT INTO app_team_journey_mappings (scope,journey_version,node_id,team_id) VALUES ?',
+      [[...links].map(([node, team]) => [scope, next, node, team])],
     );
-    await recordAudit(conn, actor.id, 'published', scope + ':' + next);
-    return { publishedVersion: next };
+  await query(
+    conn,
+    'UPDATE app_journey_channels SET published_version=?,last_version=? WHERE scope=?',
+    [next, next, scope],
+  );
+  await query(
+    conn,
+    'INSERT INTO app_audit (actor_id,action,resource_id,details) VALUES (?,?,?,?)',
+    [
+      actor.id,
+      'journey.published',
+      scope + ':' + next,
+      JSON.stringify({ previous: settings.published_version, restoredFrom: null }),
+    ],
+  );
+  return { publishedVersion: next };
+}
+
+function publish(db, actor, { revision }) {
+  return change(db, actor, revision, 'publish', async (conn, scope, settings) => {
+    if (!settings.draft) throw fail('VALIDATION', 'Salve um rascunho.');
+    const draft = JSON.parse(settings.draft);
+    const mappings = await inheritedMappings(conn, scope, settings, draft);
+    const graph = await validated(conn, scope, draft, mappings);
+    return createPublication(conn, scope, actor, settings, graph, mappings);
   });
 }
 
 function restore(db, actor, { revision, version: selected }) {
-  return change(db, actor, revision, async (conn, scope) => {
-    if (!Number.isInteger(selected) || !(await version(conn, scope, selected)))
-      throw fail('NOT_FOUND', 'Versão indisponível.');
+  return change(db, actor, revision, 'restore', async (conn, scope, settings) => {
+    const graph = Number.isInteger(selected) && (await version(conn, scope, selected));
+    if (!graph) throw fail('NOT_FOUND', 'Versão indisponível.');
+    const mappings = await query(
+      conn,
+      'SELECT node_id,team_id FROM app_team_journey_mappings WHERE scope=? AND journey_version=?',
+      [scope, selected],
+    );
+    await validated(conn, scope, graph, mappings);
+    // Reactivation moves only the pointer. The version, route mappings and publication
+    // timestamp remain immutable, and any in-flight session stays on its version.
     await query(conn, 'UPDATE app_journey_channels SET published_version=? WHERE scope=?', [
       selected,
       scope,
     ]);
-    await recordAudit(conn, actor.id, 'restored', scope + ':' + selected);
+    await query(
+      conn,
+      'INSERT INTO app_audit (actor_id,action,resource_id,details) VALUES (?,?,?,?)',
+      [
+        actor.id,
+        'journey.restored',
+        scope + ':' + selected,
+        JSON.stringify({ previous: settings.published_version, restoredFrom: selected }),
+      ],
+    );
     return { publishedVersion: selected };
   });
 }
 
-function pause(db, actor, { revision, paused }) {
+function pause(db, actor, { revision, paused }, { online }) {
   if (typeof paused !== 'boolean') throw fail('VALIDATION', 'Selecione pausar ou retomar.');
-  return change(db, actor, revision, async (conn, scope) => {
+  return change(db, actor, revision, 'pause', async (conn, scope) => {
     await query(conn, 'UPDATE app_journey_channels SET paused=? WHERE scope=?', [paused, scope]);
     if (paused) {
       const rows = await query(
@@ -189,15 +355,26 @@ function pause(db, actor, { revision, paused }) {
         "SELECT * FROM app_journey_sessions WHERE scope=? AND state='automation' FOR UPDATE",
         [scope],
       );
-      for (const row of rows) await handoff(conn, row, { reason: 'paused' });
+      for (const row of rows)
+        await handoff(conn, row, {
+          reason: 'paused',
+          graph: await version(conn, row.scope, row.version),
+          online,
+        });
     }
     await recordAudit(conn, actor.id, paused ? 'paused' : 'resumed', scope);
     return { paused };
   });
 }
 
-async function simulate(db, actor, { draft, answers, scenario = 'normal' }) {
+async function simulate(
+  db,
+  actor,
+  { draft, answers, scenario = 'normal', version: selected },
+  { online },
+) {
   requireManager(actor);
+  await checkEffective(db, actor, 'journey.simulate');
   const scope = currentScope();
   if (
     !Array.isArray(answers) ||
@@ -211,49 +388,108 @@ async function simulate(db, actor, { draft, answers, scenario = 'normal' }) {
       'sector_unavailable',
       'reminder_reply',
       'active_human',
+      'media',
+      'timeout',
     ].includes(scenario)
   )
     throw fail('VALIDATION', 'Confira o cenário e use até 20 seleções fictícias.');
   return transaction(
     db,
     async (conn) => {
-      const graph = validate(
-        prepare(draft),
-        (await sectors(conn, scope)).map(({ name }) => name),
+      const saved = Number.isInteger(selected) && (await version(conn, scope, selected));
+      if (selected != null && !saved) throw fail('NOT_FOUND', 'Versão indisponível.');
+      const mappings = saved
+        ? await query(
+            conn,
+            'SELECT node_id,team_id FROM app_team_journey_mappings WHERE scope=? AND journey_version=?',
+            [scope, selected],
+          )
+        : [];
+      const customIntents = await listIntents(conn, scope);
+      const graph = await validated(
+        conn,
+        scope,
+        saved || draft,
+        saved ? mappings : await inheritedMappings(conn, scope, await channel(conn, scope), draft),
+        customIntents,
       );
-      const outside = await closed(conn, Date.now());
+      const linked = new Map(mappings.map(({ node_id, team_id }) => [node_id, team_id]));
       const transcript = [];
-      const result = (reason, intent = 'human_handoff', sector = null) => ({
-        transcript,
-        status: 'human',
-        reason,
-        intent,
-        queue: sector ?? 'Recepção geral',
-        identity: 'manual_review',
-      });
+      const turns = [];
+      function say(text) {
+        transcript.push(text);
+        turns.push({ role: 'bot', text });
+      }
+      async function result(reason, intent = 'human_handoff', sector = null, teamId = null) {
+        let queue = sector ?? 'Recepção geral';
+        let placement;
+        if (reason !== 'human_active' && (teamId || (graph.triage && !sector))) {
+          placement = await previewPlacement(
+            conn,
+            teamId,
+            online,
+            scenario === 'sector_unavailable',
+          );
+          queue = placement.name ?? 'Aguardando cobertura';
+          if (teamId && placement.kind !== 'original') reason = 'sector_unavailable';
+        }
+        return {
+          transcript,
+          turns,
+          quickReplies: [],
+          status: 'human',
+          reason,
+          intent,
+          intentLabel: customIntents.find(({ id }) => id === intent)?.name,
+          queue,
+          identity: 'manual_review',
+          version: selected ?? null,
+          mode: 'preview',
+          idleMinutes: graph.idleMinutes,
+          originalTeamId: placement?.original ?? teamId,
+          ...(placement ? { coverage: placement.kind } : {}),
+        };
+      }
       if (scenario === 'shared_phone') return result('shared_phone');
       if (scenario === 'reminder_reply') return result('reminder_reply');
       if (scenario === 'active_human') return result('human_active');
-      if (scenario === 'off_hours' || outside) return result('off_hours');
+      if (scenario === 'off_hours' || (await closed(conn, Date.now()))) return result('off_hours');
       if (scenario === 'send_failure') return result('send_failed');
+      if (scenario === 'media') return result('media');
       let state = { node_key: graph.start, attempts: 0, steps: 0 };
-      transcript.push(
-        graph.greeting + '\n' + prompt(graph.nodes.find(({ id }) => id === graph.start)),
-      );
+      say(graph.greeting);
+      const first = prompt(graph.nodes.find(({ id }) => id === graph.start));
+      // Keep the legacy transcript as a list of bot messages.
+      transcript[0] += '\n' + first;
+      turns.push({ role: 'bot', text: first });
       for (const answer of answers) {
+        turns.push({ role: 'patient', text: answer });
         const next = advance(graph, state, answer);
         if (!next.text) {
+          const teamId = linked.get(next.route) ?? next.teamId;
           if (
             next.sector &&
+            !teamId &&
             (scenario === 'sector_unavailable' || !(await sectorReady(conn, scope, next.sector)))
           )
             return result('sector_unavailable', next.intent);
-          return result(next.reason, next.intent, next.sector);
+          return result(next.reason, next.intent, next.sector, teamId);
         }
         state = { node_key: next.node, attempts: next.attempts, steps: next.steps };
-        transcript.push(next.text);
+        say(next.text);
       }
-      return { transcript, status: 'waiting', identity: 'manual_review' };
+      if (scenario === 'timeout') return result('timeout');
+      return {
+        transcript,
+        turns,
+        quickReplies: graph.nodes
+          .find(({ id }) => id === state.node_key)
+          .options.map(({ label }) => ({ label, answer: label })),
+        status: 'waiting',
+        identity: 'manual_review',
+        version: selected ?? null,
+        mode: 'preview',
+      };
     },
     { repeatableRead: true },
   );
@@ -261,6 +497,7 @@ async function simulate(db, actor, { draft, answers, scenario = 'normal' }) {
 
 async function metrics(db, actor) {
   requireManager(actor);
+  await checkEffective(db, actor, 'journey.metrics');
   return query(
     db,
     `SELECT version,mode,DATE_FORMAT(day,'%Y-%m-%d') AS day,event,reason,total
@@ -270,12 +507,111 @@ async function metrics(db, actor) {
   );
 }
 
+const dayPattern = /^\d{4}-\d{2}-\d{2}$/;
+function date(value) {
+  if (
+    !dayPattern.test(value) ||
+    !Number.isFinite(Date.parse(value)) ||
+    new Date(value).toISOString().slice(0, 10) !== value
+  )
+    throw fail('VALIDATION', 'Informe uma data válida.');
+  return Date.parse(value);
+}
+
+async function indicators(db, actor, filters) {
+  requireManager(actor);
+  await checkEffective(db, actor, 'journey.metrics');
+  const now = new Date();
+  const end = filters.end || now.toISOString().slice(0, 10);
+  const start = filters.start || new Date(date(end) - 29 * 86400000).toISOString().slice(0, 10);
+  const from = date(start);
+  const until = date(end) + 86400000;
+  const selected = filters.version ? Number(filters.version) : null;
+  const team = filters.team || null;
+  const mode = filters.mode || 'simulated';
+  if (
+    until <= from ||
+    until - from > 93 * 86400000 ||
+    (selected !== null && (!Number.isInteger(selected) || selected < 1)) ||
+    (team && !/^[\w-]{1,36}$/.test(team)) ||
+    !['simulated', 'blocked', 'preview'].includes(mode)
+  )
+    throw fail('VALIDATION', 'Confira os filtros e selecione até 93 dias.');
+  const scope = currentScope();
+  return transaction(
+    db,
+    async (conn) => {
+      const versions = await query(
+        conn,
+        'SELECT version FROM app_journey_versions WHERE scope=? ORDER BY version DESC LIMIT 100',
+        [scope],
+      );
+      const teams = await query(conn, 'SELECT id,name FROM app_teams ORDER BY name,id');
+      const result = { filters: { start, end, version: selected, team, mode }, versions, teams };
+      const cohort = `FROM app_journey_sessions j JOIN app_response_intakes i ON i.queue_id=j.queue_id
+      LEFT JOIN app_work_coverage c ON c.kind='intake' AND c.work_id=j.queue_id
+      WHERE j.scope=? AND j.mode=? AND i.entered_ms>=? AND i.entered_ms<?
+      AND (? IS NULL OR j.version=?) AND (? IS NULL OR c.original_team_id=?)`;
+      const args = [scope, mode, from, until, selected, selected, team, team];
+      const [totals] = await query(
+        conn,
+        `SELECT COUNT(*) AS entries,
+      COUNT(CASE WHEN j.state<>'automation' THEN 1 END) AS handoffs,
+      COUNT(CASE WHEN j.state<>'automation' AND (
+        j.reason NOT IN ('routed','human_requested','human_takeover') OR
+        c.reason IN ('no_coverage','contingency_unavailable')
+      ) THEN 1 END) AS fallbacks,
+      COUNT(j.first_claim_ms) AS taken,
+      COUNT(CASE WHEN j.claimed_session IS NULL AND j.first_claim_ms IS NULL THEN 1 END) AS waiting,
+      COUNT(CASE WHEN j.claimed_session IS NOT NULL AND j.first_claim_ms IS NULL THEN 1 END) AS unmeasured,
+      AVG(GREATEST(j.first_claim_ms-i.entered_ms,0)) / 1000 AS averageSeconds ${cohort}`,
+        args,
+      );
+      const [corrections] = await query(
+        conn,
+        `SELECT COUNT(*) AS total FROM app_journey_corrections
+      WHERE queue_id IN (SELECT j.queue_id ${cohort})`,
+        args,
+      );
+      const audit = await query(
+        conn,
+        `SELECT e.protocol,e.reason,e.created_at AS at,e.actor_id AS actor,u.nome AS actorName,
+      e.from_team_id AS fromTeam,e.to_team_id AS toTeam,j.version
+      FROM app_journey_corrections e JOIN app_journey_sessions j ON j.queue_id=e.queue_id
+      LEFT JOIN tab_usuarios u ON u.id=e.actor_id
+      WHERE e.queue_id IN (SELECT j.queue_id ${cohort})
+      ORDER BY e.created_at DESC,e.operation_id DESC LIMIT 50`,
+        args,
+      );
+      return {
+        ...result,
+        totals: {
+          ...Object.fromEntries(
+            Object.entries(totals).map(([key, value]) => [
+              key,
+              value === null ? null : Number(value),
+            ]),
+          ),
+          corrections: Number(corrections.total),
+        },
+        audit,
+      };
+    },
+    { repeatableRead: true },
+  );
+}
+
 async function queue(db, actor) {
   requireManager(actor);
+  await checkEffective(db, actor, 'journey.metrics');
   return query(
     db,
-    `SELECT j.queue_id AS id,j.state,j.version,j.reason,j.intent,j.sector,
+    `SELECT j.queue_id AS id,j.state,j.version,j.reason,j.intent,j.sector,j.selected_option AS option,c.team_id AS teamId,
+    c.revision AS queueRevision,t.name AS team,c.state AS coverage,i.name AS intentLabel,
     q.protocolo AS protocol FROM app_journey_sessions j JOIN tab_filain q ON q.sessionBotCcs=j.queue_id
+    LEFT JOIN app_work_coverage c ON c.kind='intake' AND c.work_id=j.queue_id
+    LEFT JOIN app_teams t ON t.id=c.team_id
+    LEFT JOIN app_journey_intents i ON i.scope=j.scope AND i.id=j.intent
     WHERE j.scope=? ORDER BY q.dtin,q.mobile LIMIT 100`,
     [currentScope()],
   );
@@ -334,8 +670,9 @@ async function assigned(db, actor) {
   if (!actor?.id) throw fail('FORBIDDEN');
   return query(
     db,
-    `SELECT a.sessionid AS id,a.protocolo AS protocol,j.intent,j.reason,j.sector
-    FROM tab_atendein a JOIN app_journey_sessions j ON j.claimed_session=a.sessionid
+    `SELECT a.sessionid AS id,a.protocolo AS protocol,j.intent,j.reason,j.sector,j.selected_option AS option,t.name AS team,i.name AS intentLabel
+    FROM tab_atendein a JOIN app_journey_sessions j ON j.claimed_session=a.sessionid LEFT JOIN app_teams t ON t.id=a.work_team_id
+    LEFT JOIN app_journey_intents i ON i.scope=j.scope AND i.id=j.intent
     WHERE a.fkto=? AND j.state='human' ORDER BY a.dtin LIMIT 100`,
     [actor.id],
   );
@@ -362,14 +699,21 @@ async function releaseAssignment(db, actor, session) {
 module.exports = {
   overview,
   saveDraft,
+  createIntent,
   saveSectors,
   publish,
+  preflight,
   restore,
   pause,
   simulate,
   metrics,
+  indicators,
   queue,
   correct,
+  correctionDestinations: corrections.destinations,
+  correctionReceipt: (db, actor, input) => corrections.receipt(db, actor, currentScope(), input),
+  correctTeam: (db, actor, input, { online }) =>
+    corrections.correct(db, actor, currentScope(), input, online),
   assigned,
   releaseAssignment,
 };

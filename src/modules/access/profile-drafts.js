@@ -56,13 +56,15 @@ function reference(teams) {
     baseRole: 3,
     revision: 1,
     status: 'reference',
-    grants: actions(3).flatMap(({ id, scope }) =>
-      scope === 'team'
-        ? teams.length
-          ? [{ action: id, scope, teamIds: teams.map((team) => team.id) }]
-          : []
-        : [{ action: id, scope }],
-    ),
+    grants: actions(3)
+      .filter(({ id }) => id !== 'journey.correct')
+      .flatMap(({ id, scope }) =>
+        scope === 'team'
+          ? teams.length
+            ? [{ action: id, scope, teamIds: teams.map((team) => team.id) }]
+            : []
+          : [{ action: id, scope }],
+      ),
   };
 }
 

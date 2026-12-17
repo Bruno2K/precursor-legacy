@@ -28,6 +28,9 @@
     let alternative;
     let permissions = { setAbsence: true, previewHandoff: true, handoff: true, receipt: true };
     let canClaim = true;
+    let canCorrect = false;
+    let correction;
+    let correcting = false;
     let generation = 0;
     let suspendedReceipt;
 
@@ -61,6 +64,166 @@
       }
     }
 
+    async function routeRequest(path, body) {
+      const response = await fetch('/api/inbox-journey/' + path, {
+        signal: AbortSignal.timeout(8000),
+        ...(body && {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw Object.assign(new Error(data.message), { status: response.status });
+      return data;
+    }
+
+    function showUncertain(state) {
+      queueStatus.textContent =
+        'Resultado incerto. Consulte o recibo ou confirme novamente sem mudar a seleção. ';
+      const check = document.createElement('button');
+      check.type = 'button';
+      check.className = 'op-button';
+      check.textContent = 'Consultar correção';
+      check.addEventListener('click', async () => {
+        const epoch = generation;
+        check.disabled = true;
+        try {
+          const parameters = new URLSearchParams({
+            operation: state.attempt.operation,
+            teamId: state.source,
+          });
+          const result = await routeRequest('correction-receipt?' + parameters);
+          if (epoch !== generation) return;
+          if (result.confirmed) {
+            correction = null;
+            await refresh('Destino corrigido.');
+          } else
+            queueStatus.textContent =
+              'Sem confirmação. Se a entrada estiver na fila, confirme com a mesma seleção.';
+        } catch (error) {
+          if (epoch === generation)
+            queueStatus.textContent = error.message || 'Recibo indisponível. Tente novamente.';
+        } finally {
+          check.disabled = false;
+        }
+      });
+      queueStatus.append(check);
+    }
+
+    async function openCorrection(entry, focus) {
+      const epoch = generation;
+      const source = filter.value;
+      try {
+        const data = await routeRequest(
+          'correction-destinations?team=' + encodeURIComponent(source),
+        );
+        if (epoch !== generation || source !== filter.value || !canCorrect) return;
+        correction = {
+          entry,
+          source,
+          ...data,
+          destination: correction?.entry.id === entry.id ? correction.destination : '',
+          reason: correction?.entry.id === entry.id ? correction.reason : '',
+          attempt: correction?.entry.id === entry.id ? correction.attempt : null,
+        };
+        const node = [...list.children].find((card) => card.dataset.entry === entry.id);
+        if (node) renderCorrection(node, focus);
+      } catch (error) {
+        if (epoch === generation)
+          queueStatus.textContent = error.message || 'Não foi possível carregar os destinos.';
+      }
+    }
+
+    function renderCorrection(item, focus = false) {
+      const state = correction;
+      const previous = item.querySelector('[data-route-correction]');
+      if (previous) previous.remove();
+      const form = document.createElement('form');
+      form.dataset.routeCorrection = '';
+      const makeSelect = (caption, items, value, set) => {
+        const label = document.createElement('label');
+        const input = document.createElement('select');
+        label.append(caption, input);
+        input.append(
+          new Option('Selecione', ''),
+          ...items.map(([key, name]) => new Option(name, key)),
+        );
+        input.required = true;
+        input.value = value;
+        input.addEventListener('change', () => set(input.value));
+        form.append(label);
+        return input;
+      };
+      const sourceName = filter.selectedOptions[0]?.textContent;
+      const current = document.createElement('p');
+      current.textContent = 'Destino atual: ' + sourceName;
+      form.append(current);
+      const target = makeSelect(
+        'Novo destino',
+        state.teams.map(({ id, name }) => [id, name]),
+        state.destination,
+        (value) => {
+          state.destination = value;
+        },
+      );
+      makeSelect('Motivo', Object.entries(state.reasons), state.reason, (value) => {
+        state.reason = value;
+      });
+      const submit = document.createElement('button');
+      submit.type = 'submit';
+      submit.className = 'op-button';
+      submit.textContent = 'Confirmar correção';
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'op-button';
+      cancel.textContent = 'Cancelar';
+      cancel.addEventListener('click', () => {
+        correction = null;
+        form.remove();
+        item.querySelector('[data-open-correction]').focus();
+      });
+      form.append(submit, cancel);
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (correcting || correction !== state || !canCorrect) return;
+        const epoch = generation;
+        correcting = true;
+        submit.disabled = true;
+        if (
+          !state.attempt ||
+          state.attempt.to !== state.destination ||
+          state.attempt.reason !== state.reason
+        )
+          state.attempt = {
+            id: state.entry.id,
+            from: state.source,
+            to: state.destination,
+            reason: state.reason,
+            operation: crypto.randomUUID(),
+            revision: state.entry.revision,
+          };
+        try {
+          await routeRequest('queue/correct-team', state.attempt);
+          if (epoch !== generation) return;
+          correction = null;
+          await refresh('Destino corrigido.');
+          filter.focus();
+        } catch (error) {
+          if (epoch !== generation) return;
+          if (error.status) queueStatus.textContent = error.message;
+          else showUncertain(state);
+          if (error.status === 409 || error.status === 403) await refresh(queueStatus.textContent);
+        } finally {
+          correcting = false;
+          submit.disabled = false;
+        }
+      });
+      item.open = true;
+      item.append(form);
+      if (focus) target.focus();
+    }
+
     function draw(entries) {
       const open = new Set(
         [...list.querySelectorAll('details[open]')].map((item) => item.dataset.entry),
@@ -91,10 +254,29 @@
           );
           item.append(metadata);
         }
+        if (entry.journeyVersion) {
+          const metadata = document.createElement('p');
+          metadata.textContent =
+            (entry.selectedOption ? 'Opção: ' + entry.selectedOption + ' · ' : '') +
+            'Jornada V' +
+            entry.journeyVersion;
+          item.append(metadata);
+        }
         action.addEventListener('click', () => take(entry, action));
         item.append(action);
+        if (canCorrect && entry.kind === 'intake' && entry.journeyVersion) {
+          const route = document.createElement('button');
+          route.type = 'button';
+          route.className = 'op-button';
+          route.dataset.openCorrection = '';
+          route.textContent = 'Corrigir destino';
+          route.addEventListener('click', () => openCorrection(entry, true));
+          item.append(route);
+          if (correction?.entry.id === entry.id && correction.source === filter.value)
+            renderCorrection(item);
+        }
         list.append(item);
-        if (item.dataset.entry === focused)
+        if (item.dataset.entry === focused && !item.querySelector('[data-route-correction]'))
           (wasButton ? action : summary).focus({ preventScroll: true });
       }
       if (focused && !list.contains(document.activeElement)) filter.focus({ preventScroll: true });
@@ -121,6 +303,8 @@
         absent = data.absent;
         permissions = data.permissions ?? permissions;
         canClaim = data.canClaim ?? true;
+        canCorrect = data.canCorrect === true;
+        if (!canCorrect) correction = null;
         absence.disabled = savingAbsence || !permissions.setAbsence;
         trigger.hidden = !permissions.previewHandoff;
         if (suspendedReceipt) {

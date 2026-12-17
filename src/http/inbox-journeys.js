@@ -1,5 +1,6 @@
 'use strict';
 const path = require('node:path');
+const { onlineOperatorIds } = require('../realtime/presence');
 const { csrf } = require('../platform/security');
 const { journeyAdmin } = require('../modules/messaging');
 const status = {
@@ -8,9 +9,10 @@ const status = {
   VALIDATION: 400,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  NO_COVERAGE: 422,
 };
 
-function mount(app, { auth, db, publicDirectory, workDelivery }) {
+function mount(app, { auth, db, publicDirectory, io, workDelivery }) {
   const base = '/api/inbox-journey';
   const endpoint =
     (operation, queueChanged = false) =>
@@ -19,7 +21,9 @@ function mount(app, { auth, db, publicDirectory, workDelivery }) {
       try {
         const actor = await auth.authenticate(req.headers);
         const result = await operation(actor, req);
-        if (queueChanged) await workDelivery.queue();
+        if (queueChanged && !result.replayed) await workDelivery.queue();
+        if (req.path === base + '/queue/correct-team' && !result.replayed)
+          await Promise.all([workDelivery.team(req.body.from), workDelivery.team(req.body.to)]);
         res.json(result);
       } catch (error) {
         const code = Object.hasOwn(status, error.code) ? error.code : 'INTERNAL';
@@ -29,6 +33,10 @@ function mount(app, { auth, db, publicDirectory, workDelivery }) {
           );
         res.status(status[code] || 500).json({
           error: code,
+          ...(error.nodeId && { nodeId: error.nodeId }),
+          ...(Number.isInteger(error.currentRevision) && {
+            currentRevision: error.currentRevision,
+          }),
           message: code === 'INTERNAL' ? 'Não foi possível concluir a operação.' : error.message,
         });
       }
@@ -51,6 +59,10 @@ function mount(app, { auth, db, publicDirectory, workDelivery }) {
     endpoint((actor) => journeyAdmin.metrics(db, actor)),
   );
   app.get(
+    base + '/indicators',
+    endpoint((actor, req) => journeyAdmin.indicators(db, actor, req.query)),
+  );
+  app.get(
     base + '/queue',
     endpoint((actor) => journeyAdmin.queue(db, actor)),
   );
@@ -63,19 +75,36 @@ function mount(app, { auth, db, publicDirectory, workDelivery }) {
     csrf,
     endpoint((actor, req) => journeyAdmin.releaseAssignment(db, actor, req.params.session)),
   );
+  app.get(
+    base + '/correction-destinations',
+    endpoint((actor, req) => journeyAdmin.correctionDestinations(db, actor, req.query.team)),
+  );
+  app.get(
+    base + '/correction-receipt',
+    endpoint((actor, req) => journeyAdmin.correctionReceipt(db, actor, req.query)),
+  );
   for (const [route, operation, queueChanged] of [
     ['draft', 'saveDraft'],
+    ['intents', 'createIntent'],
     ['sectors', 'saveSectors'],
     ['publish', 'publish'],
+    ['preflight', 'preflight'],
     ['restore', 'restore'],
     ['pause', 'pause', true],
     ['simulate', 'simulate'],
     ['queue/correct', 'correct', true],
+    ['queue/correct-team', 'correctTeam', true],
   ]) {
     app.post(
       base + '/' + route,
       csrf,
-      endpoint((actor, req) => journeyAdmin[operation](db, actor, req.body ?? {}), queueChanged),
+      endpoint(
+        (actor, req) =>
+          journeyAdmin[operation](db, actor, req.body ?? {}, {
+            online: () => onlineOperatorIds(io),
+          }),
+        queueChanged,
+      ),
     );
   }
 }

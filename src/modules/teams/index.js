@@ -229,6 +229,7 @@ module.exports = {
   overview,
   save,
   destinations,
+  listDestinations,
   requireDestination,
   mapJourney,
   recoverRevoked,
