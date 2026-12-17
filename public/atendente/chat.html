@@ -31,12 +31,12 @@
     <link rel="stylesheet" href="/ui/operator/media-dialog.css" />
     <link rel="stylesheet" href="/ui/operator/refinement.css" />
     <link rel="stylesheet" href="/ui/shared/header.css" />
-    <link rel="stylesheet" href="/ui/shared/controls.css" />
     <link rel="stylesheet" href="/ui/shared/comfort.css" />
     <link rel="stylesheet" href="/ui/operator/my-work.css" />
     <link rel="stylesheet" href="/ui/shared/product.css" />
     <link rel="stylesheet" href="/features/attendance/paged-work.css" />
     <link rel="stylesheet" href="/features/attendance/team-work.css" />
+    <link rel="stylesheet" href="/ui/shared/controls.css" />
   </head>
 
   <body class="lm-operator lm-chat" data-work-view="work">
@@ -582,7 +582,7 @@
         <div class="modal-body">
           <span id="succesModalTitle"></span>
           <span id="succesModalDesc"></span>
-          <button class="modal-button close" style="background-color: #a8d18c">Entendi</button>
+          <button class="modal-button close" data-control-variant="primary">Entendi</button>
         </div>
       </div>
     </div>
@@ -596,7 +596,7 @@
         </div>
         <div class="modal-body">
           <span>Interação encerrada com sucesso.</span>
-          <button class="modal-button close" style="background-color: #a8d18c">Entendi</button>
+          <button class="modal-button close" data-control-variant="primary">Entendi</button>
         </div>
       </div>
     </div>
@@ -611,7 +611,7 @@
         <div class="modal-body">
           <span id="warningModalTitle"></span>
           <span id="warningModalDesc"></span>
-          <button class="modal-button close" style="background-color: #e2bd23">Entendi</button>
+          <button class="modal-button close" data-control-variant="warning">Entendi</button>
         </div>
       </div>
     </div>
@@ -625,10 +625,10 @@
           <span id="warningModalWrongNumberTitle"></span>
           <span id="warningModalWrongNumberDesc"></span>
           <div style="display: flex; width: 100%; justify-content: space-around">
-            <button class="modal-button close" style="background-color: #307734" id="callAnyway">
+            <button class="modal-button close" data-control-variant="primary" id="callAnyway">
               SIM
             </button>
-            <button class="modal-button close" style="background-color: #e22923">NÃO</button>
+            <button class="modal-button close" data-control-variant="quiet">NÃO</button>
           </div>
         </div>
       </div>
@@ -958,7 +958,7 @@
           <p data-preference-status="" role="status" class="op-preference-status"></p>
           <div class="modal-buttons">
             <button class="modal-button close cancel-button">Cancelar</button>
-            <button id="editQuestionsButton" class="modal-button" style="background-color: #25d366">
+            <button id="editQuestionsButton" class="modal-button" data-control-variant="primary">
               Salvar respostas
             </button>
           </div>
