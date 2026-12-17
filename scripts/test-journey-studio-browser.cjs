@@ -181,12 +181,14 @@ async function exerciseJourney({ origin, password, capture, chromium }) {
     await first.getByRole('button', { name: 'Confirmar reativação' }).click();
     await first
       .locator('#notice')
-      .filter({ hasText: /publicada a partir/ })
+      .filter({ hasText: /Vers.o [0-9]+ reativada/ })
       .waitFor();
     const restored = await overview(manager);
-    assert.ok(restored.publishedVersion > published.publishedVersion);
+    assert.equal(restored.publishedVersion, before.publishedVersion);
     assert.deepEqual(restored.draft, published.draft);
-    assert.deepEqual(restored.versions.slice(1), published.versions);
+    assert.deepEqual(restored.versions, published.versions);
+    assert.equal(await first.locator('.journey-heading-line').innerText(), 'Fluxo de entrada');
+    assert.equal(await first.getByRole('heading', { name: 'Publicação', exact: true }).count(), 0);
     await first.reload();
     await first.getByRole('button', { name: 'Publicação', exact: true }).click();
     await first

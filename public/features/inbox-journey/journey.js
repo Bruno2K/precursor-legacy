@@ -548,14 +548,12 @@
               'Confirmar reativação',
               'A versão ' +
                 version +
-                ' será copiada para uma nova publicação. O rascunho e o histórico serão preservados. ' +
+                ' voltará a ficar ativa, sem criar outra versão. O rascunho e o histórico serão preservados. ' +
                 publicationImpact(),
               async () => {
                 const { publishedVersion } = await change('restore', { version, revision });
                 await reloadChannel();
-                notice(
-                  'Versão ' + publishedVersion + ' publicada a partir da versão ' + version + '.',
-                );
+                notice('Versão ' + publishedVersion + ' reativada.');
               },
             );
           });

@@ -48,8 +48,7 @@
 }
 
 [data-journey-editor] #notice {
-  flex: 1 1 14rem;
-  margin: 0;
+  margin: 0.35rem 0;
   font-size: 0.85rem;
 }
 
@@ -196,7 +195,7 @@
   color: var(--journey-text);
 }
 
-.flow-publish-workbench h3,
+.flow-publish-workbench h2,
 .lm-journey-main #channel-decision h3 {
   margin: 0;
 }

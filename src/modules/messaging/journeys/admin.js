@@ -272,7 +272,7 @@ async function preflight(db, actor, { revision, draft }) {
   });
 }
 
-async function activate(conn, scope, actor, settings, graph, restoredFrom, mappings = []) {
+async function createPublication(conn, scope, actor, settings, graph, mappings) {
   const next = settings.last_version + 1;
   await query(conn, 'INSERT INTO app_journey_versions (scope,version,graph) VALUES (?,?,?)', [
     scope,
@@ -297,9 +297,9 @@ async function activate(conn, scope, actor, settings, graph, restoredFrom, mappi
     'INSERT INTO app_audit (actor_id,action,resource_id,details) VALUES (?,?,?,?)',
     [
       actor.id,
-      restoredFrom ? 'journey.restored' : 'journey.published',
+      'journey.published',
       scope + ':' + next,
-      JSON.stringify({ previous: settings.published_version, restoredFrom }),
+      JSON.stringify({ previous: settings.published_version, restoredFrom: null }),
     ],
   );
   return { publishedVersion: next };
@@ -311,7 +311,7 @@ function publish(db, actor, { revision }) {
     const draft = JSON.parse(settings.draft);
     const mappings = await inheritedMappings(conn, scope, settings, draft);
     const graph = await validated(conn, scope, draft, mappings);
-    return activate(conn, scope, actor, settings, graph, null, mappings);
+    return createPublication(conn, scope, actor, settings, graph, mappings);
   });
 }
 
@@ -325,7 +325,23 @@ function restore(db, actor, { revision, version: selected }) {
       [scope, selected],
     );
     await validated(conn, scope, graph, mappings);
-    return activate(conn, scope, actor, settings, graph, selected, mappings);
+    // Reactivation moves only the pointer. The version, route mappings and publication
+    // timestamp remain immutable, and any in-flight session stays on its version.
+    await query(conn, 'UPDATE app_journey_channels SET published_version=? WHERE scope=?', [
+      selected,
+      scope,
+    ]);
+    await query(
+      conn,
+      'INSERT INTO app_audit (actor_id,action,resource_id,details) VALUES (?,?,?,?)',
+      [
+        actor.id,
+        'journey.restored',
+        scope + ':' + selected,
+        JSON.stringify({ previous: settings.published_version, restoredFrom: selected }),
+      ],
+    );
+    return { publishedVersion: selected };
   });
 }
 

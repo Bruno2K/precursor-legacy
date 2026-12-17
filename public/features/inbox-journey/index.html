@@ -31,10 +31,10 @@
       <header class="journey-page-heading">
         <div class="journey-heading-line">
           <h1 id="journey-title">Repasses da jornada</h1>
-          <p id="notice" role="status" tabindex="-1">Carregando jornada…</p>
         </div>
         <button type="button" id="journey-retry" hidden>Tentar carregar novamente</button>
       </header>
+      <p id="notice" role="status" tabindex="-1">Carregando jornada…</p>
       <section id="assignment" data-pane aria-labelledby="assigned-title" hidden>
         <h2 id="assigned-title" tabindex="-1">Meus atendimentos encaminhados</h2>
         <p>
@@ -48,7 +48,12 @@
           <nav id="journey-nav" class="actions" aria-label="Etapas da edição">
             <button data-target="edit-pane" aria-pressed="true" type="button">Editor</button>
             <button data-target="test-pane" aria-pressed="false" type="button">Simulação</button>
-            <button data-target="channel-pane" aria-pressed="false" type="button">
+            <button
+              id="publication-tab"
+              data-target="channel-pane"
+              aria-pressed="false"
+              type="button"
+            >
               Publicação
             </button>
           </nav>
@@ -60,13 +65,10 @@
             </button>
           </div>
         </div>
-        <section id="channel-pane" data-pane aria-labelledby="channel-title" hidden>
-          <header class="flow-phase-heading">
-            <h2 id="channel-title" tabindex="-1">Publicação</h2>
-          </header>
+        <section id="channel-pane" data-pane aria-labelledby="publication-tab" hidden>
           <div class="flow-publish-workbench">
             <div class="flow-publication-draft">
-              <h3>Rascunho</h3>
+              <h2 id="channel-title" tabindex="-1">Rascunho</h2>
               <p id="publication-note"></p>
               <div class="actions">
                 <button id="publish" class="primary" type="button">Publicar rascunho salvo</button>
@@ -74,7 +76,7 @@
               </div>
             </div>
             <div class="flow-version-history" aria-labelledby="version-heading">
-              <h3 id="version-heading">Versões publicadas</h3>
+              <h2 id="version-heading">Versões publicadas</h2>
               <p>As versões são imutáveis. A data indica quando cada versão foi publicada.</p>
               <p id="version-empty" hidden>Nenhuma versão publicada.</p>
               <ol id="version-history"></ol>

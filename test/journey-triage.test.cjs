@@ -347,8 +347,32 @@ test(
     assert.equal((await change('restore', { version: v1 }, 400)).nodeId, 'segunda-via');
     assert.equal((await manage(journey)).publishedVersion, v2);
     await q('UPDATE app_teams SET receives_conversations=1 WHERE id=?', [finance]);
-    const restored = (await change('restore', { version: v1 })).publishedVersion;
-    assert.equal(restored, v2 + 1);
+    const beforeRestore = await manage(journey);
+    await attendant(journey + '/restore', { revision, version: v1 }, 403);
+    const restoreResults = await Promise.all(
+      [manage, secondManager].map(async (client) => {
+        try {
+          return await client(journey + '/restore', { revision, version: v1 });
+        } catch (error) {
+          assert.equal(error.actual, 409);
+          return null;
+        }
+      }),
+    );
+    const accepted = restoreResults.filter(Boolean);
+    assert.equal(accepted.length, 1);
+    revision = accepted[0].revision;
+    const restored = accepted[0].publishedVersion;
+    assert.equal(restored, v1);
+    const afterRestore = await manage(journey);
+    assert.deepEqual(afterRestore.versions, beforeRestore.versions);
+    assert.deepEqual(afterRestore.draft, beforeRestore.draft);
+    assert.equal((await queued(2, 'automation')).version, v2);
+    const [restorationAudit] = await q(
+      "SELECT details FROM app_audit WHERE action='journey.restored' AND resource_id=?",
+      [scope + ':' + v1],
+    );
+    assert.deepEqual(JSON.parse(restorationAudit.details), { previous: v2, restoredFrom: v1 });
     await change('pause', { paused: true });
     assert.equal((await queued(2, 'human')).reason, 'paused');
     assert.equal((await queued(2, 'human')).version, v2);
@@ -454,7 +478,15 @@ test(
     await inbound(3, '2');
     const next = await queued(3, 'human');
     assert.equal(next.version, restored);
+    const nextPublished = (await change('publish')).publishedVersion;
+    assert.equal(nextPublished, v2 + 1);
+    assert.deepEqual((await manage(journey)).versions.slice(1), beforeRestore.versions);
     await claim(attendant, next, finance, 200);
+    await q(
+      `UPDATE app_journey_sessions j JOIN app_response_intakes i ON i.queue_id=j.queue_id
+      SET j.first_claim_ms=i.entered_ms+60000 WHERE j.queue_id=?`,
+      [next.queue_id],
+    );
     await correct(
       attendant,
       { ...operation, id: next.queue_id, operation: randomUUID(), revision: next.coverageRevision },
@@ -518,7 +550,7 @@ test(
     assert.equal((await queued(11, 'human')).reason, 'send_failed');
     await q('DROP TRIGGER fixture_tr_fail');
     const extra = await queued(7, 'human');
-    const beforeExtra = await manage(journey + '/indicators?version=' + restored);
+    const beforeExtra = await manage(journey + '/indicators?version=' + extra.version);
     await correct(
       manage,
       {
@@ -531,7 +563,7 @@ test(
       },
       200,
     );
-    const afterExtra = await manage(journey + '/indicators?version=' + restored);
+    const afterExtra = await manage(journey + '/indicators?version=' + extra.version);
     assert.equal(afterExtra.totals.entries, beforeExtra.totals.entries);
     assert.equal(afterExtra.totals.corrections, beforeExtra.totals.corrections + 1);
     await q('UPDATE tab_usuarios SET work_absent=1 WHERE id IN (?)', [[bia, rui]]);
@@ -560,10 +592,10 @@ test(
     assert.equal(real.total, 1);
     await attendant(journey + '/indicators', undefined, 403);
     const indicators = await manage(journey + '/indicators?version=' + v1 + '&team=' + finance);
-    assert.equal(indicators.totals.entries, 4);
+    assert.equal(indicators.totals.entries, 5);
     assert.equal(indicators.totals.fallbacks, 2);
     assert.equal(indicators.totals.averageSeconds, 60);
-    assert.equal(indicators.totals.taken, 2);
+    assert.equal(indicators.totals.taken, 3);
     assert.equal(indicators.totals.waiting, 2);
     assert.equal(indicators.totals.corrections, 1);
     assert.equal(indicators.audit[0].protocol, fin.protocolo);
